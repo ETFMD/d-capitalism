@@ -1,4 +1,4 @@
-/* 72루틴 자동매매 PC 프로그램 생존 감시 (/hb) — PC 가 꺼지거나 프로그램이 멈춰 주문을 놓치기 전에 사람에게 알림
+/* SMA 자동매매(TQQQ SMA 200 · SOXL SMA 160 — 2026-11-29 · 예전 72루틴 SMA 200 자동매매) PC 프로그램 생존 감시 (/hb) — PC 가 꺼지거나 프로그램이 멈춰 주문을 놓치기 전에 사람에게 알림
  * · PC 프로그램(routine72-auto)이 실행될 때마다(5분마다 · 주문 시각) POST /hb { key, next(다음 주문 시각 ms), cut(LOC 접수 마감 ms), ds, st, mid }
  *   - key: PC 마다 무작위(그 PC 비밀값 저장소에만) · 이 Worker 는 SHA-256(key) 앞 32자(id)만 저장
  *   - 처음(또는 알림 대상이 바뀌면) cred { tg:{token, chat}, nt: 'https://ntfy.sh/주제' } — HB_KEY(Worker 비밀값 · 배포 때 자동 생성)로 AES-GCM 암호화해 D1 에 보관
@@ -79,24 +79,24 @@ async function deliver(env, sealed, text) {
   let c; try { c = JSON.parse(await unseal(env, sealed)); } catch (e) { throw Object.assign(new Error('unseal'), { unseal: true }); }   /* HB_KEY 가 바뀜 등 → 알림 대상을 다시 받아야 함 */
   const jobs = [];
   if (c.tg) jobs.push(fetch('https://api.telegram.org/bot' + c.tg.token + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: c.tg.chat, text: '[72루틴 SMA 200 생존 감시] ' + text, disable_web_page_preview: true }) }).then((r) => r.ok));
+    body: JSON.stringify({ chat_id: c.tg.chat, text: '[SMA 자동매매 생존 감시] ' + text, disable_web_page_preview: true }) }).then((r) => r.ok));
   if (c.nt) {
     const u = new URL(c.nt);
     jobs.push(fetch(u.origin + '/', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: u.pathname.slice(1), title: '72루틴 SMA 200 생존 감시', message: text.split('\n')[0].slice(0, 240), priority: 5, tags: ['rotating_light'] }) }).then((r) => r.ok));
+      body: JSON.stringify({ topic: u.pathname.slice(1), title: 'SMA 자동매매 생존 감시', message: text.split('\n')[0].slice(0, 240), priority: 5, tags: ['rotating_light'] }) }).then((r) => r.ok));
   }
   const rs = await Promise.allSettled(jobs);
   return rs.some((r) => r.status === 'fulfilled' && r.value);
 }
 
-const DUP = '⚠ 같은 텔레그램으로 알림을 받는 72루틴 프로그램이 다른 PC 에서도 돌고 있어요(최근 3시간 안에 신호).\nPC 를 바꿨다면 옛 PC 에서 uninstall.cmd 로 작업 스케줄러를 지워 주세요 — 두 PC 가 같은 계좌로 돌면 주문이 두 번 들어갈 수 있어요.';
+const DUP = '⚠ 같은 텔레그램으로 알림을 받는 자동매매 프로그램이 다른 PC 에서도 돌고 있어요(최근 3시간 안에 신호).\nPC 를 바꿨다면 옛 PC 에서 uninstall.cmd 로 작업 스케줄러를 지워 주세요 — 두 PC 가 같은 계좌로 돌면 주문이 두 번 들어갈 수 있어요.';
 const a1 = (r, now) => '🚨 PC 신호 없음 — 주문 시각(' + kst(r.next) + ')이 ' + dur(now - r.next) + ' 지났는데 PC 프로그램이 실행되지 않았어요 (마지막 신호 ' + kst(r.last) + ').\nPC 전원·절전·인터넷·윈도우 업데이트 재시작을 확인해 주세요.' + (r.cut ? ' LOC 접수 마감(' + kst(r.cut) + ') 전에 프로그램이 다시 돌면 오늘 주문을 넣어요.' : '');
 const a2 = (r) => '🚨 아직 PC 신호가 없어요 — LOC 접수 마감(' + kst(r.cut) + ')까지 1시간 남았어요. 지금 PC 를 켜면 오늘 주문을 넣을 수 있어요.';
 /* 전략별 일정(sch) 알림 */
-const NAME = { '72': '72루틴', sma: 'SMA 200' }, WHAT = { '72': '주문', sma: '마감 전 판단' };
+const NAME = { '72': '72루틴', sma: 'SMA 자동매매' }, WHAT = { '72': '주문', sma: '마감 전 판단' };
 const p0 = (r, s, now) => '⏰ PC 신호 없음(미리 알림) — ' + NAME[s.w] + ' ' + WHAT[s.w] + ' 시각(' + kst(s.n) + ')까지 ' + dur(s.n - now) + ' 남았는데, PC 프로그램 신호가 ' + kst(r.last) + ' 뒤로 없어요(' + kst(s.nd) + ' 무렵에는 실행됐어야 해요).\nPC 전원·절전·인터넷·윈도우 업데이트 재시작을 확인해 주세요 — 그 시각 전에 PC 가 켜지면 오늘 ' + (s.w === 'sma' ? '판단·주문' : '주문') + '을 그대로 해요.';
 const l1 = (r, s, now) => s.w === 'sma'
-  ? '🚨 PC 신호 없음 — SMA 200 마감 전 판단 시각(' + kst(s.n) + ')이 ' + dur(now - s.n) + ' 지났는데 PC 프로그램이 실행되지 않았어요 (마지막 신호 ' + kst(r.last) + ').\n' + (s.c && now < s.c ? '접수 마감(' + kst(s.c) + ') 전에 프로그램이 돌면 오늘 판단해요.' : '오늘 SMA 200 판단 창(접수 마감 ' + (s.c ? kst(s.c) : '—') + ')이 지났어요 — 다음 거래일 판단에서 공식 종가 신호대로 맞춰요(하루 늦게 따라감).') + ' PC 전원·절전·인터넷을 확인해 주세요.'
+  ? '🚨 PC 신호 없음 — SMA 자동매매 마감 전 판단 시각(' + kst(s.n) + ')이 ' + dur(now - s.n) + ' 지났는데 PC 프로그램이 실행되지 않았어요 (마지막 신호 ' + kst(r.last) + ').\n' + (s.c && now < s.c ? '접수 마감(' + kst(s.c) + ') 전에 프로그램이 돌면 오늘 판단해요.' : '오늘 SMA 자동매매 판단 창(접수 마감 ' + (s.c ? kst(s.c) : '—') + ')이 지났어요 — 다음 거래일 판단에서 공식 종가 신호대로 맞춰요(하루 늦게 따라감).') + ' PC 전원·절전·인터넷을 확인해 주세요.'
   : '🚨 PC 신호 없음 — 72루틴 주문 시각(' + kst(s.n) + ')이 ' + dur(now - s.n) + ' 지났는데 PC 프로그램이 실행되지 않았어요 (마지막 신호 ' + kst(r.last) + ').\nPC 전원·절전·인터넷·윈도우 업데이트 재시작을 확인해 주세요.' + (s.c && now < s.c ? ' LOC 접수 마감(' + kst(s.c) + ') 전에 프로그램이 다시 돌면 오늘 주문을 넣어요.' : '');   /* 일정의 72루틴 시각·마감(예전 r.next 는 두 전략 중 빠른 것 — SMA 200 시각이 나올 수 있었음 · 2026-10-22 독립 검토) */
 const l2 = (r, s) => '🚨 아직 PC 신호가 없어요 — ' + NAME[s.w] + ' LOC 접수 마감(' + kst(s.c) + ')까지 1시간 남았어요. 지금 PC 를 켜면 오늘 주문을 넣을 수 있어요.';
 const a3 = (r, now) => '⚠ PC 프로그램 신호가 ' + dur(now - r.last) + '째 없어요 (마지막 ' + kst(r.last) + '). 일부러 끈 거면 무시해도 돼요 — 프로그램 설정에서 생존 감시를 끄면 이 알림도 멈춰요.';
