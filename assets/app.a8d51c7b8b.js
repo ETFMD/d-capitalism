@@ -20526,7 +20526,7 @@ if (typeof module !== 'undefined') module.exports = R72D;
 /* [/T72-DIST] */
 
 /* ════════════════════════════════════════════════════════════
-   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · SMA 200 백테스트 /sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
+   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
    · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님) · 72루틴 계정 기록(/udata/r72)도 Worker 가 관리자만 허용
    · 화면: 처음엔 내용을 감추고(CSS #page-… :not(.adm-ok)) '확인 중' → 관리자면 .adm-ok 를 붙이고 그 화면의 시작 함수(when 으로 맡긴 것)를 실행 · 아니면 안내 상자
    · 지난번 확인 결과(dc_auth.user.admin)가 있으면 바로 열고, 서버 확인이 다르게 오면 다시 닫음 · 서버에 닿지 못하면 지난 결과를 씀
@@ -20534,8 +20534,8 @@ if (typeof module !== 'undefined') module.exports = R72D;
    · 이 사이트 코드는 공개 저장소라 화면 코드 자체를 숨기지는 못함 — 막는 것은 '사용'(화면 열기·계정 기록)이다
 ════════════════════════════════════════════════════════════ */
 window.dcAdmin = (function () {
-  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['sma200/', 'SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트']];
-  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
+  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트']];
+  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
   var st = null, q = [];                        /* st: null = 확인 중 · true = 관리자 · false = 아님 */
   var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풀고, 계정 기록(/udata/r72)은 Worker 가 관리자만 허용 */
   function cached() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now() && a.user && a.user.admin === true); } catch (e) { return false; } }
@@ -21003,7 +21003,7 @@ if (typeof module !== 'undefined') module.exports = SMB;
 /* [/SMA200-ENG] */
 
 /* ════════════════════════════════════════════════════════════
-   [BTUI] 관리자 백테스트 화면 공통 도우미 (SMA 200 백테스트 /sma200/ · 72루틴 백테스트 /72-backtest/) — 72루틴 자동매매 프로그램(routine72-auto) 백테스트 탭과 같은 동작
+   [BTUI] 관리자 백테스트 화면 공통 도우미 (TQQQ SMA 200 백테스트 /tqqq-sma200/ · 72루틴 백테스트 /72-backtest/) — 72루틴 자동매매 프로그램(routine72-auto) 백테스트 탭과 같은 동작
    · zoom(): 그래프 휠 확대·축소 · 끌어 옮기기 · 두 손가락 확대 — 프로그램과 같은 chartjs-plugin-zoom 2.2.0(r72 수정판 · 화면 배율 보정) + Hammer.js 2.0.7
              assets/vendor 에서 처음 쓸 때만 받음(다른 화면 그래프에는 영향 없음 — 이 화면 그래프만 options.plugins.zoom 을 켬) · 못 받으면 확대 없이 그대로 그림
    · zoomOpts(): 가로(x)만 · 원래 범위 밖으로는 못 나감 · 최소 8일 · 두 번 누르면 전체(dbl) · 보이는 날이 많을수록 매수 표시를 작게(mkR — 확대하면 커짐)
@@ -21052,14 +21052,14 @@ window.BTUI = (function () {
 /* [/BTUI] */
 
 /* ════════════════════════════════════════════════════════════
-   [SMA200] SMA 200 백테스트 — 관리자 전용 화면 (/sma200/ · #s2-root · TQQQ) + 같은 코드로 'SOXL SMA 160 백테스트'(/soxl-sma160/ · #sx-root · SOXL — 맨 아래 S2PAGE 설정 SXCFG) · 계산은 [SMA200-ENG] SMB
+   [SMA200] TQQQ SMA 200 백테스트 — 관리자 전용 화면 (/tqqq-sma200/ · 2026-11-29 전 이름 'SMA 200' · 주소 /sma200/ · #s2-root · TQQQ) + 같은 코드로 'SOXL SMA 160 백테스트'(/soxl-sma160/ · #sx-root · SOXL — 맨 아래 S2PAGE 설정 SXCFG) · 계산은 [SMA200-ENG] SMB
    · 화면 코드는 S2PAGE(C) 하나 — C = 화면마다 다른 것(칸 id 앞글자 · 저장 키 · 종목 · 기본값 · 자료 칸 · 글자)만. 고칠 때는 S2PAGE 를 고치면 두 화면이 같이 바뀜
      (TQQQ 화면 설정 S2CFG 는 2026-11-05 공통화 전과 화면·숫자·저장값이 한 글자도 같음 — 바꾸기 전/후 화면 전체를 비교해 확인)
    · 모양: 72루틴 자동매매 프로그램(routine72-auto) '백테스트' 탭과 같은 양식 — 조건 카드(기간·원금·조건·수수료·세금 · [계산]) → 결과 카드(요약 칸 · 그래프 · 시작일별 분포 · 연도별/보유 구간별/일자별 표 · CSV)
-   · 조건 = 투자전략 시뮬레이터 라이브러리 'SMA 200' 편집 창의 손잡이 전부(선택지도 같음) + 72루틴 백테스트처럼 수수료·양도세(선입선출/이동평균/미포함) + 현금 이자 세금
+   · 조건 = 투자전략 시뮬레이터 라이브러리 'TQQQ SMA 200'(예전 이름 'SMA 200') 편집 창의 손잡이 전부(선택지도 같음) + 72루틴 백테스트처럼 수수료·양도세(선입선출/이동평균/미포함) + 현금 이자 세금
    · 계산 방식(자료 칸): 실전(실제 일봉 data/etfcagr.json · 1주 단위 · 수수료 = 체결 금액 × 수수료율 · 매도 SEC · 분배금 원천징수 15%) / 상장 전 포함(상장 전 재현 + 실제 일봉 · 계산은 실전)
-     / 투자전략 시뮬레이터 검증용(data/stratsim/prices.csv · 소수 주 — 라이브러리 조건(현금 · 4%) · 수수료 0.02% · 세금 미포함이면 시뮬레이터 SMA 200 과 같은 숫자)
-   · 기본값 = 라이브러리 'SMA 200' 조건 + 팔았을 때 SPY · 그 현금 이자 0% (2026-10-22) + 나눠 사기 5 · 5거래일 (2026-10-25) + 팔 때 평균보다 0.8% 아래 (2026-10-27) · 단추는 [계산]·[기본값 (실전)]만 ('상장 전 포함' 단추는 2026-10-22 뺌 — 자료 칸에서 고름)
+     / 투자전략 시뮬레이터 검증용(data/stratsim/prices.csv · 소수 주 — 라이브러리 조건(현금 · 4%) · 수수료 0.02% · 세금 미포함이면 시뮬레이터 TQQQ SMA 200 과 같은 숫자)
+   · 기본값 = 라이브러리 'TQQQ SMA 200' 조건 + 팔았을 때 SPY · 그 현금 이자 0% (2026-10-22) + 나눠 사기 5 · 5거래일 (2026-10-25) + 팔 때 평균보다 0.8% 아래 (2026-10-27) · 단추는 [계산]·[기본값 (실전)]만 ('상장 전 포함' 단추는 2026-10-22 뺌 — 자료 칸에서 고름)
    · 맨 아래 규칙 설명서(#g-sma200 — 기본 설정 기준, 정적 글)
    · 자료는 시세 봇이 날마다 갱신하는 파일을 열 때마다 받음(새 자료 자동 반영) · 설정은 이 브라우저에만 저장(localStorage 's2-set' · SOXL 화면 'sx-set')
    · 관리자 확인([ADMIN] dcAdmin.when) 뒤에만 시작 — 그 전엔 자료도 받지 않음
@@ -21073,7 +21073,7 @@ function S2PAGE(C) {
   var TKN = { sig: 1, ul: 1, out: 1, bga: 1 };   /* 종목 칸 — 이 화면이 보일 종목(C.tk)만 · 나머지 칸은 시뮬레이터 선택지 그대로 */
   var PRE_HINT = '상장 전은 재현 가격(ETF 차트 비교·72루틴 화면 \'상장 전 포함\'과 같은 식 — 지수나 같은 지수의 다른 ETF × 배수 · 현금 금리 · 상장 뒤 실제와 맞춘 비용) + 상장 뒤 실제 일봉 · 계산은 실전과 같음(1주 단위 · 수수료 · SEC · 분배금 원천징수) · 재현 구간은 분배금을 가격에 넣어 따로 없음';
   var NM = { tqqq: 'TQQQ', qqq: 'QQQ', spy: 'SPY', qld: 'QLD', sso: 'SSO', spxl: 'SPXL', sqqq: 'SQQQ', soxl: 'SOXL', soxx: 'SOXX', tecl: 'TECL', xlk: 'XLK', cash: '현금' };
-  /* 기본값 — 라이브러리 'SMA 200' 조건에서 '팔았을 때 들고 있을 것'만 SPY · 그 현금 이자 0% (사용자 지시 2026-10-22 · SMB.PRESET 은 라이브러리 그대로 — 시뮬레이터 검증용)
+  /* 기본값 — 라이브러리 'TQQQ SMA 200' 조건에서 '팔았을 때 들고 있을 것'만 SPY · 그 현금 이자 0% (사용자 지시 2026-10-22 · SMB.PRESET 은 라이브러리 그대로 — 시뮬레이터 검증용)
      · '상장 전 포함'(상장 전 재현 + 실제 일봉)·'sim'(투자전략 시뮬레이터 검증용)은 자료 칸에서만 고름 — 고를 때 다른 조건은 그대로
        ('상장 전 포함' 단추는 사용자 지시로 뺌 2026-10-22 · 시뮬레이터와 같은 숫자를 보려면 수수료 0.02% · 세금 미포함 · 현금 · 4%)
      · 나눠 사기(din · dout)는 5거래일 (사용자 지시 2026-10-25 — 15→5 백테스트: 실제 일봉 세후 연평균 33.3%→37.9% · 시작일별 179곳 모두 5가 위 · MDD 비슷)
@@ -21645,10 +21645,10 @@ if (typeof SMB !== 'undefined') {
   var S2CFG = { id: 's2', page: 'page-sma200', render: 's2Render', debug: 'S2debug', csv: 'sma200-backtest', mig: true,
     modes: ['real', 'pre', 'sim'], sim: T7, real: ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl'], need: ['qqq', 'tqqq'], def: {},
     tk: { sig: only7('sig'), ul: only7('ul'), out: only7('out'), bga: only7('bga') },
-    title: 'SMA 200 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'SMA 200\'과 같은 규칙 · 수수료·양도세 포함</span>',
-    defTitle: '상장 뒤 실제 일봉 · 라이브러리 SMA 200 조건(팔 때 평균보다 0.8% 아래 · 팔았을 때 SPY · 이자 0% · 나눠 사기 5거래일) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4%',
+    title: 'TQQQ SMA 200 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'TQQQ SMA 200\'과 같은 규칙 · 수수료·양도세 포함</span>',
+    defTitle: '상장 뒤 실제 일봉 · 라이브러리 TQQQ SMA 200 조건(팔 때 평균보다 0.8% 아래 · 팔았을 때 SPY · 이자 0% · 나눠 사기 5거래일) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4%',
     listed: 'TQQQ 상장 2010-02 이후', splitEx: '2010년 TQQQ 약 $0.2',
-    nm: 'SMA 200', warn: '200일 · RSI 90/80 · 버블 40% 같은 설정은 과거 자료를 보고 정한 값이라 앞으로는 이보다 낮을 수 있어요' };
+    nm: 'TQQQ SMA 200', warn: '200일 · RSI 90/80 · 버블 40% 같은 설정은 과거 자료를 보고 정한 값이라 앞으로는 이보다 낮을 수 있어요' };
   /* SOXL 화면 'SOXL SMA 160 백테스트' (사용자 요청 2026-11-05 — 'SMA 200'과 같은 양식으로 TQQQ 대신 SOXL · 처음 이름 'SOXL SMA 200'(SOXX 200일 · TQQQ 화면 값 그대로)
      → 같은 날 사용자 결정: 기본값 = SOXL 설정 탐색 후보 C · 이름 'SOXL SMA 160' · 주소 /soxl-sma160/(예전 /soxl-sma200/ 은 404 에서 옮겨 줌 — routes.json moved))
      · 기본값 = 투자전략 시뮬레이터 라이브러리 'SOXL SMA 160'(src/stratsim/30-library.js #45)과 같은 손잡이 — 신호 SOXL 자기 종가 160일 평균 · 살 때 평균보다 +5% · 팔 때 −0.8% · 확인 살 5일/팔 5일 · 결제 대기 1
