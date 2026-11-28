@@ -168,6 +168,12 @@ const atS = clock;
 r = await call({ t: T1, m: A, op: 'req', k: 'enabled', on: true }); r = await call({ t: T1, m: B, op: 'hello', e: 4 });
 ok(r.j.req && r.j.req.k === 'enabled' && r.j.req.on === true && r.j.req.by === A && r.j.req.sma && r.j.req.sma.on === true && r.j.req.sma.at === atS, '72루틴 요청 — SMA 200 요청은 그대로', r.j.req);
 r = await call({ t: T1, m: A, op: 'req', k: 'smaEnabled', on: 'yes' }); ok(r.s === 400, 'SMA 200 요청 on 이 참/거짓이 아니면 400', r);
+/* SOXL SMA 160 켜기/끄기 요청(2026-11-29 — 72루틴을 빼고 SOXL SMA 160) — soxl 칸 · TQQQ SMA 200(sma 칸)·옛 72루틴 요청(맨 위 k)은 그대로 */
+r = await call({ t: T1, m: B, op: 'req', k: 'soxlEnabled', on: true }); r = await call({ t: T1, m: B, op: 'hello', e: 4 });
+ok(r.j.req && r.j.req.soxl && r.j.req.soxl.on === true && r.j.req.soxl.by === B && r.j.req.soxl.at === clock && r.j.req.sma && r.j.req.sma.on === true && r.j.req.sma.at === atS && r.j.req.k === 'enabled' && r.j.req.on === true, 'SOXL SMA 160 요청 — TQQQ SMA 200·옛 요청은 그대로', r.j.req);
+r = await call({ t: T1, m: A, op: 'req', k: 'smaEnabled', on: false }); r = await call({ t: T1, m: B, op: 'hello', e: 4 });
+ok(r.j.req && r.j.req.sma && r.j.req.sma.on === false && r.j.req.sma.by === A && r.j.req.soxl && r.j.req.soxl.on === true && r.j.req.soxl.by === B, 'TQQQ SMA 200 요청 — SOXL SMA 160 요청은 그대로', r.j.req);
+r = await call({ t: T1, m: A, op: 'req', k: 'soxlEnabled', on: 1 }); ok(r.s === 400, 'SOXL SMA 160 요청 on 이 참/거짓이 아니면 400', r);
 // tok — 만료가 더 늦은 것만
 r = await call({ t: T1, m: A, op: 'tok', b: 'toss', s: blob('t1'), exp: clock + D }); ok(r.j.ok && r.j.changed, '접속 토큰 저장', r.j);
 r = await call({ t: T1, m: B, op: 'tok', b: 'toss', s: blob('t0'), exp: clock + D - M }); ok(r.j.ok && !r.j.changed, '더 일찍 만료되는(옛) 토큰은 안 바꿈', r.j);

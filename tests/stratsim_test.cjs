@@ -494,9 +494,9 @@ for (const kind of ['9sig', 'sma']) {
   const lib = lx.__L.lib, on = lib.filter((e) => e.preset && e.preset.params && (+e.preset.params.tax > 0 || +e.preset.params.wht > 0)).map((e) => e.name).sort();
   n++;
   // 2026-11-29: SMA 과최적화 탐색기 1위 프리셋 6개(#33~38)도 켬 — 탐색기 표와 같은 조건(0.1% · 22 · 15 — 위 '과최적화 탐색기 1위 프리셋' 검사)
-  const ON = ['SMA 200', 'SMA · 최고 수익 1953–2025', 'SMA · 최고 수익 1990–2025', 'SMA · 최고 수익 2010–2025', 'SMA · 최저 낙폭 1953–2025', 'SMA · 최저 낙폭 1990–2025', 'SMA · 최저 낙폭 2010–2025', 'SOXL SMA 160', 'TECL SMA 250'];
-  if (JSON.stringify(on) !== JSON.stringify(ON)) fail('라이브러리 세금 켠 전략 = SMA 200 · SOXL SMA 160 · TECL SMA 250 · SMA 과최적화 1위 6개만: ' + JSON.stringify(on));
-  for (const nm of ['SMA 200', 'SOXL SMA 160', 'TECL SMA 250']) {
+  const ON = ['SMA · 최고 수익 1953–2025', 'SMA · 최고 수익 1990–2025', 'SMA · 최고 수익 2010–2025', 'SMA · 최저 낙폭 1953–2025', 'SMA · 최저 낙폭 1990–2025', 'SMA · 최저 낙폭 2010–2025', 'SOXL SMA 160', 'TECL SMA 250', 'TQQQ SMA 200'];
+  if (JSON.stringify(on) !== JSON.stringify(ON)) fail('라이브러리 세금 켠 전략 = TQQQ SMA 200 · SOXL SMA 160 · TECL SMA 250 · SMA 과최적화 1위 6개만: ' + JSON.stringify(on));
+  for (const nm of ['TQQQ SMA 200', 'SOXL SMA 160', 'TECL SMA 250']) {
     const e = lib.find((x) => x.name === nm), pp = e && e.preset.params;
     n++;
     if (!pp || pp.tax !== '22' || pp.wht !== '15' || pp.cost !== '0.25') fail("라이브러리 '" + nm + "' 세금·비용: " + JSON.stringify(pp));
@@ -515,8 +515,8 @@ for (const kind of ['9sig', 'sma']) {
     if (!(a1 > 0.5 && a1 < 1 && a2 > a1 && a2 < 1 && a3 === a1)) fail('분배금 자료를 바꾸면 원천징수 배수도 새로: ' + JSON.stringify([a1, a2, a3]));
   }
   // 저장 전략이 세금을 켜면 그냥 보유 기본 선도 같은 세금(보이는 것만) · 화면 숫자에 세금 요약
-  const p43 = M.ssCleanParams('sma', lib.find((x) => x.name === 'SMA 200').preset.params);
-  S.saved = [{ id: 't1', type: 'sma', name: 'SMA 200', params: p43, color: '#ffffff', hidden: false }];
+  const p43 = M.ssCleanParams('sma', lib.find((x) => x.name === 'TQQQ SMA 200').preset.params);
+  S.saved = [{ id: 't1', type: 'sma', name: 'TQQQ SMA 200', params: p43, color: '#ffffff', hidden: false }];
   S.e = M.DS.q.findIndex((r) => r[0] >= '2010-12-31'); S.x = M.DS.q.length - 1; S.iPos = M.ssInitialToPos(100000); S.mPos = M.ssMonthlyToPos(0); S.raise = '0'; S.ed = ''; S.xd = ''; S.editing = null; S.panel = null; S.infl = false; S.tx = null;
   const bd = M.ssBaseDefaults('bh');
   n++;

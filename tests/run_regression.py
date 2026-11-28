@@ -19,7 +19,7 @@
   7. --etf-audit (배포된 사이트 · 매일 Actions) — ETF 차트 비교 화면의 기준·끝 가격을 독립 출처의 실제 가격(네이버 일별 시세 · 야후 일봉)과 맞춰 봄
   8. 투자전략 시뮬레이터 — 계산 기준값(tests/stratsim_test.cjs · 고정 구간) · 라이브러리 써 보기(격리 Worker) · 분석 표 · 공유 링크 복원 ·
      9sig/SMA 과최적화 탐색기(탭·행 수 · '열기' 링크 숫자 일치) · TQQQ 장중 흐름
-  9. 관리자 'SMA 200 백테스트'(/sma200/) — 엔진(tests/sma200_test.cjs: 시뮬레이터와 끝 금액 차이 0 · 실전·양도세 독립 검산) ·
+  9. 관리자 'TQQQ SMA 200 백테스트'(/tqqq-sma200/ · 2026-11-29 전 /sma200/) — 엔진(tests/sma200_test.cjs: 시뮬레이터와 끝 금액 차이 0 · 실전·양도세 독립 검산) ·
      화면(기본값 = 라이브러리 SMA 200 · 접는 설정 묶음 · 그래프 휠 확대 · 화면 숫자 = 엔진 · 표·CSV · '상장 전 포함' · 검증용 자료 = 투자전략 시뮬레이터) · 잠김(관리자 아니면 빈 화면)
      + 관리자 'SOXL SMA 160 백테스트'(/soxl-sma160/ · 같은 화면 코드 · 2026-11-05 'SOXL SMA 200'에서 이름·기본값 바꿈) — 기본값('SOXL SMA 160' = 시뮬레이터 라이브러리 #45) · 종목 칸 · 자료 칸(실전·상장 전 포함·검증용) ·
        화면 숫자 = 엔진 · 표·CSV · 하루 늦게 · 상장 전 포함(1995년 시작) · 설명서 · 저장 키가 TQQQ 화면과 따로(sx-set) · 예전 판 저장값 옮기기(pv 2)
@@ -811,7 +811,7 @@ def bt_data_check(fail):
 def bot_etfcagr_check(fail):
     """시세 수집기(scripts/update_market_data.py) data/etfcagr.json — 무한매수법 백테스트의 TQQQ·SOXL 일봉
     · 종가가 확정되지 않은 오늘 일봉(정규장 끝 + 15분 전 = 장중 값)은 넣지 않음 · 16:15 ET 뒤엔 바로 확정 일봉을 받음
-    · 확인할 때 TQQQ 하나만 먼저 받아 보고 같으면 나머지 11종목은 받지 않음 · 한 종목이라도 뒤처졌거나 값이 바뀌면 모두 다시 받음
+    · 확인할 때 TQQQ 하나만 먼저 받아 보고 같으면 나머지 종목은 받지 않음 · 한 종목이라도 뒤처졌거나 값이 바뀌면 모두 다시 받음
     (가짜 야후 응답과 바꿔 끼운 시각으로 — 네트워크 안 씀)"""
     import importlib.util, tempfile, contextlib, io, datetime as dt
     F = lambda m: fail('muhan-backtest', '시세 수집기 etfcagr: ' + m)
@@ -1686,7 +1686,7 @@ console.log(JSON.stringify({ fin: r.points[r.points.length - 1].value, mdd: -M.s
 
 
 def sma200_check(page, base, fail, local):
-    """/sma200/ 관리자 'SMA 200 백테스트' — 처음 기본값 = 시뮬레이터 라이브러리 SMA 200 프리셋 + 팔았을 때 SPY · 이자 0%(2026-10-22) · 실전(실제 일봉·1주 단위·수수료 0.25%·선입선출 양도세·이자세)
+    """/tqqq-sma200/ 관리자 'TQQQ SMA 200 백테스트'(2026-11-29 전 이름 'SMA 200' · 주소 /sma200/ — 예전 주소는 404.html 이 새 주소로) — 처음 기본값 = 시뮬레이터 라이브러리 SMA 200 프리셋 + 팔았을 때 SPY · 이자 0%(2026-10-22) · 실전(실제 일봉·1주 단위·수수료 0.25%·선입선출 양도세·이자세)
     · 화면 9칸 = 따로 돌린 엔진(SMB) · 그래프·표(연도별·보유 구간별·일자별 쪽 넘김)·CSV · 조건 바꿔 다시 계산 = 엔진 · 빈 칸 → 기본값
     · 설정은 접는 묶음 6개(처음엔 모두 접힘 · 모두 펼치기) · 그래프 휠 확대(chartjs-plugin-zoom) · 단추는 계산·기본값 (실전)만('상장 전 포함' 단추는 뺌 — 자료 칸에서 고르면 같은 조건 + 상장 전 재현)
     · 맨 아래 규칙 설명서(기본 설정 기준 · 양도세 5월 1일) · 예전 기본값(현금 · 4%) 그대로였던 저장값은 한 번 새 기본값으로 · 직접 바꾼 값은 그대로
@@ -1694,14 +1694,14 @@ def sma200_check(page, base, fail, local):
     (엔진 자체의 시뮬레이터 대조 수천 번·세금 독립 검산은 tests/sma200_test.cjs)"""
     page.set_viewport_size({'width': 1280, 'height': 900})
     page.goto(base + 'robots.txt'); page.evaluate("() => { ['s2-set', 's2-scale', 's2-open'].forEach(k => localStorage.removeItem(k)); }")
-    page.goto(base + 'sma200/', wait_until='load')
+    page.goto(base + 'tqqq-sma200/', wait_until='load')
     ready = "() => window.S2debug && S2debug.last() && S2debug.last() !== window.__s2p && document.querySelector('#s2-kv')"
     def wait_new():
         page.wait_for_function(ready, timeout=60000); page.evaluate("() => { window.__s2p = S2debug.last(); }"); page.wait_for_timeout(100)
     try:
         wait_new()
     except Exception:
-        fail('sma200', 'SMA 200 백테스트 결과가 나오지 않음 (60초)'); return
+        fail('sma200', 'TQQQ SMA 200 백테스트 결과가 나오지 않음 (60초)'); return
     try:
         d = page.evaluate("""() => { const S = S2debug.S(), ui = {}; document.querySelectorAll('#s2-root select[data-k]').forEach(e => ui[e.dataset.k] = e.value);
             const pre = Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8' }); delete pre.cost;
@@ -1813,14 +1813,14 @@ def sma200_check(page, base, fail, local):
             v = old.pop('v', None); j = {'mode': 'real', 'p': old}
             if v: j['v'] = v
             page.evaluate("(j) => localStorage.setItem('s2-set', JSON.stringify(j))", j)
-            page.goto(base + 'sma200/', wait_until='load')
+            page.goto(base + 'tqqq-sma200/', wait_until='load')
             page.wait_for_function(ready, timeout=60000); page.evaluate("() => { window.__s2p = S2debug.last(); }")
             got = page.evaluate("() => { const S = S2debug.S(); return [S.p.out, S.p.cr, S.p.win, S.p.din, S.p.dout, S.p.xb, S.v, JSON.parse(localStorage.getItem('s2-set')).v]; }")
             if got[:6] != want or got[6] != 4 or got[7] != 4: mig.append([j, got])
         if mig: fail('sma200', '예전 저장값 옮기기 이상 (기대: 예전 기본값만 SPY · 0%% / 5 · 5거래일 / 팔 때 0.8%% · 저장값 판 4): %s' % mig)
         page.evaluate("() => { ['s2-set', 's2-scale', 's2-open'].forEach(k => localStorage.removeItem(k)); }")
     except Exception as e:
-        fail('sma200', 'SMA 200 백테스트 검사 실패: %s' % str(e)[:200])
+        fail('sma200', 'TQQQ SMA 200 백테스트 검사 실패: %s' % str(e)[:200])
 
 
 
@@ -1843,14 +1843,16 @@ def soxl160_check(page, base, fail, local):
         t404 = open(os.path.join(ROOT, '404.html'), encoding='utf-8').read()
         js = re.search(r'<script>(.*?)</script>', t404, re.S).group(1)
         mv = page.evaluate("""([js]) => { const out = [], f = new Function('location', js);
-            for (const p of ['/soxl-sma200/', '/soxl-sma200', '/no-such-page/', '/']) f({ pathname: p, search: '?a=1', hash: '#h', replace: u => out.push(u) }); return out; }""", [js])
-        if mv != ['https://d-capitalism.com/soxl-sma160/?a=1#h'] * 2 + ['https://d-capitalism.com/'] * 2:
+            for (const p of ['/soxl-sma200/', '/soxl-sma200', '/sma200/', '/sma200', '/no-such-page/', '/']) f({ pathname: p, search: '?a=1', hash: '#h', replace: u => out.push(u) }); return out; }""", [js])
+        if mv != ['https://d-capitalism.com/soxl-sma160/?a=1#h'] * 2 + ['https://d-capitalism.com/tqqq-sma200/?a=1#h'] * 2 + ['https://d-capitalism.com/'] * 2:
             fail('soxl-sma160', '404.html 예전 주소 옮기기 이상: %s' % mv)
         if not local:
             page.goto(base + 'soxl-sma200/', wait_until='load')
             page.wait_for_url(base + 'soxl-sma160/', timeout=20000)
+            page.goto(base + 'sma200/', wait_until='load')   # 2026-11-29 'SMA 200' → 'TQQQ SMA 200' (/tqqq-sma200/)
+            page.wait_for_url(base + 'tqqq-sma200/', timeout=20000)
     except Exception as e:
-        fail('soxl-sma160', '예전 주소 /soxl-sma200/ 이 새 주소로 옮겨지지 않음: %s · %s' % (page.url, str(e)[:120]))
+        fail('soxl-sma160', '예전 주소 /soxl-sma200/ · /sma200/ 이 새 주소로 옮겨지지 않음: %s · %s' % (page.url, str(e)[:120]))
     page.goto(base + 'robots.txt')   # 처음 여는 화면처럼: 이 화면 저장값을 비우고 TQQQ 화면 저장값(s2-set)을 하나 넣어 둠 → 끝에서 그대로인지 봄
     page.evaluate("() => { ['sx-set', 'sx-scale', 'sx-open'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('s2-set', '{\"v\":4,\"mode\":\"real\",\"p\":{\"win\":\"150\"}}'); }")
     page.goto(base + 'soxl-sma160/', wait_until='load')

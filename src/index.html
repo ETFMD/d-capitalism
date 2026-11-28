@@ -3180,7 +3180,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .dcl-s { font-size:11.5px; color:var(--text3); margin:16px 0 0; line-height:1.6; text-align:left; }
   @media (max-width: 600px) { .top-bar #dc-auth { order:2; } .top-bar:has(#dc-auth:not([hidden])) .site-search { flex:1 1 150px; } .dca-nm { display:none; } }   /* 좁은 화면: 둘째 줄(방문자 수 · 로그인 · 검색칸)에 넣어 상단이 한 줄 더 늘어나지 않게 */
 
-  /* [SMA200] 관리자 백테스트 화면 공통 모양(.bt2 — 'SMA 200 백테스트' /sma200/ · 'SOXL SMA 160 백테스트' /soxl-sma160/ · '72루틴 백테스트' /72-backtest/) — 72루틴 자동매매 프로그램 백테스트 탭과 같은 모양 · 사이트 색 변수 · 오름 빨강/내림 파랑 */
+  /* [SMA200] 관리자 백테스트 화면 공통 모양(.bt2 — 'TQQQ SMA 200 백테스트' /tqqq-sma200/ · 'SOXL SMA 160 백테스트' /soxl-sma160/ · '72루틴 백테스트' /72-backtest/) — 72루틴 자동매매 프로그램 백테스트 탭과 같은 모양 · 사이트 색 변수 · 오름 빨강/내림 파랑 */
   .bt2 { --s2-up:#f04452; --s2-dn:#3182f6; --s2-warn:#fe9800; }
   .bt2-root { max-width:1100px; margin:0 auto; padding:8px 16px 24px; font-size:14px; line-height:1.55; color:var(--text); }
   .bt2 .s2-card { background:var(--bg2); border:1px solid var(--card-border); border-radius:12px; padding:16px; margin-top:14px; min-width:0; }
@@ -13420,12 +13420,12 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   </div><!-- /page-t72 -->
 
   <!-- ───────────────────────────────────────────── page-sma200 ── -->
-  <!-- [SMA200] SMA 200 백테스트 (관리자 전용) — 화면은 JS가 #s2-root 에 그림 · 계산 엔진 [SMA200-ENG] SMB -->
+  <!-- [SMA200] TQQQ SMA 200 백테스트 (관리자 전용 · 2026-11-29 이름 'SMA 200' → 'TQQQ SMA 200' · 주소 /sma200/ → /tqqq-sma200/) — 화면은 JS가 #s2-root 에 그림 · 계산 엔진 [SMA200-ENG] SMB -->
   <div class="app-page" id="page-sma200"><div id="s2-root" class="bt2 bt2-root"></div>
-    <noscript><p style="text-align:center;padding:24px">SMA 200 백테스트 화면은 자바스크립트가 필요합니다.</p></noscript>
+    <noscript><p style="text-align:center;padding:24px">TQQQ SMA 200 백테스트 화면은 자바스크립트가 필요합니다.</p></noscript>
     <!-- [SMA200] 규칙 설명서 (기본 설정 기준 · 2026-10-22 사용자 요청 · 나눠 사기 15→5거래일 2026-10-25) — 위 화면 [기본값 (실전)]과 같은 설정. 설정값을 바꾸면 이 글의 숫자도 같이 고칠 것 -->
     <div class="bt2-root"><section class="guide" id="g-sma200" aria-labelledby="g-sma200-h">
-      <h2 id="g-sma200-h">SMA 200 백테스트 규칙 설명서 — 기본 설정 기준</h2>
+      <h2 id="g-sma200-h">TQQQ SMA 200 백테스트 규칙 설명서 — 기본 설정 기준</h2>
       <p class="g-lead">한 줄로 말하면, <b>나스닥100(QQQ)이 200일 평균 위에 있으면 TQQQ(나스닥100 하루 3배)를 들고, 평균보다 0.8% 넘게 아래로 내려가면 TQQQ를 모두 팔고 SPY(S&amp;P 500)로 옮겨 기다리는</b> 규칙이에요. 여기에 ① 너무 과열되면 미리 팔기(RSI), ② 한 번에 다 사지 않고 5거래일에 나눠 사기, ③ TQQQ가 자기 200일 평균보다 40% 넘게 오르면 잠시 전부 현금으로 피하는 '버블 보험'이 더해져요. 아래 설명은 이 화면을 처음 열었을 때(또는 [기본값 (실전)] 단추를 눌렀을 때)의 설정을 기준으로 해요.</p>
       <div class="g-grid">
         <article class="g-card"><h3>기본 설정 한눈에</h3><ul class="g-list">
@@ -13473,7 +13473,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 <li><b>보유 구간별 표</b>에서 각 구간이 왜 끝났는지(QQQ 평균 아래 · RSI 과열 · 버블 보험 · 양도세 내려 다 팜 · 종목 바꿈)를 볼 수 있어요</li></ul></article>
       </div>
       <div class="g-card g-faqs"><h3>자주 묻는 질문</h3>
-<details class="g-faq"><summary>시장 밖에서 왜 현금이 아니라 SPY를 들고 있나요?</summary><div class="g-ans"><p>TQQQ를 판 뒤에도 S&amp;P 500에 투자해 두면 하락장이 짧게 끝나고 다시 오를 때 손해를 덜 보기 때문이에요. 대신 큰 하락장에서는 SPY도 같이 떨어져요. 현금으로 기다리는 쪽이 궁금하면 '팔았을 때 들고 있을 것'을 현금으로 바꾸고 현금 이자를 넣어 비교해 보세요(투자전략 시뮬레이터 라이브러리의 원래 'SMA 200' 설정은 현금 · 연 4%예요).</p></div></details>
+<details class="g-faq"><summary>시장 밖에서 왜 현금이 아니라 SPY를 들고 있나요?</summary><div class="g-ans"><p>TQQQ를 판 뒤에도 S&amp;P 500에 투자해 두면 하락장이 짧게 끝나고 다시 오를 때 손해를 덜 보기 때문이에요. 대신 큰 하락장에서는 SPY도 같이 떨어져요. 현금으로 기다리는 쪽이 궁금하면 '팔았을 때 들고 있을 것'을 현금으로 바꾸고 현금 이자를 넣어 비교해 보세요(투자전략 시뮬레이터 라이브러리의 원래 'SMA 200'(지금 이름 'TQQQ SMA 200') 설정은 현금 · 연 4%예요).</p></div></details>
 <details class="g-faq"><summary>같은 날 종가로 판단해서 그 종가에 사고파는 게 실제로 가능한가요?</summary><div class="g-ans"><p>그대로는 불가능해요. 실제로는 장 마감 직전(미국 동부 15:50 무렵) 시세로 판단하고 장 마감 주문(MOC)을 내야 비슷해져요. 차이가 걱정되면 '신호 → 체결'을 '다음 거래일 종가'로 바꿔 하루 늦게 체결했을 때와 비교해 보세요.</p></div></details>
 <details class="g-faq"><summary>양도소득세를 왜 5월 1일에 내는 것으로 계산하나요?</summary><div class="g-ans"><p>해외주식 양도소득세는 다음 해 5월 1일~31일에 신고·납부해요. 이 백테스트는 그 첫날인 5월 1일(휴장이면 다음 거래일)에 계좌에서 빠지는 것으로 계산해요 — 72루틴·무한매수법·VR 백테스트와 72루틴 자동매매 프로그램도 같은 날짜를 써요. 실제로 5월 말에 내면 한 달 동안 그 돈이 더 투자돼 있으니 결과가 조금 달라질 수 있어요.</p></div></details>
 <details class="g-faq"><summary>버블 보험은 얼마나 자주 켜지나요?</summary><div class="g-ans"><p>TQQQ가 짧은 기간에 크게 오른 구간(예: 2020~2021년, 2024년)에는 40% 기준을 넘었다 내려왔다 하면서 자주 켜졌다 꺼져요. 켜질 때마다 전부 팔고(수수료 · 양도세 대상 이익 실현) 꺼진 날 종가에 한 번에 다시 사요. 보유 구간별 표에서 '버블 보험'으로 끝난 구간을 볼 수 있고, 기준을 바꾸거나 끄면(버블 보험 묶음) 결과가 어떻게 달라지는지 비교할 수 있어요.</p></div></details>
@@ -13484,13 +13484,13 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   </div><!-- /page-sma200 -->
 
   <!-- ───────────────────────────────────────────── page-soxl160 ── -->
-  <!-- [SMA200] SOXL SMA 160 백테스트 (관리자 전용 · 2026-11-05 — 처음 이름 SOXL SMA 200 · 같은 날 기본값 = SOXL 설정 탐색 후보 C · 이름 SOXL SMA 160) — 'SMA 200 백테스트'와 같은 화면 코드(S2PAGE · SXCFG) · 화면은 JS가 #sx-root 에 그림 · 계산 엔진 [SMA200-ENG] SMB -->
+  <!-- [SMA200] SOXL SMA 160 백테스트 (관리자 전용 · 2026-11-05 — 처음 이름 SOXL SMA 200 · 같은 날 기본값 = SOXL 설정 탐색 후보 C · 이름 SOXL SMA 160) — 'TQQQ SMA 200 백테스트'와 같은 화면 코드(S2PAGE · SXCFG) · 화면은 JS가 #sx-root 에 그림 · 계산 엔진 [SMA200-ENG] SMB -->
   <div class="app-page" id="page-soxl160"><div id="sx-root" class="bt2 bt2-root"></div>
     <noscript><p style="text-align:center;padding:24px">SOXL SMA 160 백테스트 화면은 자바스크립트가 필요합니다.</p></noscript>
     <!-- [SMA200] SOXL 규칙 설명서 (기본 설정 기준) — 위 화면 [기본값 (실전)]과 같은 설정(SXCFG.def = 투자전략 시뮬레이터 라이브러리 'SOXL SMA 160'). 설정값을 바꾸면 이 글의 숫자도 같이 고칠 것 -->
     <div class="bt2-root"><section class="guide" id="g-soxl160" aria-labelledby="g-soxl160-h">
       <h2 id="g-soxl160-h">SOXL SMA 160 백테스트 규칙 설명서 — 기본 설정 기준</h2>
-      <p class="g-lead">한 줄로 말하면, <b>SOXL(반도체 지수 하루 3배)이 자기 160일 평균보다 5% 넘게 위에서 5거래일 이어지면 SOXL을 사고, 평균보다 0.8% 넘게 아래에서 5거래일 이어지면 SOXL을 모두 팔고 SPY(S&amp;P 500)로 옮겨 기다리는</b> 규칙이에요. 'SMA 200 백테스트'(QQQ → TQQQ)와 같은 화면·같은 계산 엔진이고, 설정은 SOXL에 맞춰 따로 찾은 값이에요(투자전략 시뮬레이터 'SOXL SMA 160'과 같음). 여기에 ① 너무 과열되면(14일 RSI 75 이상) 팔기, ② SOXL은 10거래일에 나눠 사기, ③ SOXL이 자기 250일 평균보다 75% 넘게 오르면 잠시 전부 현금으로 피하는 '버블 보험'이 더해져요. 아래 설명은 이 화면을 처음 열었을 때(또는 [기본값 (실전)] 단추를 눌렀을 때)의 설정을 기준으로 해요.</p>
+      <p class="g-lead">한 줄로 말하면, <b>SOXL(반도체 지수 하루 3배)이 자기 160일 평균보다 5% 넘게 위에서 5거래일 이어지면 SOXL을 사고, 평균보다 0.8% 넘게 아래에서 5거래일 이어지면 SOXL을 모두 팔고 SPY(S&amp;P 500)로 옮겨 기다리는</b> 규칙이에요. 'TQQQ SMA 200 백테스트'(QQQ → TQQQ)와 같은 화면·같은 계산 엔진이고, 설정은 SOXL에 맞춰 따로 찾은 값이에요(투자전략 시뮬레이터 'SOXL SMA 160'과 같음). 여기에 ① 너무 과열되면(14일 RSI 75 이상) 팔기, ② SOXL은 10거래일에 나눠 사기, ③ SOXL이 자기 250일 평균보다 75% 넘게 오르면 잠시 전부 현금으로 피하는 '버블 보험'이 더해져요. 아래 설명은 이 화면을 처음 열었을 때(또는 [기본값 (실전)] 단추를 눌렀을 때)의 설정을 기준으로 해요.</p>
       <div class="g-grid">
         <article class="g-card"><h3>기본 설정 한눈에</h3><ul class="g-list">
 <li><b>원금 · 기간</b>: $100,000 · 전체 기간(모든 지표가 처음 갖춰지는 2011년 3월 7일부터 최근 거래일까지 — SOXL 상장 2010년 3월 11일부터 250번째 거래일, 버블 보험의 250일 평균이 처음 나오는 날)</li>
@@ -13537,12 +13537,12 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 <li><b>보유 구간별 표</b>에서 각 구간이 왜 끝났는지(SOXL 평균 아래 · RSI 과열 · 버블 보험 · 양도세 내려 다 팜 · 종목 바꿈)를 볼 수 있어요</li></ul></article>
       </div>
       <div class="g-card g-faqs"><h3>자주 묻는 질문</h3>
-<details class="g-faq"><summary>'SMA 200'처럼 1배(SOXX)로 신호를 보지 않고 왜 SOXL 자기 가격으로 보나요?</summary><div class="g-ans"><p>'SMA 200 백테스트'는 TQQQ를 사고팔 때 1배인 QQQ로 신호를 봐요. 그런데 반도체 지수는 나스닥100보다 훨씬 크게 흔들려서(1995~2026년 연 변동성 SOXX 약 38% · QQQ 약 27%) 3배 ETF가 흔들림 때문에 지수의 3배보다 뒤처지는 몫(변동성 끌림)이 TQQQ의 약 2배예요. 그래서 지수(SOXX)는 평균 위인데 SOXL은 녹아내리는 날이 많아요 — 닷컴 붕괴(2000년 3월~2002년 10월)에는 SOXX가 160일 평균 위였던 날이 34%, SOXL은 11%였어요. 1995~2026년(2010년까지는 재현 가격) 세후 백테스트에서 SOXX 신호로 찾은 설정 중 균형이 가장 좋은 것은 연 35.5% · MDD −80.8%(연평균 1위는 36.0% · −92.0%), SOXL 자기 신호(이 기본값)는 연 33.5% · MDD −65.5%였고, 한쪽 구간만 보고 고른 설정을 다른 구간에 돌린 시험에서도 SOXL 자기 신호가 더 버텼어요. SOXL은 SOXX와 같은 반도체 지수(2021년부터 ICE Semiconductor Index · 그 전에는 PHLX 반도체 지수)를 하루 3배로 따르는 ETF예요. '신호 종목'을 SOXX로 바꿔 비교해 볼 수 있어요.</p></div></details>
+<details class="g-faq"><summary>'TQQQ SMA 200'처럼 1배(SOXX)로 신호를 보지 않고 왜 SOXL 자기 가격으로 보나요?</summary><div class="g-ans"><p>'TQQQ SMA 200 백테스트'는 TQQQ를 사고팔 때 1배인 QQQ로 신호를 봐요. 그런데 반도체 지수는 나스닥100보다 훨씬 크게 흔들려서(1995~2026년 연 변동성 SOXX 약 38% · QQQ 약 27%) 3배 ETF가 흔들림 때문에 지수의 3배보다 뒤처지는 몫(변동성 끌림)이 TQQQ의 약 2배예요. 그래서 지수(SOXX)는 평균 위인데 SOXL은 녹아내리는 날이 많아요 — 닷컴 붕괴(2000년 3월~2002년 10월)에는 SOXX가 160일 평균 위였던 날이 34%, SOXL은 11%였어요. 1995~2026년(2010년까지는 재현 가격) 세후 백테스트에서 SOXX 신호로 찾은 설정 중 균형이 가장 좋은 것은 연 35.5% · MDD −80.8%(연평균 1위는 36.0% · −92.0%), SOXL 자기 신호(이 기본값)는 연 33.5% · MDD −65.5%였고, 한쪽 구간만 보고 고른 설정을 다른 구간에 돌린 시험에서도 SOXL 자기 신호가 더 버텼어요. SOXL은 SOXX와 같은 반도체 지수(2021년부터 ICE Semiconductor Index · 그 전에는 PHLX 반도체 지수)를 하루 3배로 따르는 ETF예요. '신호 종목'을 SOXX로 바꿔 비교해 볼 수 있어요.</p></div></details>
 <details class="g-faq"><summary>160일 · 살 때 +5% · 확인 5일 같은 설정은 어떻게 정했나요?</summary><div class="g-ans"><p>투자전략 시뮬레이터와 같은 엔진으로 손잡이 17개(신호 종목 · 이동평균 50~300일 · 살 때/팔 때 완충 · 확인 일수 · 결제 대기 · RSI · 시장 밖 종목 · 나눠 사기 · 버블 보험)를 4만 번 넘게 바꿔 돌린 탐색에서, 연평균 · 최대 낙폭 · 시작일별 결과 · 이웃 설정 안정성을 함께 본 균형 후보예요(투자전략 시뮬레이터 'SOXL SMA 160'과 같은 설정). 신호 = SOXL 자신 · 140~200일 · 살 때 평균보다 3~5% 위 · 확인 2~5일 · 버블 보험 250일 · 시장 밖 SPY는 여러 방법에서 되풀이해 나온 특징이고, 손잡이를 하나씩 한 칸 바꿔도 20가지 중 19가지가 연평균 ±5%p 안이었어요. 그래도 같은 자료로 고르고 같은 자료로 잰 값이라 앞으로는 이보다 낮다고 보세요.</p></div></details>
 <details class="g-faq"><summary>버블 보험은 얼마나 자주 켜지나요?</summary><div class="g-ans"><p>SOXL 종가가 자기 250일 평균보다 75% 넘게 오른 날만 켜져요. 그래도 SOXL은 크게 움직여서 실제 일봉 2011년 3월부터 47번 켜졌어요(켜져 있던 날 약 8%). TQQQ 화면처럼 200일 평균 +40%로 두면 75번 · 약 26%의 날에 켜져 오르는 구간을 자주 놓쳤어요. 켜질 때마다 전부 팔고(수수료 · 양도세 대상 이익 실현) 꺼진 날 종가에 한 번에 다시 사요. 보유 구간별 표에서 '버블 보험'으로 끝난 구간 수를 볼 수 있고, 기준을 바꾸거나 끄면(버블 보험 묶음) 결과가 어떻게 달라지는지 비교해 보세요.</p></div></details>
-<details class="g-faq"><summary>시장 밖에서 왜 현금이 아니라 SPY를 들고 있나요?</summary><div class="g-ans"><p>SOXL을 판 뒤에도 S&amp;P 500에 투자해 두면 하락장이 짧게 끝나고 다시 오를 때 손해를 덜 보기 때문이에요('SMA 200 백테스트' 기본값과 같음). 대신 큰 하락장에서는 SPY도 같이 떨어져요. 현금으로 기다리는 쪽이 궁금하면 '팔았을 때 들고 있을 것'을 현금으로 바꾸고 현금 이자를 넣어 비교해 보세요.</p></div></details>
+<details class="g-faq"><summary>시장 밖에서 왜 현금이 아니라 SPY를 들고 있나요?</summary><div class="g-ans"><p>SOXL을 판 뒤에도 S&amp;P 500에 투자해 두면 하락장이 짧게 끝나고 다시 오를 때 손해를 덜 보기 때문이에요('TQQQ SMA 200 백테스트' 기본값과 같음). 대신 큰 하락장에서는 SPY도 같이 떨어져요. 현금으로 기다리는 쪽이 궁금하면 '팔았을 때 들고 있을 것'을 현금으로 바꾸고 현금 이자를 넣어 비교해 보세요.</p></div></details>
 <details class="g-faq"><summary>같은 날 종가로 판단해서 그 종가에 사고파는 게 실제로 가능한가요?</summary><div class="g-ans"><p>그대로는 불가능해요. 실제로는 장 마감 직전(미국 동부 15:50 무렵) 시세로 판단하고 장 마감 주문(MOC)을 내야 비슷해져요. 차이가 걱정되면 '신호 → 체결'을 '다음 거래일 종가'로 바꿔 하루 늦게 체결했을 때와 비교해 보세요.</p></div></details>
-<details class="g-faq"><summary>양도소득세를 왜 5월 1일에 내는 것으로 계산하나요?</summary><div class="g-ans"><p>해외주식 양도소득세는 다음 해 5월 1일~31일에 신고·납부해요. 이 백테스트는 그 첫날인 5월 1일(휴장이면 다음 거래일)에 계좌에서 빠지는 것으로 계산해요 — 'SMA 200 백테스트'·72루틴·무한매수법·VR 백테스트와 72루틴 자동매매 프로그램도 같은 날짜를 써요. 실제로 5월 말에 내면 한 달 동안 그 돈이 더 투자돼 있으니 결과가 조금 달라질 수 있어요.</p></div></details>
+<details class="g-faq"><summary>양도소득세를 왜 5월 1일에 내는 것으로 계산하나요?</summary><div class="g-ans"><p>해외주식 양도소득세는 다음 해 5월 1일~31일에 신고·납부해요. 이 백테스트는 그 첫날인 5월 1일(휴장이면 다음 거래일)에 계좌에서 빠지는 것으로 계산해요 — 'TQQQ SMA 200 백테스트'·72루틴·무한매수법·VR 백테스트와 72루틴 자동매매 프로그램도 같은 날짜를 써요. 실제로 5월 말에 내면 한 달 동안 그 돈이 더 투자돼 있으니 결과가 조금 달라질 수 있어요.</p></div></details>
 <details class="g-faq"><summary>SOXL 가격이 2010년에 $0.4~0.9 정도로 아주 싼데 맞나요?</summary><div class="g-ans"><p>주식 분할을 반영한 가격이라 그래요. 그래서 초기의 '1주'는 실제 1주보다 작은 단위예요 — 원금이 클 때는 차이가 거의 없어요. 분배금은 분배락일에 현금으로 따로 받는 것으로 계산해요.</p></div></details>
 <details class="g-faq"><summary>'상장 전 포함'은 어디까지 거슬러 올라가나요?</summary><div class="g-ans"><p>SOXX 상장(2001년 7월) 전은 PHLX 반도체 지수로, SOXL 상장(2010년 3월) 전은 SOXX × 3배(현금 금리 · 상장 뒤 실제와 맞춘 비용)로 재현한 가격을 이어 붙여요 — ETF 차트 비교·72루틴 화면 '상장 전 포함'과 같은 식이에요. 재현 가격은 실제 거래된 가격이 아니라서 오차가 있어요.</p></div></details>
 <details class="g-faq"><summary>과거 결과대로 앞으로도 될까요?</summary><div class="g-ans"><p>보장하지 않아요. SOXL은 반도체 지수를 하루 3배로 따르는 상품이라 큰 하락장에서는 짧은 기간에도 크게 잃을 수 있어요(이 설정도 1995~2026년 재현 포함 세후 MDD −65.5%). 160일 · 살 때 +5% · RSI 75/60 · 버블 75% 같은 설정은 1995~2026년 자료를 뒤져 고른 값이라, 같은 방식으로 한쪽 구간(1995~2010년 또는 2011~2026년)만 보고 고른 설정은 다른 구간에서 연 13~23% 정도(중앙값)로 크게 낮아졌어요. 시작일별 분포(시작 시점에 따라 결과가 얼마나 달라지는지)와 '하루 늦게' 체결, 버블 보험·신호 종목을 바꾼 결과도 함께 확인해 보세요.</p></div></details>
@@ -35435,7 +35435,7 @@ if (typeof module !== 'undefined') module.exports = R72D;
 /* [/T72-DIST] */
 
 /* ════════════════════════════════════════════════════════════
-   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · SMA 200 백테스트 /sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
+   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
    · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님) · 72루틴 계정 기록(/udata/r72)도 Worker 가 관리자만 허용
    · 화면: 처음엔 내용을 감추고(CSS #page-… :not(.adm-ok)) '확인 중' → 관리자면 .adm-ok 를 붙이고 그 화면의 시작 함수(when 으로 맡긴 것)를 실행 · 아니면 안내 상자
    · 지난번 확인 결과(dc_auth.user.admin)가 있으면 바로 열고, 서버 확인이 다르게 오면 다시 닫음 · 서버에 닿지 못하면 지난 결과를 씀
@@ -35443,8 +35443,8 @@ if (typeof module !== 'undefined') module.exports = R72D;
    · 이 사이트 코드는 공개 저장소라 화면 코드 자체를 숨기지는 못함 — 막는 것은 '사용'(화면 열기·계정 기록)이다
 ════════════════════════════════════════════════════════════ */
 window.dcAdmin = (function () {
-  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['sma200/', 'SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트']];
-  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
+  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트']];
+  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
   var st = null, q = [];                        /* st: null = 확인 중 · true = 관리자 · false = 아님 */
   var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풀고, 계정 기록(/udata/r72)은 Worker 가 관리자만 허용 */
   function cached() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now() && a.user && a.user.admin === true); } catch (e) { return false; } }
@@ -35912,7 +35912,7 @@ if (typeof module !== 'undefined') module.exports = SMB;
 /* [/SMA200-ENG] */
 
 /* ════════════════════════════════════════════════════════════
-   [BTUI] 관리자 백테스트 화면 공통 도우미 (SMA 200 백테스트 /sma200/ · 72루틴 백테스트 /72-backtest/) — 72루틴 자동매매 프로그램(routine72-auto) 백테스트 탭과 같은 동작
+   [BTUI] 관리자 백테스트 화면 공통 도우미 (TQQQ SMA 200 백테스트 /tqqq-sma200/ · 72루틴 백테스트 /72-backtest/) — 72루틴 자동매매 프로그램(routine72-auto) 백테스트 탭과 같은 동작
    · zoom(): 그래프 휠 확대·축소 · 끌어 옮기기 · 두 손가락 확대 — 프로그램과 같은 chartjs-plugin-zoom 2.2.0(r72 수정판 · 화면 배율 보정) + Hammer.js 2.0.7
              assets/vendor 에서 처음 쓸 때만 받음(다른 화면 그래프에는 영향 없음 — 이 화면 그래프만 options.plugins.zoom 을 켬) · 못 받으면 확대 없이 그대로 그림
    · zoomOpts(): 가로(x)만 · 원래 범위 밖으로는 못 나감 · 최소 8일 · 두 번 누르면 전체(dbl) · 보이는 날이 많을수록 매수 표시를 작게(mkR — 확대하면 커짐)
@@ -35961,14 +35961,14 @@ window.BTUI = (function () {
 /* [/BTUI] */
 
 /* ════════════════════════════════════════════════════════════
-   [SMA200] SMA 200 백테스트 — 관리자 전용 화면 (/sma200/ · #s2-root · TQQQ) + 같은 코드로 'SOXL SMA 160 백테스트'(/soxl-sma160/ · #sx-root · SOXL — 맨 아래 S2PAGE 설정 SXCFG) · 계산은 [SMA200-ENG] SMB
+   [SMA200] TQQQ SMA 200 백테스트 — 관리자 전용 화면 (/tqqq-sma200/ · 2026-11-29 전 이름 'SMA 200' · 주소 /sma200/ · #s2-root · TQQQ) + 같은 코드로 'SOXL SMA 160 백테스트'(/soxl-sma160/ · #sx-root · SOXL — 맨 아래 S2PAGE 설정 SXCFG) · 계산은 [SMA200-ENG] SMB
    · 화면 코드는 S2PAGE(C) 하나 — C = 화면마다 다른 것(칸 id 앞글자 · 저장 키 · 종목 · 기본값 · 자료 칸 · 글자)만. 고칠 때는 S2PAGE 를 고치면 두 화면이 같이 바뀜
      (TQQQ 화면 설정 S2CFG 는 2026-11-05 공통화 전과 화면·숫자·저장값이 한 글자도 같음 — 바꾸기 전/후 화면 전체를 비교해 확인)
    · 모양: 72루틴 자동매매 프로그램(routine72-auto) '백테스트' 탭과 같은 양식 — 조건 카드(기간·원금·조건·수수료·세금 · [계산]) → 결과 카드(요약 칸 · 그래프 · 시작일별 분포 · 연도별/보유 구간별/일자별 표 · CSV)
-   · 조건 = 투자전략 시뮬레이터 라이브러리 'SMA 200' 편집 창의 손잡이 전부(선택지도 같음) + 72루틴 백테스트처럼 수수료·양도세(선입선출/이동평균/미포함) + 현금 이자 세금
+   · 조건 = 투자전략 시뮬레이터 라이브러리 'TQQQ SMA 200'(예전 이름 'SMA 200') 편집 창의 손잡이 전부(선택지도 같음) + 72루틴 백테스트처럼 수수료·양도세(선입선출/이동평균/미포함) + 현금 이자 세금
    · 계산 방식(자료 칸): 실전(실제 일봉 data/etfcagr.json · 1주 단위 · 수수료 = 체결 금액 × 수수료율 · 매도 SEC · 분배금 원천징수 15%) / 상장 전 포함(상장 전 재현 + 실제 일봉 · 계산은 실전)
-     / 투자전략 시뮬레이터 검증용(data/stratsim/prices.csv · 소수 주 — 라이브러리 조건(현금 · 4%) · 수수료 0.02% · 세금 미포함이면 시뮬레이터 SMA 200 과 같은 숫자)
-   · 기본값 = 라이브러리 'SMA 200' 조건 + 팔았을 때 SPY · 그 현금 이자 0% (2026-10-22) + 나눠 사기 5 · 5거래일 (2026-10-25) + 팔 때 평균보다 0.8% 아래 (2026-10-27) · 단추는 [계산]·[기본값 (실전)]만 ('상장 전 포함' 단추는 2026-10-22 뺌 — 자료 칸에서 고름)
+     / 투자전략 시뮬레이터 검증용(data/stratsim/prices.csv · 소수 주 — 라이브러리 조건(현금 · 4%) · 수수료 0.02% · 세금 미포함이면 시뮬레이터 TQQQ SMA 200 과 같은 숫자)
+   · 기본값 = 라이브러리 'TQQQ SMA 200' 조건 + 팔았을 때 SPY · 그 현금 이자 0% (2026-10-22) + 나눠 사기 5 · 5거래일 (2026-10-25) + 팔 때 평균보다 0.8% 아래 (2026-10-27) · 단추는 [계산]·[기본값 (실전)]만 ('상장 전 포함' 단추는 2026-10-22 뺌 — 자료 칸에서 고름)
    · 맨 아래 규칙 설명서(#g-sma200 — 기본 설정 기준, 정적 글)
    · 자료는 시세 봇이 날마다 갱신하는 파일을 열 때마다 받음(새 자료 자동 반영) · 설정은 이 브라우저에만 저장(localStorage 's2-set' · SOXL 화면 'sx-set')
    · 관리자 확인([ADMIN] dcAdmin.when) 뒤에만 시작 — 그 전엔 자료도 받지 않음
@@ -35982,7 +35982,7 @@ function S2PAGE(C) {
   var TKN = { sig: 1, ul: 1, out: 1, bga: 1 };   /* 종목 칸 — 이 화면이 보일 종목(C.tk)만 · 나머지 칸은 시뮬레이터 선택지 그대로 */
   var PRE_HINT = '상장 전은 재현 가격(ETF 차트 비교·72루틴 화면 \'상장 전 포함\'과 같은 식 — 지수나 같은 지수의 다른 ETF × 배수 · 현금 금리 · 상장 뒤 실제와 맞춘 비용) + 상장 뒤 실제 일봉 · 계산은 실전과 같음(1주 단위 · 수수료 · SEC · 분배금 원천징수) · 재현 구간은 분배금을 가격에 넣어 따로 없음';
   var NM = { tqqq: 'TQQQ', qqq: 'QQQ', spy: 'SPY', qld: 'QLD', sso: 'SSO', spxl: 'SPXL', sqqq: 'SQQQ', soxl: 'SOXL', soxx: 'SOXX', tecl: 'TECL', xlk: 'XLK', cash: '현금' };
-  /* 기본값 — 라이브러리 'SMA 200' 조건에서 '팔았을 때 들고 있을 것'만 SPY · 그 현금 이자 0% (사용자 지시 2026-10-22 · SMB.PRESET 은 라이브러리 그대로 — 시뮬레이터 검증용)
+  /* 기본값 — 라이브러리 'TQQQ SMA 200' 조건에서 '팔았을 때 들고 있을 것'만 SPY · 그 현금 이자 0% (사용자 지시 2026-10-22 · SMB.PRESET 은 라이브러리 그대로 — 시뮬레이터 검증용)
      · '상장 전 포함'(상장 전 재현 + 실제 일봉)·'sim'(투자전략 시뮬레이터 검증용)은 자료 칸에서만 고름 — 고를 때 다른 조건은 그대로
        ('상장 전 포함' 단추는 사용자 지시로 뺌 2026-10-22 · 시뮬레이터와 같은 숫자를 보려면 수수료 0.02% · 세금 미포함 · 현금 · 4%)
      · 나눠 사기(din · dout)는 5거래일 (사용자 지시 2026-10-25 — 15→5 백테스트: 실제 일봉 세후 연평균 33.3%→37.9% · 시작일별 179곳 모두 5가 위 · MDD 비슷)
@@ -36554,10 +36554,10 @@ if (typeof SMB !== 'undefined') {
   var S2CFG = { id: 's2', page: 'page-sma200', render: 's2Render', debug: 'S2debug', csv: 'sma200-backtest', mig: true,
     modes: ['real', 'pre', 'sim'], sim: T7, real: ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl'], need: ['qqq', 'tqqq'], def: {},
     tk: { sig: only7('sig'), ul: only7('ul'), out: only7('out'), bga: only7('bga') },
-    title: 'SMA 200 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'SMA 200\'과 같은 규칙 · 수수료·양도세 포함</span>',
-    defTitle: '상장 뒤 실제 일봉 · 라이브러리 SMA 200 조건(팔 때 평균보다 0.8% 아래 · 팔았을 때 SPY · 이자 0% · 나눠 사기 5거래일) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4%',
+    title: 'TQQQ SMA 200 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'TQQQ SMA 200\'과 같은 규칙 · 수수료·양도세 포함</span>',
+    defTitle: '상장 뒤 실제 일봉 · 라이브러리 TQQQ SMA 200 조건(팔 때 평균보다 0.8% 아래 · 팔았을 때 SPY · 이자 0% · 나눠 사기 5거래일) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4%',
     listed: 'TQQQ 상장 2010-02 이후', splitEx: '2010년 TQQQ 약 $0.2',
-    nm: 'SMA 200', warn: '200일 · RSI 90/80 · 버블 40% 같은 설정은 과거 자료를 보고 정한 값이라 앞으로는 이보다 낮을 수 있어요' };
+    nm: 'TQQQ SMA 200', warn: '200일 · RSI 90/80 · 버블 40% 같은 설정은 과거 자료를 보고 정한 값이라 앞으로는 이보다 낮을 수 있어요' };
   /* SOXL 화면 'SOXL SMA 160 백테스트' (사용자 요청 2026-11-05 — 'SMA 200'과 같은 양식으로 TQQQ 대신 SOXL · 처음 이름 'SOXL SMA 200'(SOXX 200일 · TQQQ 화면 값 그대로)
      → 같은 날 사용자 결정: 기본값 = SOXL 설정 탐색 후보 C · 이름 'SOXL SMA 160' · 주소 /soxl-sma160/(예전 /soxl-sma200/ 은 404 에서 옮겨 줌 — routes.json moved))
      · 기본값 = 투자전략 시뮬레이터 라이브러리 'SOXL SMA 160'(src/stratsim/30-library.js #45)과 같은 손잡이 — 신호 SOXL 자기 종가 160일 평균 · 살 때 평균보다 +5% · 팔 때 −0.8% · 확인 살 5일/팔 5일 · 결제 대기 1

@@ -118,20 +118,20 @@ ok(r.j.ok && rows.size === 1, '7일 넘게 조용한 기록부터 정리하고 �
   clock = tSma - 61 * M; await hbScan(env, clock); ok(!sent.length, '1시간 전보다 앞 → 알림 없음', sent);
   clock = tSma - 55 * M; await hbScan(env, clock);
   const tx = sent.map((x) => x.b.text || x.b.message);
-  ok(sent.length === 2 && /^\[72루틴 SMA 200 생존 감시\] ⏰ PC 신호 없음\(미리 알림\) — SMA 200 마감 전 판단 시각\(10\/23 4:38|^\[72루틴 SMA 200 생존 감시\] ⏰ PC 신호 없음\(미리 알림\) — SMA 200 마감 전 판단 시각\(10\/23 04:38/.test(tx[0]) && /55분 남았/.test(tx[0]) && sent[1].b.title === '72루틴 SMA 200 생존 감시' && !tx.some((x) => /72루틴 주문/.test(x)),
+  ok(sent.length === 2 && /^\[SMA 자동매매 생존 감시\] ⏰ PC 신호 없음\(미리 알림\) — SMA 자동매매 마감 전 판단 시각\(10\/23 4:38|^\[SMA 자동매매 생존 감시\] ⏰ PC 신호 없음\(미리 알림\) — SMA 자동매매 마감 전 판단 시각\(10\/23 04:38/.test(tx[0]) && /55분 남았/.test(tx[0]) && sent[1].b.title === 'SMA 자동매매 생존 감시' && !tx.some((x) => /72루틴 주문/.test(x)),
     '마지막 신호(02:00)가 03:08 앞 + 1시간 안 → SMA 200 미리 알림(텔레그램·ntfy) · 72루틴은 아직 아님', tx);
   sent = []; clock += 15 * M; await hbScan(env, clock); ok(!sent.length, '미리 알림은 한 번만', sent);
   clock = tSma - 30 * M; r = await post({ key: KEY, mid: MID, next: tSma, cut: cSma, st: { en: true, sch: SCH } });
   ok(sent.length === 2 && /다시 들어왔어요/.test(sent[0].b.text), '미리 알림 뒤 PC 가 켜짐 → 다시 들어옴', sent.map((x) => x.b.text));
   sent = []; clock = tSma + 4 * M; await hbScan(env, clock); ok(!sent.length, 'SMA 200 판단 시각 + 4분 → 아직', sent);
   clock = tSma + 6 * M; await hbScan(env, clock);
-  ok(sent.length === 2 && /SMA 200 마감 전 판단 시각\(10\/23 04:38\)이 6분 지났는데/.test(sent[0].b.text) && /접수 마감\(10\/23 04:48\) 전에 프로그램이 돌면/.test(sent[0].b.text), 'SMA 200 판단 시각 + 5분 넘어 신호 없음 → SMA 200 이름으로 · 마감 전이면 아직 할 수 있다고', sent.map((x) => x.b.text));
+  ok(sent.length === 2 && /SMA 자동매매 마감 전 판단 시각\(10\/23 04:38\)이 6분 지났는데/.test(sent[0].b.text) && /접수 마감\(10\/23 04:48\) 전에 프로그램이 돌면/.test(sent[0].b.text), 'SMA 200 판단 시각 + 5분 넘어 신호 없음 → SMA 200 이름으로 · 마감 전이면 아직 할 수 있다고', sent.map((x) => x.b.text));
   // 판단 뒤 PC 가 돌아와 다음 날 일정으로 신호 → 72루틴은 10:10 실행 뒤 신호가 있음(제때 깸) → 16:05 미리 알림 없음
   sent = []; clock = Date.UTC(2026, 9, 23, 1, 12); const SCH2 = [{ w: 'sma', n: tSma + 24 * H, c: cSma + 24 * H, nd: ndSma + 24 * H }, { w: '72', n: t72, c: c72, nd: nd72 }];
   await post({ key: KEY, mid: MID, next: t72, cut: c72, st: { en: true, sch: SCH2 } }); sent = [];
   clock = t72 - 50 * M; await hbScan(env, clock); ok(!sent.length, '그 전 깨우기 실행(10:10) 뒤 신호가 있음 → 절전 중이어도 미리 알림 없음', sent.map((x) => x.b.text));
   clock = t72 + 21 * M; await hbScan(env, clock);
-  ok(sent.length === 2 && /^\[72루틴 SMA 200 생존 감시\] 🚨 PC 신호 없음 — 72루틴 주문 시각\(10\/23 17:05\)이 21분 지났는데/.test(sent[0].b.text), '72루틴 주문 시각 + 20분 → 72루틴 이름으로', sent.map((x) => x.b.text));
+  ok(sent.length === 2 && /^\[SMA 자동매매 생존 감시\] 🚨 PC 신호 없음 — 72루틴 주문 시각\(10\/23 17:05\)이 21분 지났는데/.test(sent[0].b.text), '72루틴 주문 시각 + 20분 → 72루틴 이름으로', sent.map((x) => x.b.text));
   sent = []; clock = c72 - 59 * M; await hbScan(env, clock); ok(sent.length === 2 && /72루틴 LOC 접수 마감\(10\/24 04:48\)까지 1시간 남았어요/.test(sent[0].b.text), '72루틴 접수 마감 1시간 전 한 번 더', sent.map((x) => x.b.text));
   sent = []; clock += 15 * M; await hbScan(env, clock); ok(sent.filter((x) => /telegram/.test(x.u)).every((x) => !/72루틴 LOC 접수 마감/.test(x.b.text)), '마감 1시간 전 알림도 한 번만', sent.map((x) => x.b.text));
   // 1시간 전인데 그 전 깨우기 실행 뒤 신호가 없음(깨우기 실패) → 72루틴 미리 알림

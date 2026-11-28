@@ -174,10 +174,10 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   const sIdx = i => i + (D.d[i] < '2024-05-28' ? 2 : 1);
 
   /* ── ④ 도우미 ── */
-  {   /* 라이브러리 'SMA 200' (src/stratsim/30-library.js) = 이 화면 기본값(실전 — 자동매매 프로그램 고정 규칙) + 거래 비용 0.25% · 양도세 22% · 원천징수 15%
+  {   /* 라이브러리 'TQQQ SMA 200'(2026-11-29 전 이름 'SMA 200') (src/stratsim/30-library.js) = 이 화면 기본값(실전 — 자동매매 프로그램 고정 규칙) + 거래 비용 0.25% · 양도세 22% · 원천징수 15%
          (2026-11-28 사용자 결정 — 예전엔 SMB.PRESET(현금·4%·완충 0·15일 · 이 화면 기본값의 바탕)과 같았음. SMB.PRESET 은 예전 값 그대로 — 저장값 옮기기가 씀)
        · 선택지 = 시뮬레이터 편집 창(SS_PSMA) — 시뮬레이터에만 있는 세금 손잡이(tax · wht)는 이 엔진에선 run 의 tax · divTax 로 */
-    const lib = fs.readFileSync(path.join(ROOT, 'src', 'stratsim', '30-library.js'), 'utf8'), i0 = lib.indexOf("name: 'SMA 200'"), m = i0 < 0 ? null : /preset:\s*\{\s*type:\s*'sma',\s*params:\s*(\{[^}]*\})/.exec(lib.slice(i0, i0 + 4000));
+    const lib = fs.readFileSync(path.join(ROOT, 'src', 'stratsim', '30-library.js'), 'utf8'), i0 = lib.indexOf("name: 'TQQQ SMA 200'"), m = i0 < 0 ? null : /preset:\s*\{\s*type:\s*'sma',\s*params:\s*(\{[^}]*\})/.exec(lib.slice(i0, i0 + 4000));
     const lp = m ? new Function('return ' + m[1])() : null;
     const want = Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8', cost: '0.25', tax: '22', wht: '15' });
     const sj = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));

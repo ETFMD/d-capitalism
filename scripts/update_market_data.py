@@ -91,7 +91,7 @@ HOME = os.path.join(ROOT, 'home.json')
 ECOS_KEY = 'RVTLLDCO3IW1YUKQSSPJ'          # 사이트(기준금리 조회)에서 쓰는 것과 같은 공개 인증키
 HOME_ECOS_REFRESH_DAYS = 7
 
-ETF_CAGR = ['QQQ', 'SPY', 'SOXX', 'SSO', 'ROM', 'USD', 'QLD', 'TQQQ', 'TECL', 'SOXL', 'SPXL', 'UPRO']
+ETF_CAGR = ['QQQ', 'SPY', 'SOXX', 'SSO', 'ROM', 'USD', 'QLD', 'TQQQ', 'TECL', 'SOXL', 'SPXL', 'UPRO', 'IVV']   # IVV(2026-11-29): SMA 자동매매 PC 프로그램 SOXL SMA 160 의 대기 종목 — 화면 목록(ETFS)엔 없음
 ETFCAGR = os.path.join(ROOT, 'etfcagr.json')
 ETFCAGR_MAX_AGE_H = 6
 ETFCAGR_HIGH = ['TQQQ', 'SOXL']   # 무한매수법·밸류리밸런싱 백테스트용 일별 고가(h)·저가(l)·시가(o)도 저장 (지정가 매도는 장중 고가, 지정가 매수는 장중 저가에 닿으면 체결 · 시가 = 주문 거부 계산의 주문 시점 가격)
@@ -740,8 +740,8 @@ def build_etfcagr():
     """ETF CAGR 비교용 상장 이후 일봉 (분할 반영 종가) + 분배금 → data/etfcagr.json
     형식: series[T] = {d0: 첫 거래일(일수), dd: 거래일 간격 배열, c: 종가 배열, div: [[일수, 분배금]]}
     · 종가가 확정되지 않은 오늘 일봉(장중 값)은 넣지 않음 — 백테스트가 장중 가격을 그날 종가로 쓰지 않게
-    · 확인할 때(etfcagr_due)엔 TQQQ 하나만 먼저 받아 보고, 저장된 것과 같고 모든 종목이 같은 날까지 있으면 나머지 11종목은 받지 않음
-      (새 확정 일봉·정정·분배·분할이 생기면 TQQQ 도 바뀌므로 그때 모두 새로 받음 — 장중에 15분마다 12종목을 다시 받지 않게)"""
+    · 확인할 때(etfcagr_due)엔 TQQQ 하나만 먼저 받아 보고, 저장된 것과 같고 모든 종목이 같은 날까지 있으면 나머지 종목은 받지 않음
+      (새 확정 일봉·정정·분배·분할이 생기면 TQQQ 도 바뀌므로 그때 모두 새로 받음 — 장중에 15분마다 모든 종목을 다시 받지 않게)"""
     old = load(ETFCAGR)
     age_h = 1e9
     if old.get('updated'):
