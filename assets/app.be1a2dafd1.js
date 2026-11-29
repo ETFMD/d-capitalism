@@ -16596,9 +16596,9 @@ function mhApp(P) {
   function lastPx() { var m = MH.market[LK.ticker], l = m && m.prices && m.prices.length ? m.prices[m.prices.length - 1] : null, q = m && m.quote && m.quote.price > 0 ? m.quote.price : null;
     return l && l.close > 0 ? { c: l.close, d: l.date } : q ? { c: q, d: null } : null; }
   function pxTxt(px) { return px.d ? esc(LK.ticker) + ' 전일 종가 $' + px.c.toFixed(2) + ' (' + Number(px.d.slice(5, 7)) + '/' + Number(px.d.slice(8, 10)) + ')' : '지금 ' + esc(LK.ticker) + ' 약 $' + px.c.toFixed(2); }
-  /* 최소 원금 안내 (72루틴 — 자동매매 프로그램 routine72-auto 의 src/ui/public/mincap.js 와 같은 기준)
+  /* 최소 원금 안내 (72루틴 — 자동매매 프로그램 aisma-auto 의 src/ui/public/mincap.js 와 같은 기준 · 그 파일은 2026-11-29 프로그램에서 72루틴을 빼며 지움 — 마지막 판 1cf3df4)
      하루에 사는 주식 수 = 1회 매수금 ÷ 가격, 1주 단위 버림(엔진 plan 과 같은 버림) → 0주 매수 주문 없음 · 1주 평단 매수선만(상단 매수선 없음) · 2~9주 버림으로 노는 돈이 많음 · 10주 이상 권장
-     MC_LOSS = 실제 SOXL 일봉 백테스트에서 원금이 아주 큰 경우보다 연평균 수익률이 낮았던 정도(%p · 평균) — 2010-04 ~ 2023-10 매달 시작 163곳 × 3년 · 수수료 0.25% · 세금 없음 · 복리 (routine72-auto scripts/mincap-bt.js) */
+     MC_LOSS = 실제 SOXL 일봉 백테스트에서 원금이 아주 큰 경우보다 연평균 수익률이 낮았던 정도(%p · 평균) — 2010-04 ~ 2023-10 매달 시작 163곳 × 3년 · 수수료 0.25% · 세금 없음 · 복리 (aisma-auto scripts/mincap-bt.js — 위 mincap.js 와 함께 지움 · 마지막 판 1cf3df4) */
   var MC_REC = 10, MC_LOSS = [[1, 33], [2, 25], [3, 16], [4, 12], [5, 9], [6, 8], [8, 6], [10, 5], [15, 4], [20, 3]];
   function mcCheck(one, px) {
     var a = LK ? LK.splits : 72, n = one > 0 && px > 0 ? Math.floor(one / px + 1e-9) : 0, loss = null;
@@ -17656,7 +17656,7 @@ function mhApp(P) {
   function cssVar(n) { var pg = $(P.page); return (pg ? getComputedStyle(pg).getPropertyValue(n).trim() : '') || '#888'; }
   /* 글자 크기(뿌리 요소 zoom = MH.fontScale) 보정 — 2026-10-19: 130% 에서 그래프 툴팁이 마우스와 최대 118px(72루틴 크게 보기 307px) 어긋나고 ⋮ 메뉴가 단추에서 떨어져 뜨던 것
      · 원인: Chart.js·이 화면의 손동작 코드가 마우스 위치(clientX = 화면 px)를 요소의 CSS 크기(배율 안 px)와 그대로 견줌 → 배율만큼 어긋남 (Chart.js 4.5.1 도 같음)
-     · zk(el) = 요소의 'CSS px ÷ 화면 px' (배율 1 이면 1) · ZFIX = 이 화면의 모든 그래프(mkChart) 이벤트 위치를 그 비율로 다시 셈 — 72루틴 PC 프로그램(routine72-auto 5c4dbc1)과 같은 방식 */
+     · zk(el) = 요소의 'CSS px ÷ 화면 px' (배율 1 이면 1) · ZFIX = 이 화면의 모든 그래프(mkChart) 이벤트 위치를 그 비율로 다시 셈 — 자동매매 PC 프로그램(aisma-auto 5c4dbc1)과 같은 방식 */
   function zk(el) {   /* 정확한 배율(currentCSSZoom · 소수) 먼저 — offsetWidth 는 정수로 반올림돼 작은 단추에선 0.6% 틀어짐(⋮ 메뉴 2.9px · CI 글꼴 · 2026-10-20) · 없으면 너비 비율 */
     var r = el.getBoundingClientRect(), z = el.currentCSSZoom; if (z > 0) return { r: r, x: 1 / z, y: 1 / z };
     return { r: r, x: r.width > 0 ? el.offsetWidth / r.width : 1, y: r.height > 0 ? el.offsetHeight / r.height : 1 }; }
@@ -20265,7 +20265,7 @@ var VBD = (function () {
 
 /* ════════════════════════════════════════════════════════════
    [T72-DIST] 72루틴 시작일별 연평균 수익률(CAGR)·최대 낙폭(MDD) 분포 — 순수 계산 + 화면 문자열(HTML) · DOM 은 hover·prog 만
-   · 사이트 72루틴 백테스트 카드([T72] P.btDist — '총자산·그냥 보유' 그래프 바로 아래)와 자동매매 프로그램(routine72-auto 백테스트 탭)이 같은 코드를 씀
+   · 사이트 72루틴 백테스트 카드([T72] P.btDist — '총자산·그냥 보유' 그래프 바로 아래)와 자동매매 프로그램(aisma-auto 백테스트 탭 — TQQQ SMA 200 · SOXL SMA 160 시작일별 분포)이 같은 코드를 씀
      → 프로그램은 scripts/sync-engine.js 가 이 블록을 글자 그대로 src/ui/public/r72dist.js 로 복사(npm test 가 같은지 확인) · 여기를 고치면 다시 가져올 것
    · 정의(프로젝트 문서 'claude/72루틴-평균CAGR-분포-자료.md' §2 · 화면 백테스트 카드 MBT.stats 와 같음)
      · 시작일 s = 첫 매수일(s ≥ 1) · 원금 기준일 = 그 전 거래일 D.d[s−1] · 끝 = 정한 끝 날짜 to · 시작일은 끝 20거래일 전까지(s ≤ to − 20)
@@ -21003,7 +21003,7 @@ if (typeof module !== 'undefined') module.exports = SMB;
 /* [/SMA200-ENG] */
 
 /* ════════════════════════════════════════════════════════════
-   [BTUI] 관리자 백테스트 화면 공통 도우미 (TQQQ SMA 200 백테스트 /tqqq-sma200/ · 72루틴 백테스트 /72-backtest/) — 72루틴 자동매매 프로그램(routine72-auto) 백테스트 탭과 같은 동작
+   [BTUI] 관리자 백테스트 화면 공통 도우미 (TQQQ SMA 200 백테스트 /tqqq-sma200/ · 72루틴 백테스트 /72-backtest/) — 자동매매 프로그램(aisma-auto) 백테스트 탭과 같은 동작
    · zoom(): 그래프 휠 확대·축소 · 끌어 옮기기 · 두 손가락 확대 — 프로그램과 같은 chartjs-plugin-zoom 2.2.0(r72 수정판 · 화면 배율 보정) + Hammer.js 2.0.7
              assets/vendor 에서 처음 쓸 때만 받음(다른 화면 그래프에는 영향 없음 — 이 화면 그래프만 options.plugins.zoom 을 켬) · 못 받으면 확대 없이 그대로 그림
    · zoomOpts(): 가로(x)만 · 원래 범위 밖으로는 못 나감 · 최소 8일 · 두 번 누르면 전체(dbl) · 보이는 날이 많을수록 매수 표시를 작게(mkR — 확대하면 커짐)
@@ -21055,7 +21055,7 @@ window.BTUI = (function () {
    [SMA200] TQQQ SMA 200 백테스트 — 관리자 전용 화면 (/tqqq-sma200/ · 2026-11-29 전 이름 'SMA 200' · 주소 /sma200/ · #s2-root · TQQQ) + 같은 코드로 'SOXL SMA 160 백테스트'(/soxl-sma160/ · #sx-root · SOXL — 맨 아래 S2PAGE 설정 SXCFG) · 계산은 [SMA200-ENG] SMB
    · 화면 코드는 S2PAGE(C) 하나 — C = 화면마다 다른 것(칸 id 앞글자 · 저장 키 · 종목 · 기본값 · 자료 칸 · 글자)만. 고칠 때는 S2PAGE 를 고치면 두 화면이 같이 바뀜
      (TQQQ 화면 설정 S2CFG 는 2026-11-05 공통화 전과 화면·숫자·저장값이 한 글자도 같음 — 바꾸기 전/후 화면 전체를 비교해 확인)
-   · 모양: 72루틴 자동매매 프로그램(routine72-auto) '백테스트' 탭과 같은 양식 — 조건 카드(기간·원금·조건·수수료·세금 · [계산]) → 결과 카드(요약 칸 · 그래프 · 시작일별 분포 · 연도별/보유 구간별/일자별 표 · CSV)
+   · 모양: 자동매매 프로그램(aisma-auto) '백테스트' 탭과 같은 양식 — 조건 카드(기간·원금·조건·수수료·세금 · [계산]) → 결과 카드(요약 칸 · 그래프 · 시작일별 분포 · 연도별/보유 구간별/일자별 표 · CSV)
    · 조건 = 투자전략 시뮬레이터 라이브러리 'TQQQ SMA 200'(예전 이름 'SMA 200') 편집 창의 손잡이 전부(선택지도 같음) + 72루틴 백테스트처럼 수수료·양도세(선입선출/이동평균/미포함) + 현금 이자 세금
    · 계산 방식(자료 칸): 실전(실제 일봉 data/etfcagr.json · 1주 단위 · 수수료 = 체결 금액 × 수수료율 · 매도 SEC · 분배금 원천징수 15%) / 상장 전 포함(상장 전 재현 + 실제 일봉 · 계산은 실전)
      / 투자전략 시뮬레이터 검증용(data/stratsim/prices.csv · 소수 주 — 라이브러리 조건(현금 · 4%) · 수수료 0.02% · 세금 미포함이면 시뮬레이터 TQQQ SMA 200 과 같은 숫자)
@@ -21672,7 +21672,7 @@ if (typeof SMB !== 'undefined') {
 
 /* ════════════════════════════════════════════════════════════
    [T72BT] 72루틴 백테스트 — 관리자 전용 화면 (/72-backtest/ · #tb-root) · 72루틴 화면 '이 설정으로 백테스트'를 따로 뗀 것
-   · 모양: 72루틴 자동매매 프로그램(routine72-auto) '백테스트' 탭과 같은 양식 — 조건 카드 → 요약 칸 · 그래프(휠 확대) · 시작일별 분포 · 연도별/사이클별/일자별 표 · CSV
+   · 모양: 자동매매 프로그램(aisma-auto — 2026-11-29 72루틴을 빼기 전 판 1cf3df4) '백테스트' 탭과 같은 양식 — 조건 카드 → 요약 칸 · 그래프(휠 확대) · 시작일별 분포 · 연도별/사이클별/일자별 표 · CSV
    · 계산 = 72루틴 화면과 같은 엔진 MHV(V1.0 규칙 · SOXL · 72분할 · 목표 +52.5% · 상단 매수선 13% · 평단 매수선 0% · 소진 대응 recover · 1주 단위 · T 반올림 r2)
             = 프로그램 cfg72 · 고를 것: 1회 매수금(복리/일부분 복리 + 비율) · 새 사이클(다음 날/RSI(14) 60 이하) · 주문 넣는 때 · 증권사 주문 거부 · 수수료 · 양도세(선입선출/이동평균 · 연말 절세) · 분배금
    · 자료: 실전 = SOXL 실제 일봉(MBT.load — 72루틴 화면과 같음) / 상장 전 포함 = 상장 전 재현 + 실제 일봉(MBT.preload · hiAlpha · join — 72루틴 화면 '상장 전 포함'과 같음)
