@@ -1990,7 +1990,7 @@ def soxl160_check(page, base, fail, local):
         fail('soxl-sma160', 'SOXL SMA 160 백테스트 검사 실패: %s' % str(e)[:200])
 
 T72BT_INDEP_JS = """() => { const L = TBdebug.last(), S = TBdebug.S(), D = L.D, cap = S.cap;
-    /* 프로그램 cfg72 그대로 (routine72-auto src/ui/public/app.js) + 화면에서 고른 1회 매수금·새 사이클 */
+    /* 프로그램 cfg72 그대로 (aisma-auto 1cf3df4 src/ui/public/app.js — 2026-11-29 프로그램에서 72루틴을 빼며 지움) + 화면에서 고른 1회 매수금·새 사이클 */
     const c = MHV.defaults('1.0', 'SOXL'); Object.assign(c, { splits: 72, target: 52.5, big: 13, avgOff: 0, exhaust: 'recover', ideal: false, lines: 0, shares: 1, tround: 'r2', restart: S.rs === 'rsi' ? 'rsi' : 'next' });
     if (S.money === 'part') { c.money = 'part'; c.mix = S.mix / 100; } else c.money = 'compound';
     const R = MHV.run(c, D, Object.assign({}, L.o, { from: L.from, to: L.to, capital: cap }));

@@ -1,5 +1,5 @@
 /* SMA 자동매매(TQQQ SMA 200 · SOXL SMA 160 — 2026-11-29 · 예전 72루틴 SMA 200 자동매매) PC 프로그램 생존 감시 (/hb) — PC 가 꺼지거나 프로그램이 멈춰 주문을 놓치기 전에 사람에게 알림
- * · PC 프로그램(routine72-auto)이 실행될 때마다(5분마다 · 주문 시각) POST /hb { key, next(다음 주문 시각 ms), cut(LOC 접수 마감 ms), ds, st, mid }
+ * · PC 프로그램(aisma-auto)이 실행될 때마다(5분마다 · 주문 시각) POST /hb { key, next(다음 주문 시각 ms), cut(LOC 접수 마감 ms), ds, st, mid }
  *   - key: PC 마다 무작위(그 PC 비밀값 저장소에만) · 이 Worker 는 SHA-256(key) 앞 32자(id)만 저장
  *   - 처음(또는 알림 대상이 바뀌면) cred { tg:{token, chat}, nt: 'https://ntfy.sh/주제' } — HB_KEY(Worker 비밀값 · 배포 때 자동 생성)로 AES-GCM 암호화해 D1 에 보관
  * · 15분마다(cron) 확인
