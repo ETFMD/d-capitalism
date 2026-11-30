@@ -15,7 +15,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40   # 2026-12-01 25 → 40: 전체 검사가 23~25분 걸려 시간 초과로 취소되는 일이 생김(11-30 두 번)
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
