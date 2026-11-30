@@ -87,7 +87,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   const sIdx = i => i + (D.d[i] < '2024-05-28' ? 2 : 1);
   const yr = i => { const j = sIdx(i); if (j < N) return +D.d[j].slice(0, 4); const t = new Date(D.d[N - 1] + 'T12:00:00Z'); let m = j - (N - 1); while (m > 0) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) m--; } return t.getUTCFullYear(); };
   const fxA = i => fx[Math.min(N - 1, sIdx(i))];
-  let runs = 0, wPer = 0, wG = 0, wLiq = 0, wDiv = 0, wInt = 0, wEq = 0, nTaxSell = 0, nPaid = 0, nDiv = 0;
+  let runs = 0, wPer = 0, wG = 0, wLiq = 0, wDiv = 0, wInt = 0, wEq = 0, nTaxSell = 0, nPaid = 0, nDiv = 0, nBase = 0;
   for (let t = 0; t < NR; t++) {
     const p = gen(t);
     const fv = SMB.firstValid(D, p); if (fv < 0 || fv > N - 320) continue;
@@ -128,8 +128,15 @@ const pick = a => a[Math.floor(rnd() * a.length)];
         if (method === 'avg') { const P = pool[bx.k] || { q: 0, c: 0 }; P.q += bx.q; P.c += bx.spend * fxA(i); pool[bx.k] = P; } else (lots[bx.k] = lots[bx.k] || []).push([bx.q, bx.spend * fxA(i) / bx.q]);
       };
       r.b.filter(bx => !bx.bot).forEach(doBuy);
-      if (mode === 'sim' && r.b.some(bx => !bx.bot) && Math.abs(cash) < 1e-6) cash = r.cash;   /* 시뮬 방식은 '남은 현금 = 0' 대입 */
-      for (const t of r.bot || []) { if (t.s) doSell(t.s); if (t.b) doBuy(t.b); }   /* 바닥 분할매수: 판 돈(net)으로 삼 — 시뮬 방식은 판 돈 전부(현금 그대로) */
+      { const bp0 = (r.rb || []).reduce((t, x) => t + x.s.net, 0);   /* 시뮬 방식은 '남은 현금 = 0' 대입(바닥 분할매수 판 돈을 기다리는 날은 그 돈만 남김) */
+        if (mode === 'sim' && r.b.some(bx => !bx.bot) && Math.abs(cash - bp0) < 1e-6 * Math.max(1, bp0)) cash = bp0; }
+      r.b.filter(bx => bx.bot).forEach(doBuy);   /* 바닥 분할매수: 전 거래일에 판 돈으로 오늘 종가에 삼 → 그 뒤 오늘 단계의 SPY 를 팜(다음 거래일에 삼) */
+      { let pend = 0;   /* 한 단계 금액 = 비율 × (그때 시장 밖 종목 평가금 + 남은 현금 − 다음 날 살 판 돈) — 이미 산 바닥 SOXL 은 빼고 (2026-12-01 03:49 사용자 결정) */
+        r.s.filter(sx => sx.bot).forEach(sx => {
+          const st = (r.bot || []).find(t => t.s === sx);
+          if (o.bot && st) { const w0 = o.bot.tr * (sh[K.out] * D.px[K.out][i] + cash - pend); if (Math.abs(st.want - w0) > 1e-9 * Math.max(1, w0)) check('바닥 분할매수 한 단계 금액 = 비율 × (시장 밖 종목 + 남은 현금)', false, [D.d[i], st.want, w0]); else nBase++; }
+          doSell(sx); pend += sx.net; }); }
+      if (r.bp > 0 && r.cash < r.bp - 1e-6) check('바닥 분할매수 판 돈은 다음 거래일까지 현금으로 남음', false, [D.d[i], r.cash, r.bp]);
       let dc = 0; if (mode === 'real') for (const k of SMB.ASSETS) { const dv = D.dv[k][i]; if (dv > 0 && sh0[k] > 0 && i > a) dc += sh0[k] * dv * 0.85; }
       cash += dc; divSum += dc; if (dc > 0) nDiv++;
       if (Math.abs(dc - r.div) > 1e-6 * Math.max(1, dc)) check('분배금', false, [D.d[i], dc, r.div]);
@@ -138,7 +145,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       for (const k of SMB.ASSETS) if (Math.abs(sh[k] - r.sh[k]) > 1e-9 * Math.max(1, sh[k])) { check('주식 수', false, [D.d[i], k, sh[k], r.sh[k]]); sh[k] = r.sh[k]; }
       let v = 0; for (const k of SMB.ASSETS) if (sh[k] > 0) v += sh[k] * D.px[k][i]; v += cash;
       wEq = Math.max(wEq, Math.abs(v - ext - r.eq) / Math.max(1, Math.abs(v)));
-      if (mode === 'real' && r.tgt !== 'cash' && r.ease === 0 && r.b.some(bx => !bx.bot) && !r.bot && r.cash - r.div > D.px[r.tgt][i] * (1 + fee) + 1e-6) check('보유하기로 한 날은 1주 값보다 적은 현금만', false, [D.d[i], r.cash, D.px[r.tgt][i]]);
+      if (mode === 'real' && r.tgt !== 'cash' && r.ease === 0 && r.b.some(bx => !bx.bot) && !r.bot && !r.rb && !(r.bp > 0) && r.cash - r.div > D.px[r.tgt][i] * (1 + fee) + 1e-6) check('보유하기로 한 날은 1주 값보다 적은 현금만', false, [D.d[i], r.cash, D.px[r.tgt][i]]);
     }
     /* 화면의 '전량 매도 N번'(세금 아닌 매도가 있는 날 수) = 엔진 nSell · 그런 날은 신호 종목이 아니라 보유 전부를 팖 */
     const sellDays = R.rows.filter(r => r.s.some(s => !s.tax && !s.bot));
@@ -172,6 +179,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   check(tag + '실전·세금: 이자 합', wInt < 1e-8, wInt);
   check(tag + '실전·세금: 날마다 평가금', wEq < 1e-9, wEq);
   check(tag + '검산이 실제로 세금 납부·세금 내려 판 날·분배금을 지나감', nPaid > 20 && nTaxSell > 3 && nDiv > 20, [nPaid, nTaxSell, nDiv]);
+  if (XB) check(tag + '한 단계 금액 = 비율 × (시장 밖 종목 평가금 + 남은 현금 − 다음 날 살 판 돈) — 이미 산 바닥 SOXL 은 기준에서 뺌 (' + nBase + '단계)', nBase > 50, nBase);
   return runs;
   };
   const runs = recheck(D, fx, FULL ? 1200 : 250, t => {
@@ -318,11 +326,19 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   }
   if (SX) {
     const PX = Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8' }, SX.def), TKX = SX.tk;
-    check('SOXL 화면 종목은 모두 엔진이 받는 값 · 실제 일봉 있음', ['sig', 'ul', 'out', 'bga'].every(k => TKX[k].every(v => SMB.XOPTS[k].some(o => o[0] === v) && (v === 'cash' || SX.real.indexOf(v) >= 0 && J.series[v.toUpperCase()]))), TKX);
+    /* 시장 밖 종목 자료 = IVV (2026-12-01 사용자 요청 — 자동매매와 같은 종목 · SXCFG.src: 엔진 열쇠 'spy' 자리에 IVV 일봉 · 화면 getData 와 같은 이름 규칙) */
+    const srcX = k => (SX.src && SX.src[k]) || k.toUpperCase();
+    check("SOXL 화면 시장 밖 자료 = IVV (SXCFG.src = { spy: 'IVV' } · 다른 종목은 이름 그대로 · IVV 일봉 있음)", JSON.stringify(SX.src) === '{"spy":"IVV"}' && srcX('spy') === 'IVV' && srcX('soxl') === 'SOXL' && !!J.series.IVV && J.series.IVV.c.length > 5000, SX.src);
+    check('SOXL 화면 종목은 모두 엔진이 받는 값 · 실제 일봉 있음', ['sig', 'ul', 'out', 'bga'].every(k => TKX[k].every(v => SMB.XOPTS[k].some(o => o[0] === v) && (v === 'cash' || SX.real.indexOf(v) >= 0 && J.series[srcX(v)]))), TKX);
     check('clean: SOXL·SOXX 받음 · 빈 칸은 base · 시뮬레이터 선택지(OPTS)에도 있음(2026-11-05)', SMB.clean({ ul: 'soxl', sig: 'soxx' }).ul === 'soxl' && SMB.clean({}, PX).bga === 'soxl' && SMB.clean({ ul: 'xx' }, PX).ul === 'soxl' &&
       SMB.clean({ ul: 'xx' }).ul === 'tqqq' && SMB.OPTS.ul.some(o => o[0] === 'soxl') && SMB.XOPTS === SMB.OPTS);
-    const XS = {}; for (const k of SX.real) XS[k] = MBT.fromCagr(J.series[k.toUpperCase()]);
+    const XS = {}; for (const k of SX.real) XS[k] = MBT.fromCagr(J.series[srcX(k)]);
     const DX = SMB.fromSeries(XS), NX = DX.d.length, fxX = MBT.fxFor(DX.d, Fx);
+    {   /* 엔진 'spy' 칸 = IVV 종가·분배금 (SPY 가 아님) */
+      const iv = MBT.fromCagr(J.series.IVV), sp = MBT.fromCagr(J.series.SPY), at = d => { const i = DX.d.indexOf(d); return i < 0 ? null : DX.px.spy[i]; };
+      const ds = ['2011-03-07', '2020-03-23', DX.d[NX - 1]], okI = ds.every(d => at(d) === iv.c[iv.d.indexOf(d)] && at(d) !== sp.c[sp.d.indexOf(d)]);
+      check("SOXL 자료 'spy' 칸 = IVV 종가 (SPY 종가와 다름)", okI, ds.map(d => [d, at(d), iv.c[iv.d.indexOf(d)], sp.c[sp.d.indexOf(d)]]));
+    }
     check('SOXL 자료: 상장 뒤 빠진 날 0 · 달력 밖 날 0', DX.gaps.length === 0 && DX.extra.length === 0, [DX.gaps.slice(0, 5), DX.extra.slice(0, 5)]);
     check('SOXL 자료: 끝 = 모든 종목의 가장 이른 끝 · TQQQ 쪽 종목 0', DX.d[NX - 1] === Object.values(DX.ends).sort()[0] && ['tqqq', 'qld', 'sso', 'spxl', 'sqqq'].every(k => DX.px[k].every(v => v === 0)), DX.ends);
     {
@@ -360,9 +376,9 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     simDates(DX, fxX, FULL ? 800 : 200, PX, genX(0.5, 3), 'SOXL ');
     /* ── ⑧ 바닥 분할매수 덧붙이기 (SMBB · [SMA200-BOT] · 2026-12-01 — SOXL 화면 SXCFG.bot) ──
          · 끄면(o.bot 없음 · 단계 없음 · 시장 밖이 현금·사는 종목) SMB.run · SMB.one 과 모든 값이 같음 — 무작위 손잡이 × 기간 × 자료(시뮬레이터 · TQQQ 실제 · SOXL 실제) × 방식 × 세금 × 하루 늦게
-         · 시뮬 방식 = '주 전략 계좌(SMB.run 날마다 수익률) + 따로 든 SOXL'로 따로 계산한 값 (단계마다 총자산 × 비율 · 수수료 두 번 · 다 사면 합침 · 사다 다시 다 팔면 같이 팜 · 버블이면 같이 팜)
+         · 시뮬 방식 = '주 전략 계좌(SMB.run 날마다 수익률) + 따로 든 SOXL'로 따로 계산한 값 (단계마다 주 전략 계좌(시장 밖 종목 + 남은 현금) × 비율 · 수수료 두 번 · 다 사면 합침 · 사다 다시 다 팔면 같이 팜 · 버블이면 같이 팜)
          · 실전·세금 독립 검산(②)에 바닥 분할매수 거래(판 SPY · 산 SOXL)까지 — 현금·주식·양도세·분배금·보유 구간 손익
-         · 규칙: 산 날은 시장 밖·버블 아님·선행 PER ≤ 상한·낙폭 ≤ 그 단계(그날 판단에 쓰는 날의 값) · 단계는 1부터 차례로 · 판 금액 = 총자산 × 비율 이하(1주 단위 내림)
+         · 규칙: 산 날은 시장 밖·버블 아님·선행 PER ≤ 상한·낙폭 ≤ 그 단계(그날 판단에 쓰는 날의 값) · 단계는 1부터 차례로 · 판 금액 = (시장 밖 종목 평가금 + 남은 현금 − 다음 날 살 판 돈) × 비율 이하(1주 단위 내림 · 이미 산 바닥 SOXL 은 기준에서 뺌)
            · 시장 밖인 동안 바닥 분할매수 몫은 신호 매도로 안 팜 · 목표가 바뀌면 합침/같이 팜 · 몫 ≤ 보유
          · 도우미: 낙폭(252거래일 고점 · 상장 전 null) · 선행 PER 이어 붙이기(섹터 기록 끝까지 + 그 뒤 사이트 계산 pe_ntm) · 그날 전까지 나온 값(10일 넘게 묵으면 null) */
     {
@@ -399,30 +415,33 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       check('바닥 분할매수를 끄면(o.bot 없음 · 단계 없음 · 시장 밖이 현금·사는 종목) SMB.run · SMB.one 과 모든 값이 같음 (' + nTry + '번 · one ' + nOne + '번)', nSame === nTry && nTry > 150, [nSame, nTry]);
       /* b) 시뮬 방식 = 주 전략 계좌 + 따로 든 SOXL */
       const ddS = SMBB.ddArr(Dsim, 'soxx', 252), peS = SMBB.peArr(Dsim, PR.rows, 10), fS = SMB.firstValid(Dsim, PX, 0);
-      let wS = 0, nS = 0, nStep = 0, nIn = 0, nAb = 0, nBub = 0;
+      let wS = 0, nS = 0, nStep = 0, nIn = 0, nAb = 0, nBub = 0, nRel = 0, nNext = 0;
       for (let t = 0; t < (FULL ? 400 : 120); t++) {
         const lv = [[37, 40, 44, 49, 55, 63], [20, 30, 40], [10, 15, 20, 25, 30, 35, 40], [40, 50], [5]][t % 5].map(x => -x / 100), tr = pick([0.05, 0.1, 0.2, 0.5]), cap = pick([18, 25, 1e9]);
         const pp = t % 7 === 0 ? Object.assign({}, PX, { bg: pick(['30', '40']) }) : PX;   /* 버블 보험이 자주 걸리는 설정도 */
         const a = fS + Math.floor(rnd() * (Dsim.d.length - fS - 300)), b = Math.min(Dsim.d.length - 1, a + 250 + Math.floor(rnd() * 8000)), fee = pick([0, 0.001, 0.0025]);
         const o = { from: a, to: b, capital: 1e5, mode: 'sim', fee, tax: null, intTax: 0, rows: true };
         const R0 = SMB.run(Dsim, pp, o), R = SMBB.run(Dsim, pp, Object.assign({}, o, { bot: { lv, tr, cap, dd: ddS, pe: peS } })), K = R0.K, sl = Dsim.px[K.ul];
-        let VB = R0.eq[0], VS = 0, hold = false, k = 0, touched = false; const eq = [VB];
+        let VB = R0.eq[0], VS = 0, PD = 0, hold = false, k = 0, touched = false; const eq = [VB];   /* PD = SPY 판 돈(다음 거래일 SOXL 몫 · 현금) */
         for (let j = 1; j < R0.rows.length; j++) {
           const r = R0.rows[j], m = r.i; VB *= R0.rows[j].eq / R0.rows[j - 1].eq; if (hold) VS *= sl[m] / sl[m - 1];
           const w = r.sh[K.ul] * sl[m] / r.eq, out = r.tgt === K.out && w < 1e-12 && r.bg === 'normal' && r.sh[K.out] > 0;   /* 시장 밖 종목을 들고 있는 날만(판 날 현금뿐이면 다음 날) */
+          if (PD > 0 && r.tgt !== K.out) { VB += PD; PD = 0; nRel++; }   /* 목표가 바뀐 날: 판 돈은 주 전략 현금(그날 주 전략은 SPY 를 판 현금뿐 — 결제 대기로 다음 날부터 삼) */
           if (hold) {
             if (r.tgt === 'cash') { VB += VS * (1 - fee); VS = 0; hold = false; touched = false; nBub++; }
             else { if (w > 0) touched = true;
               if (w >= 1 - 1e-9) { VB += VS; VS = 0; hold = false; touched = false; nIn++; }
               else if (touched && w < 1e-12) { VB += VS * (1 - fee) * (r.b.some(x => x.k === K.out) ? 1 - fee : 1); VS = 0; hold = false; touched = false; nAb++; } }   /* 같이 판 돈은 주 전략 현금과 같이 다시 삼(그날 샀으면 그 수수료까지) */
           }
-          if (!out && !hold) k = 0;
-          if (out && k < lv.length && ddS[m] != null && peS[m] != null && peS[m] <= cap) while (k < lv.length && ddS[m] <= lv[k]) { const amt = Math.min((VB + VS) * tr, VB); VB -= amt; VS += amt * (1 - fee) * (1 - fee); hold = true; k++; nStep++; }
-          eq.push(VB + VS);
+          if (PD > 0) { VS += PD * (1 - fee); PD = 0; hold = true; nNext++; }   /* 전 거래일에 판 돈으로 오늘 종가에 SOXL */
+          if (r.tgt !== K.out) k = 0;
+          if (out && k < lv.length && ddS[m] != null && peS[m] != null && peS[m] <= cap) while (k < lv.length && ddS[m] <= lv[k]) { const amt = VB * tr; VB -= amt;   /* 기준 = 주 전략 계좌(시장 밖 종목 + 남은 현금)만 — 이미 산 SOXL(VS) · 다음 날 살 판 돈(PD) 빼고 (2026-12-01 03:49 사용자 결정) */ PD += amt * (1 - fee); k++; nStep++; }
+          eq.push(VB + VS + PD);
         }
         nS++; for (let j = 0; j < eq.length; j++) wS = Math.max(wS, Math.abs(eq[j] - R.eq[j]) / eq[j]);
       }
-      check('시뮬 방식: 바닥 분할매수 = 주 전략 계좌 + 따로 든 SOXL 계산 (' + nS + '번 · 단계 ' + nStep + ' · 합침 ' + nIn + ' · 사다 다시 팜 ' + nAb + ' · 버블 ' + nBub + ')', wS < 1e-9 && nStep > 100 && nIn > 20, [wS, nStep, nIn, nAb, nBub]);
+      check('시뮬 방식: 바닥 분할매수(SPY 그날 종가 매도 → 다음 거래일 종가 SOXL) = 주 전략 계좌 + 판 돈 + 따로 든 SOXL 계산 (' + nS + '번 · 단계 ' + nStep + ' · 다음 날 산 날 ' + nNext + ' · 판 돈이 주 전략으로 ' + nRel + ' · 합침 ' + nIn + ' · 사다 다시 팜 ' + nAb + ' · 버블 ' + nBub + ')',
+        wS < 1e-9 && nStep > 100 && nNext > 50 && nIn > 20, [wS, nStep, nNext, nRel, nIn, nAb, nBub]);
       /* c) 실전·세금 독립 검산 (②) — 바닥 분할매수 거래까지 */
       const peX = SMBB.peArr(DX, PR.rows, 10);
       const ext = { n: 0, run: (DD, p, o) => SMBB.run(DD, p, o),
@@ -445,7 +464,11 @@ const pick = a => a[Math.floor(rnd() * a.length)];
             const pO = DX.px[K.out][r.i], sv = s.s ? s.s.amt : 0;
             if (!(r.tgt === K.out && r.bg === 'normal' && r.st === 'out' && pr && (pr.sh[K.out] > 0 || r.b.some(x => x.k === K.out && !x.bot)) && s.pe === bo.pe[g] && s.pe <= bo.cap && s.dd === bo.dd[g] && s.dd <= s.lv && s.lv === bo.lv[s.n - 1])) bad.push(['조건', DX.d[r.i], s.n, s.dd, s.pe]);
             if (!s.s || !(sv <= s.want + 1e-6 && (sv > s.want - pO - 1e-6 || r.sh[K.out] === 0))) bad.push(['판 금액', DX.d[r.i], sv, s.want]);
-            if (!s.b || !(s.b.k === K.ul && s.b.q >= 1 && s.b.spend <= s.s.net + 1e-6)) bad.push(['산 금액', DX.d[r.i]]);
+            const nx = R.rows[j + 1];   /* 판 돈 → 다음 거래일 종가에 삼(그날 목표가 바뀌었으면 주 전략 현금) · 끝날에 판 것은 아직 */
+            if (!nx) { if (s.bi != null || s.b) bad.push(['끝날 판 것', DX.d[r.i]]); }
+            else if (s.rel != null) { if (!(s.rel === nx.i && nx.tgt !== K.out && !s.b && nx.br && nx.br.indexOf(s) >= 0)) bad.push(['판 돈 주 전략으로', DX.d[r.i]]); }
+            else if (!(s.bi === nx.i && nx.rb && nx.rb.indexOf(s) >= 0 && (s.b ? s.b.k === K.ul && s.b.bot && s.b.q >= 1 && s.b.spend <= s.s.net + 1e-6 && nx.b.indexOf(s.b) >= 0 : nx.tax > 0))) bad.push(['산 날 · 산 금액', DX.d[r.i], s.bi, s.b && s.b.q]);
+            if (r.bp < s.s.net - 1e-6) bad.push(['판 돈 현금으로 남김', DX.d[r.i]]);
           }
         });
         for (const c of R.bot.log) { nEp++; if (!(c.steps.length > 0 && c.steps.every((s, i) => i === 0 || s.n > c.steps[i - 1].n) && c.from === c.steps[0].i && (c.how === 'open') === (c.to == null))) bad.push(['단계 차례', DX.d[c.from]]); }

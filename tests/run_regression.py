@@ -1841,10 +1841,20 @@ SX_BOT_JS = """async () => { const L = SXdebug.last(), S = SXdebug.S(), D = L.D,
     const pct = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(2) + '%';
     out.kv = !!kv['지금 자동매매 규칙'] && kv['지금 자동매매 규칙'].b === pct(s0.cagr) && kv['지금 자동매매 규칙'].sub.indexOf('MDD ' + pct(s0.mdd)) >= 0 && !!kv['바닥 분할매수'] && kv['바닥 분할매수'].b === R.bot.n + '번';
     out.n = R.bot.n; out.eps = R.bot.log.map(c => D.d[c.from] + ':' + c.steps.length + ':' + c.how);
-    out.rule = R.rows.every(r => !r.bot || r.bot.every(t => r.tgt === 'spy' && t.pe <= 18 && t.pe === pe[r.i] && t.dd === dd[r.i] && t.dd <= t.lv && t.b && t.b.k === 'soxl' && t.s.k === 'spy'));
+    /* 산 날 규칙: 그날 종가에 시장 밖 종목('spy' 칸 = IVV)을 팔고 → 다음 거래일 종가에 SOXL (그 사이 신호가 바뀌면 판 돈은 주 전략 현금 · 마지막 날 판 것은 아직) */
+    out.rule = R.rows.every((r, j) => !r.bot || r.bot.every(t => r.tgt === 'spy' && t.pe <= 18 && t.pe === pe[r.i] && t.dd === dd[r.i] && t.dd <= t.lv && t.s.k === 'spy' && t.s.bot &&
+      (t.b ? t.b.k === 'soxl' && t.b.bot && !!R.rows[j + 1] && t.bi === R.rows[j + 1].i && (R.rows[j + 1].rb || []).indexOf(t) >= 0 : t.rel != null || j === R.rows.length - 1)));
+    out.next = R.rows.filter(r => r.rb).length > 0 && R.rows.every((r, j) => !r.rb || r.rb.every(t => !!R.rows[j - 1] && t.i === R.rows[j - 1].i));
+    /* 한 단계 금액 = 10% × (그때 시장 밖 종목 평가금 + 남은 현금) — 이미 산 바닥 SOXL · 다음 날 살 판 돈은 뺌 (2026-12-01 03:49 사용자 결정)
+       그날 끝 상태에서 거꾸로: 판 직전 주식 = 끝 주식 + 이 단계부터 판 주 · 판 직전 (현금 − 판 돈) = 끝 현금 − 분배금 − 그날 판 돈 전부 */
+    out.amt = R.rows.every(r => !r.bot || r.bot.every((t, k) => { const net = r.bot.reduce((a, x) => a + x.s.net, 0), q = r.bot.slice(k).reduce((a, x) => a + x.s.q, 0),
+      w0 = 0.1 * ((r.sh.spy + q) * D.px.spy[r.i] + r.cash - r.div - net); return Math.abs(t.want - w0) < 1e-6 * w0 && t.s.q * D.px.spy[r.i] <= t.want + 1e-6; }));
+    /* 시장 밖 종목 자료 = IVV (자동매매와 같은 종목 · 2026-12-01) — 엔진 'spy' 칸이 IVV 종가 · SPY 종가와 다름 */
+    { const j = await window.mdLoad('etfcagr.json'), iv = MBT.fromCagr(j.series.IVV), sp = MBT.fromCagr(j.series.SPY), at = (X, i) => X.c[X.d.indexOf(D.d[i])];
+      out.ivv = [L.from, Math.floor((L.from + L.to) / 2), L.to].every(i => D.px.spy[i] === at(iv, i) && D.px.spy[i] !== at(sp, i)) && document.querySelector('#sx-k-out option[value=spy]').innerText === 'IVV'; }
     document.querySelector('#sx-tab button[data-v=bot]').click(); const tr = [...document.querySelectorAll('#sx-bott tbody tr')]; out.tab = tr.length === R.bot.n && R.bot.n > 0;
     out.txt = R.bot.n > 0 && document.querySelector('#sx-bott').innerText.indexOf('선행 PER') >= 0;
-    const ch = Chart.getChart('sx-c'), ds = ch.data.datasets; out.chart = ds.length === 8 && ds[6].label === '지금 자동매매 규칙' && ds[6].data.length === R0.eq.length && ds[7].label === '바닥 분할매수' && ds[7].data.filter(v => v != null).length === R.rows.filter(r => r.bot).length;
+    const ch = Chart.getChart('sx-c'), ds = ch.data.datasets; out.chart = ds.length === 8 && ds[6].label === '지금 자동매매 규칙' && ds[6].data.length === R0.eq.length && ds[7].label === '바닥 분할매수' && ds[7].data.filter(v => v != null).length === R.rows.filter(r => r.bot || r.rb).length;   /* 판 날 · 산 날 */
     document.querySelector('#sx-tab button[data-v=year]').click();
     out.bad = [...document.querySelectorAll('#sx-root td, #sx-kv b, #sx-kv small')].map(e => e.innerText).filter(x => /undefined|NaN|Infinity/.test(x)).slice(0, 3);
     return out; }"""
@@ -1852,11 +1862,11 @@ SX_BOT_JS = """async () => { const L = SXdebug.last(), S = SXdebug.S(), D = L.D,
 
 def soxl160_check(page, base, fail, local):
     """/soxl-sma160/ 관리자 'SOXL SMA 160 백테스트' (2026-11-05 — 처음 'SOXL SMA 200' · 같은 날 기본값 = 탐색 후보 C · 이름 SOXL SMA 160) — 'SMA 200 백테스트'와 같은 화면 코드(S2PAGE · SXCFG)
-    · 처음 기본값 = 'SOXL SMA 160'(SX_C160 · 시뮬레이터 라이브러리 #45 와 같은 손잡이): 신호 SOXL 160일 · +5% · −0.8% · 확인 5/5 · 결제 1 · RSI(14) 75 · RSI(7) 60 · SPY · 0% · 나눠 사기 10/0 · 버블 SOXL 250일 +75% · 0.25% · 선입선출 · 이자세
-    · 종목 칸(SOXL·SOXX·QQQ·SPY) · 자료 칸 실전·상장 전 포함·시뮬레이터 검증용(로컬: Node 시뮬레이터 엔진과 대조) · 첫 시작 가능일 2011-03-07 = 설명서
+    · 처음 기본값 = 'SOXL SMA 160'(SX_C160 · 시뮬레이터 라이브러리 #45 와 같은 손잡이): 신호 SOXL 160일 · +5% · −0.8% · 확인 5/5 · 결제 1 · RSI(14) 75 · RSI(7) 60 · 시장 밖 IVV(엔진 'spy' 칸 · 2026-12-01 자동매매와 같게 — 검증용 자료만 SPY) · 0% · 나눠 사기 10/0 · 버블 SOXL 250일 +75% · 0.25% · 선입선출 · 이자세
+    · 종목 칸(SOXL·SOXX·QQQ·IVV) · 자료 칸 실전·상장 전 포함·시뮬레이터 검증용(로컬: Node 시뮬레이터 엔진과 대조) · 첫 시작 가능일 2011-03-07 = 설명서
     · 화면 9칸 = 따로 돌린 엔진 · 그래프·표·CSV · 조건 바꿔 다시 계산 · 하루 늦게 · 상장 전 포함(배포: 재현으로 1996년 전 시작) · 기본값 단추 · 분포(이름 · 경고 문구) · 넘침
     · 저장 키 sx-set 따로 — TQQQ 화면 저장값(s2-set)을 건드리지 않음 · 판 2(pv) — 예전 판(SOXL SMA 200 시절) 저장 손잡이는 새 기본값으로 · 예전 주소 /soxl-sma200/ → 404.html 이 새 주소로(배포)
-    · 바닥 분할매수(2026-12-01 · SXCFG.bot · [SMA200-BOT] SMBB — 기본 켬 · SOX 선행 PER ≤ 18 · SOXX 252거래일 고점 대비 −37/−40/−44/−49/−55/−63% · 총자산 10%씩):
+    · 바닥 분할매수(2026-12-01 · SXCFG.bot · [SMA200-BOT] SMBB — 기본 켬 · SOX 선행 PER ≤ 18 · SOXX 252거래일 고점 대비 −37/−40/−44/−49/−55/−63% · IVV+남은 현금의 10%씩 · 그날 IVV 매도 → 다음 거래일 SOXL):
       엔진에 준 설정 = 자료 파일로 따로 만든 것 · '지금 자동매매 규칙' 칸·회색 선 = SMB.run · 표 '바닥 분할매수' 탭 · 산 날 규칙 · 끄면 SMB.run 과 같음 · 다시 켜면 처음 결과 · 틀린 칸 → 기본값 · 바꾼 칸 계산
       (시뮬레이터 대조는 끄고 — 투자전략 시뮬레이터에는 없는 규칙 · 엔진 독립 검산은 tests/sma200_test.cjs ⑧)
     (엔진 SOXL 자료 독립 검산·실전=시뮬 날짜·TQQQ 결과 그대로·라이브러리 프리셋 = 화면 기본값은 tests/sma200_test.cjs ⑥)"""
@@ -1905,7 +1915,7 @@ def soxl160_check(page, base, fail, local):
         if u != {'secs': 'sig,rsi,out,ease,bub,bot,cost', 'btn': '계산|기본값 (실전)', 'modes': 'real,pre,sim'}:
             fail('soxl-sma160', '설정 묶음·단추·자료 칸 이상 (기대: 접힌 묶음 7개(바닥 분할매수 포함) · 계산|기본값 (실전) · real,pre,sim): %s' % u)
         g = page.evaluate("() => { const e = document.getElementById('g-soxl160'); if (!e) return null; const r = e.getBoundingClientRect(), x = document.getElementById('sx-root').getBoundingClientRect(); return { t: e.textContent.replace(/\\s+/g, ' '), below: r.top >= x.bottom - 1, vis: r.height > 200 }; }")   # 접힌 질문 답까지
-        need = ['SOXL SMA 160 백테스트 규칙 설명서', '$100,000', '2011년 3월 7일', 'SOXL 160일 이동평균', '14일 RSI 75 이상', '7일 RSI 60 미만', 'SPY · 현금 이자 연 0%', 'SOXL을 살 때 10거래일 · SPY로 옮길 때 한 번에',
+        need = ['SOXL SMA 160 백테스트 규칙 설명서', '$100,000', '2011년 3월 7일', 'SOXL 160일 이동평균', '14일 RSI 75 이상', '7일 RSI 60 미만', 'IVV · 현금 이자 연 0%', 'SOXL을 살 때 10거래일 · IVV로 옮길 때 한 번에', '자동매매 프로그램과 같은 종목', 'SPY가 아니라 IVV인 건',
                 '1/10, 1/9, 1/8', 'SOXL 250일 이동평균보다 75% 이상', '0.25%', '5월 1일', '250만 원', '살 때 완충 5%', '팔 때 완충 0.8%', '0.8% 넘게', '5거래일 이어진 날', 'ICE Semiconductor Index']
         if not g or not g['below'] or not g['vis'] or [w for w in need if w not in g['t']] or 'TQQQ를 살 때' in g['t'] or 'SOXX 200일' in g['t'] or 'SOXL SMA 200' in g['t']:
             fail('soxl-sma160', '규칙 설명서가 없거나 화면 아래가 아니거나 기본 설정 값이 빠짐: %s' % (g and {'below': g['below'], 'vis': g['vis'], 'miss': [w for w in need if w not in g['t']]}))
@@ -1918,8 +1928,8 @@ def soxl160_check(page, base, fail, local):
             fail('soxl-sma160', '실전 기본 결과가 따로 돌린 엔진과 다름: %s' % {k: r[k] for k in ('diff', 'same', 'cnt', 'from', 'to')})
         fin0 = r['fin']
         b = page.evaluate(SX_BOT_JS)
-        if not all(b[k] for k in ('set', 'opt', 'base', 'kv', 'rule', 'tab', 'txt', 'chart')) or b['bad'] or not b['n']:
-            fail('soxl-sma160', '바닥 분할매수 이상 (기대: 기본 켬 · 37/40/44/49/55/63%% · 10%% · PER 18 · 엔진 설정 = 자료로 따로 만든 것 · 지금 자동매매 규칙 = SMB.run · 표·그래프 · 산 날 규칙): %s' % b)
+        if not all(b[k] for k in ('set', 'opt', 'base', 'kv', 'rule', 'next', 'amt', 'ivv', 'tab', 'txt', 'chart')) or b['bad'] or not b['n']:
+            fail('soxl-sma160', '바닥 분할매수 이상 (기대: 기본 켬 · 37/40/44/49/55/63%% · 10%% · PER 18 · 엔진 설정 = 자료로 따로 만든 것 · 지금 자동매매 규칙 = SMB.run · 표·그래프 · 그날 IVV 매도 → 다음 거래일 SOXL · 한 단계 = 10%% × (IVV + 남은 현금) · 시장 밖 자료 IVV): %s' % b)
         # 끄면 지금 자동매매 규칙(SMB.run)과 같고 표에 바닥 분할매수 탭이 없음 → 다시 켜면 처음 결과
         page.select_option('#sx-bot-on', 'off'); wait_new()
         q = page.evaluate("""() => { const L = SXdebug.last(); return { bo: !!L.bo, r0: !!L.R0, bot: !!L.R.bot, tab: !!document.querySelector('#sx-tab button[data-v=bot]'), kv: !!document.evaluate("//small[text()='지금 자동매매 규칙']", document, null, 9, null).singleNodeValue, on: SXdebug.S().bot.on }; }""")
@@ -1937,7 +1947,7 @@ def soxl160_check(page, base, fail, local):
         page.fill('#sx-bot-lv', '-35, 30 30'); page.fill('#sx-bot-tr', '5'); page.fill('#sx-bot-pe', '25'); page.click('#sx-run'); wait_new()
         q = page.evaluate("""() => { const L = SXdebug.last(), R = L.R, S = SXdebug.S(); return { bot: S.bot, ui: ['lv', 'tr', 'pe'].map(k => document.getElementById('sx-bot-' + k).value).join('|'), bo: L.bo && [L.bo.lv, L.bo.tr, L.bo.cap],
             ok: R.rows.every(r => !r.bot || r.bot.every(t => t.pe <= 25 && t.dd <= t.lv && (t.lv === -0.3 || t.lv === -0.35))), n: R.bot && R.bot.n, sum: document.querySelector('#sx-set details[data-sec=bot] summary').innerText }; }""")
-        if q['bot'] != {'on': True, 'lv': '30,35', 'tr': '5', 'pe': '25'} or q['ui'] != '30,35|5|25' or q['bo'] != [[-0.3, -0.35], 0.05, 25] or not q['ok'] or not q['n'] or 'SOXX 52주 고점 대비 −30/−35% · 총자산 5%씩 · 선행 PER 25 이하' not in q['sum']:
+        if q['bot'] != {'on': True, 'lv': '30,35', 'tr': '5', 'pe': '25'} or q['ui'] != '30,35|5|25' or q['bo'] != [[-0.3, -0.35], 0.05, 25] or not q['ok'] or not q['n'] or 'SOXX 52주 고점 대비 −30/−35% · IVV+남은 현금의 5%씩 · 선행 PER 25 이하' not in q['sum']:
             fail('soxl-sma160', '바닥 분할매수 칸을 바꾼 계산 이상: %s' % q)
         page.click('#sx-def'); wait_new()
         c = page.evaluate("""() => { const ch = Chart.getChart('sx-c'), R = SXdebug.last().R, ds = ch && ch.data.datasets.map(x => x.label); return ch ? [ch.data.labels.length === R.eq.length, ch.data.datasets[4].data.filter(v => v != null).length === R.rows.filter(r => r.b.some(b => !b.bot)).length,
@@ -1948,7 +1958,7 @@ def soxl160_check(page, base, fail, local):
             out.year = tr.length === new Set(R.rows.map(r => D.d[r.i].slice(0, 4))).size && tr[tr.length - 1].children[1].innerText === usd(R.final);
             document.querySelector('#sx-tab button[data-v=per]').click(); tr = [...document.querySelectorAll('#sx-tb tbody tr')]; out.per = tr.length === R.periods.length;
             let pl = 0; R.periods.forEach(p => { pl += (p.open ? p.net + p.val : p.net) - p.spend; }); out.perSum = Math.abs(R.final - R.cap - (pl + R.divs + R.intr - R.taxPaid)) < 1e-6 * R.final;
-            out.names = tr.every(x => ['SOXL', 'SPY'].indexOf(x.children[1].innerText) >= 0);
+            out.names = tr.every(x => ['SOXL', 'IVV'].indexOf(x.children[1].innerText) >= 0) && tr.some(x => x.children[1].innerText === 'IVV');
             document.querySelector('#sx-tab button[data-v=day]').click(); tr = [...document.querySelectorAll('#sx-day tbody tr')]; out.day1 = tr.length === Math.min(50, R.rows.length) && tr[0].children[0].innerText === D.d[R.rows[0].i];
             out.head = [...document.querySelectorAll('#sx-day thead th')].map(x => x.innerText)[3] === 'SOXL 종가';
             const nx = document.querySelector('#sx-tb .s2-pager .dv-pg[data-pg="2"]'); if (nx) { nx.click(); out.day2 = document.querySelector('#sx-day tbody tr').children[0].innerText === D.d[R.rows[50].i]; }
@@ -1984,17 +1994,19 @@ def soxl160_check(page, base, fail, local):
         page.select_option('#sx-mode', 'pre'); wait_new(180000)
         q = page.evaluate("""() => { const L = SXdebug.last(), S = SXdebug.S(); return { mode: S.mode, fee: S.fee, tax: S.tax, itax: S.itax, lag: S.lag,
             same: JSON.stringify(S.p) === JSON.stringify(Object.assign({}, SMB.PRESET, """ + SX_C160 + """)), from: L.D.d[L.from], noPre: L.D.noPre,
-            lst: L.D.lst && L.D.lst.soxl != null ? L.D.d[L.D.lst.soxl] : null }; }""")
-        if q['mode'] != 'pre' or q['fee'] != 0.25 or q['tax'] != 'fifo' or q['itax'] != 'on' or q['lag'] != 0 or not q['same'] or (not local and (q['noPre'] or q['from'] >= '1996-01-01' or q['lst'] != '2010-03-11')):
-            fail('soxl-sma160', "자료 칸 '상장 전 포함' 이상 (기대: 기본값과 같은 조건 · 상장 전 재현으로 1996년 전 시작 · SOXL 상장 2010-03-11): %s" % q)
+            lst: L.D.lst && L.D.lst.soxl != null ? L.D.d[L.D.lst.soxl] : null, ivv: L.D.lst && L.D.lst.spy != null ? L.D.d[L.D.lst.spy] : null,
+            spy0: L.D.d[L.D.px.spy.findIndex(v => v > 0)], nm: document.querySelector('#sx-k-out option[value=spy]').innerText }; }""")
+        if q['mode'] != 'pre' or q['fee'] != 0.25 or q['tax'] != 'fifo' or q['itax'] != 'on' or q['lag'] != 0 or not q['same'] or q['nm'] != 'IVV' or \
+                (not local and (q['noPre'] or q['from'] >= '1996-01-01' or q['lst'] != '2010-03-11' or q['ivv'] != '2000-05-19' or q['spy0'] >= '1996-01-01')):
+            fail('soxl-sma160', "자료 칸 '상장 전 포함' 이상 (기대: 기본값과 같은 조건 · 상장 전 재현으로 1996년 전 시작 · SOXL 상장 2010-03-11 · 시장 밖 IVV(상장 2000-05-19 · 그 전은 재현)): %s" % q)
         page.click('#sx-def'); wait_new()
         # 검증용 자료(투자전략 시뮬레이터 자료 · 2026-11-05 SOXL·SOXX 열) + 수수료 0.02% · 세금 없음 = 투자전략 시뮬레이터 SMA(같은 손잡이)
         page.select_option('#sx-mode', 'sim'); wait_new()
         page.select_option('#sx-bot-on', 'off'); wait_new()   # 투자전략 시뮬레이터에는 바닥 분할매수가 없음 — 끄고 대조
         page.fill('#sx-fee', '0.02'); page.select_option('#sx-tax', 'none'); page.select_option('#sx-itax', 'off'); page.click('#sx-run'); wait_new()
         q = page.evaluate("""() => { const L = SXdebug.last(), S = SXdebug.S(); return { from: L.D.d[L.from], to: L.D.d[L.to], fin: L.R.final, mdd: L.st.mdd, n: L.R.eq.length, p: S.p, ul: L.R.K.ul,
-            ui: [S.mode, S.fee, S.tax, S.itax] }; }""")
-        if q['ui'] != ['sim', 0.02, 'none', 'off'] or q['ul'] != 'soxl' or q['from'] != '1995-04-28':   # 시뮬레이터 자료는 상장 전 재현 포함(SOXL·SOXX 1994-05-04 ~) → 버블 250일 평균까지 나온 1995-04-28 부터
+            ui: [S.mode, S.fee, S.tax, S.itax], nm: document.querySelector('#sx-k-out option[value=spy]').innerText }; }""")
+        if q['ui'] != ['sim', 0.02, 'none', 'off'] or q['ul'] != 'soxl' or q['from'] != '1995-04-28' or q['nm'] != 'SPY':   # 검증용은 시뮬레이터 자료(prices.csv SPY) 그대로 → 이름도 SPY   # 시뮬레이터 자료는 상장 전 재현 포함(SOXL·SOXX 1994-05-04 ~) → 버블 250일 평균까지 나온 1995-04-28 부터
             fail('soxl-sma160', "검증용 자료 설정 이상 (기대: 시뮬 방식 · 0.02%% · 세금 미포함 · SOXL · 첫날 1995-04-28): %s" % {k: q[k] for k in ('ui', 'ul', 'from')})
         if local and shutil.which('node'):
             pr = subprocess.run(['node', '-e', S2_SIM_JS, os.path.join(ROOT, 'scripts', 'stratsim_fit.cjs'), q['from'], q['to'], '100000', json.dumps(q['p'])], capture_output=True, text=True, timeout=120)
