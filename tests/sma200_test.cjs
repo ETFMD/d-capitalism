@@ -7,6 +7,7 @@
    · ③ 자료: 실제 일봉 달력(빠진 날 0 · 달력 밖 날 0) · 프리셋 첫 시작 가능일 = 쓰는 지표가 모두 나온 첫날(따로 계산)
    · ④ 도우미: clean(선택지 밖 → 프리셋) · stats(연평균·낙폭 식) · bh(그냥 보유 세전·세후 따로 계산) · plan(매월 첫 거래일 · 끝 20거래일 전) · one = run + stats + bh
    · ⑥ SOXL 화면(/soxl-sma160/ 'SOXL SMA 160' · 원본 SXCFG): 자료 · 기본값(= 시뮬레이터 라이브러리 'SOXL SMA 160' 손잡이) · 첫 시작 가능일 · SOXL·SOXX 를 더해도 TQQQ 쪽 결과 그대로 · ②·⑤ 를 SOXL 자료로 한 번 더
+   · ⑧ 바닥 분할매수 덧붙이기([SMA200-BOT] SMBB · SOXL 화면 SXCFG.bot · 2026-12-01): 끄면 SMB.run·one 과 모든 값이 같음 · 시뮬 방식 = 주 전략 계좌 + 따로 든 SOXL 계산 · 실전·세금 검산(②)에 바닥 분할매수 거래까지 · 산 날 규칙 · 도우미(낙폭 · 선행 PER 이어 붙이기 · 그날 전 값)
    실패가 있으면 'FAIL …' 줄과 종료 코드 1 */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -15,6 +16,10 @@ const src = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
 const a0 = src.indexOf('var SMB = (function'), b0 = src.indexOf("if (typeof module !== 'undefined') module.exports = SMB;", a0);
 if (a0 < 0 || b0 < 0) throw new Error('SMB 없음');
 const SMB = new Function(src.slice(a0, b0) + '\nreturn SMB;')();
+/* [SMA200-BOT] 바닥 분할매수 덧붙이기 엔진 SMBB (2026-12-01) — SMB 를 받아 씀 */
+const a1 = src.indexOf('var SMBB = (function'), b1 = src.indexOf("if (typeof module !== 'undefined') module.exports = SMBB;", a1);
+if (a1 < 0 || b1 < 0) throw new Error('SMBB 없음');
+const SMBB = new Function('SMB', src.slice(a1, b1) + '\nreturn SMBB;')(SMB);
 const mA = src.indexOf('window.MBT = (function () {'), endM = "okOpen: okOpen, withOpen: withOpen, preOpen: preOpen, OPX: OPX };\n})();", mB = src.indexOf(endM, mA);
 if (mA < 0 || mB < 0) throw new Error('MBT 없음');
 const win = { mdLoad: n => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', n), 'utf8'))) };
@@ -77,7 +82,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   }
 
   /* ── ② 실전·세금 독립 검산 — recheck(자료, 환율, 횟수, 손잡이 만들기, 이름 앞글자) · TQQQ 자료(여기) · SOXL 자료(⑥) ── */
-  const recheck = (D, fx, NR, gen, tag) => {
+  const recheck = (D, fx, NR, gen, tag, XB) => {   /* XB = { run(D, p, o) · bot(D) → o.bot · n(지나간 단계 수) } — 바닥 분할매수(SMBB) 검산 (⑧) */
   const N = D.d.length;
   const sIdx = i => i + (D.d[i] < '2024-05-28' ? 2 : 1);
   const yr = i => { const j = sIdx(i); if (j < N) return +D.d[j].slice(0, 4); const t = new Date(D.d[N - 1] + 'T12:00:00Z'); let m = j - (N - 1); while (m > 0) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) m--; } return t.getUTCFullYear(); };
@@ -89,7 +94,9 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     const a = fv + Math.floor(rnd() * (N - fv - 300)), b = Math.min(N - 1, a + 60 + Math.floor(rnd() * 5000));
     const mode = rnd() < 0.75 ? 'real' : 'sim', fee = pick([0, 0.0002, 0.001, 0.0025, 0.005]), method = pick(['fifo', 'avg']), intTax = pick([0, 0.154]);
     const o = { from: a, to: b, capital: pick([3000, 20000, 100000, 1e6]), mode, fee, sec: 0.0000206, divTax: 0.15, intTax, tax: { fx: i => fx[i], method }, rows: true };
-    const R = SMB.run(D, p, o), K = R.K, sec = mode === 'real' ? o.sec : 0;
+    if (XB) o.bot = XB.bot(D);
+    const R = XB ? XB.run(D, p, o) : SMB.run(D, p, o), K = R.K, sec = mode === 'real' ? o.sec : 0;
+    if (XB && R.bot) XB.n += R.bot.n;
     runs++;
     let cash = o.capital; const sh = {}; SMB.ASSETS.forEach(k => sh[k] = 0);
     const lots = {}, pool = {}, gain = {}; let divSum = 0, intSum = 0, pm = D.d[a].slice(0, 7), ext = 0;
@@ -107,20 +114,22 @@ const pick = a => a[Math.floor(rnd() * a.length)];
         else { const Lq = lots[s.k] || []; let need = s.q; while (need > 1e-12 && Lq.length) { const z = Lq[0], tk = Math.min(need, z[0]); base += tk * z[1]; z[0] -= tk; need -= tk; if (z[0] <= 1e-12) Lq.shift(); } if (need > 1e-6) check('없는 주식 매도', false, D.d[i]); }
         const y = yr(i); gain[y] = (gain[y] || 0) + w - base;
       };
-      r.s.filter(s => !s.tax).forEach(doSell);   /* 엔진 순서: 신호 매도 → 양도세(모자라면 보유 매도 → 납부) → 매수 → 분배금 */
+      r.s.filter(s => !s.tax && !s.bot).forEach(doSell);   /* 엔진 순서: 신호 매도 → 양도세(모자라면 보유 매도 → 납부) → 매수 → 바닥 분할매수(판 뒤 삼) → 분배금 */
       r.s.filter(s => s.tax).forEach(s => { doSell(s); nTaxSell++; });
       const pd = R.taxes.filter(T => T.paid === D.d[i] && T.tax > 0).reduce((s2, T) => s2 + T.tax / fx[i], 0);
       if (Math.abs(pd - r.tax) > 1e-6 * Math.max(1, pd)) check('세금 납부액 = 원화 세액 ÷ 그날 환율', false, [D.d[i], pd, r.tax]);
       if (pd > 0) nPaid++;
       const pay = Math.min(pd, Math.max(0, cash)); ext += pd - pay; cash -= pay;
-      for (const bx of r.b) {
+      const doBuy = bx => {
         const pr = D.px[bx.k][i];
         if (mode === 'real') { if (Math.abs(bx.q - Math.round(bx.q)) > 1e-9) check('실전인데 소수 주 매수', false, [D.d[i], bx.q]); const sp = bx.q * pr * (1 + fee); if (Math.abs(sp - bx.spend) > 1e-6 * sp) check('매수 금액', false, D.d[i]); if (sp > cash + 1e-6) check('현금보다 많이 삼', false, [D.d[i], sp, cash]); cash -= sp; }
         else { if (Math.abs(bx.spend * (1 - fee) / pr - bx.q) > 1e-9 * Math.max(1, bx.q)) check('시뮬 매수 주수', false, D.d[i]); cash -= bx.spend; }
         sh[bx.k] += bx.q;
         if (method === 'avg') { const P = pool[bx.k] || { q: 0, c: 0 }; P.q += bx.q; P.c += bx.spend * fxA(i); pool[bx.k] = P; } else (lots[bx.k] = lots[bx.k] || []).push([bx.q, bx.spend * fxA(i) / bx.q]);
-      }
-      if (mode === 'sim' && r.b.length && Math.abs(cash) < 1e-6) cash = r.cash;   /* 시뮬 방식은 '남은 현금 = 0' 대입 */
+      };
+      r.b.filter(bx => !bx.bot).forEach(doBuy);
+      if (mode === 'sim' && r.b.some(bx => !bx.bot) && Math.abs(cash) < 1e-6) cash = r.cash;   /* 시뮬 방식은 '남은 현금 = 0' 대입 */
+      for (const t of r.bot || []) { if (t.s) doSell(t.s); if (t.b) doBuy(t.b); }   /* 바닥 분할매수: 판 돈(net)으로 삼 — 시뮬 방식은 판 돈 전부(현금 그대로) */
       let dc = 0; if (mode === 'real') for (const k of SMB.ASSETS) { const dv = D.dv[k][i]; if (dv > 0 && sh0[k] > 0 && i > a) dc += sh0[k] * dv * 0.85; }
       cash += dc; divSum += dc; if (dc > 0) nDiv++;
       if (Math.abs(dc - r.div) > 1e-6 * Math.max(1, dc)) check('분배금', false, [D.d[i], dc, r.div]);
@@ -129,12 +138,12 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       for (const k of SMB.ASSETS) if (Math.abs(sh[k] - r.sh[k]) > 1e-9 * Math.max(1, sh[k])) { check('주식 수', false, [D.d[i], k, sh[k], r.sh[k]]); sh[k] = r.sh[k]; }
       let v = 0; for (const k of SMB.ASSETS) if (sh[k] > 0) v += sh[k] * D.px[k][i]; v += cash;
       wEq = Math.max(wEq, Math.abs(v - ext - r.eq) / Math.max(1, Math.abs(v)));
-      if (mode === 'real' && r.tgt !== 'cash' && r.ease === 0 && r.b.length && r.cash - r.div > D.px[r.tgt][i] * (1 + fee) + 1e-6) check('보유하기로 한 날은 1주 값보다 적은 현금만', false, [D.d[i], r.cash, D.px[r.tgt][i]]);
+      if (mode === 'real' && r.tgt !== 'cash' && r.ease === 0 && r.b.some(bx => !bx.bot) && !r.bot && r.cash - r.div > D.px[r.tgt][i] * (1 + fee) + 1e-6) check('보유하기로 한 날은 1주 값보다 적은 현금만', false, [D.d[i], r.cash, D.px[r.tgt][i]]);
     }
     /* 화면의 '전량 매도 N번'(세금 아닌 매도가 있는 날 수) = 엔진 nSell · 그런 날은 신호 종목이 아니라 보유 전부를 팖 */
-    const sellDays = R.rows.filter(r => r.s.some(s => !s.tax));
+    const sellDays = R.rows.filter(r => r.s.some(s => !s.tax && !s.bot));
     if (sellDays.length !== R.nSell) check('매도한 날 수 = nSell', false, [sellDays.length, R.nSell]);
-    for (const r of sellDays) for (const s of r.s.filter(s => !s.tax)) { const j = R.rows.indexOf(r), before = j > 0 ? R.rows[j - 1].sh[s.k] : 0; if (Math.abs(s.q - before) > 1e-9 * Math.max(1, before)) check('신호 매도 = 그 종목 전량', false, [D.d[r.i], s.k, s.q, before]); }
+    for (const r of sellDays) for (const s of r.s.filter(s => !s.tax && !s.bot)) { const j = R.rows.indexOf(r), before = j > 0 ? R.rows[j - 1].sh[s.k] : 0; if (Math.abs(s.q - before) > 1e-9 * Math.max(1, before)) check('신호 매도 = 그 종목 전량', false, [D.d[r.i], s.k, s.q, before]); }
     /* 보유 구간 표 맞춤: 끝 평가금 − 원금 = 구간 손익 합 + 분배금 + 이자 − 낸 양도세 */
     { let pl = 0; R.periods.forEach(q => { pl += (q.open ? q.net + q.val : q.net) - q.spend; });
       const rs = R.final - o.capital - (pl + R.divs + R.intr - R.taxPaid); wPer = Math.max(wPer, Math.abs(rs) / Math.max(1, Math.abs(R.final)));
@@ -349,6 +358,100 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     };
     runsX = recheck(DX, fxX, FULL ? 1200 : 250, genX(0.6, 4), 'SOXL ');
     simDates(DX, fxX, FULL ? 800 : 200, PX, genX(0.5, 3), 'SOXL ');
+    /* ── ⑧ 바닥 분할매수 덧붙이기 (SMBB · [SMA200-BOT] · 2026-12-01 — SOXL 화면 SXCFG.bot) ──
+         · 끄면(o.bot 없음 · 단계 없음 · 시장 밖이 현금·사는 종목) SMB.run · SMB.one 과 모든 값이 같음 — 무작위 손잡이 × 기간 × 자료(시뮬레이터 · TQQQ 실제 · SOXL 실제) × 방식 × 세금 × 하루 늦게
+         · 시뮬 방식 = '주 전략 계좌(SMB.run 날마다 수익률) + 따로 든 SOXL'로 따로 계산한 값 (단계마다 총자산 × 비율 · 수수료 두 번 · 다 사면 합침 · 사다 다시 다 팔면 같이 팜 · 버블이면 같이 팜)
+         · 실전·세금 독립 검산(②)에 바닥 분할매수 거래(판 SPY · 산 SOXL)까지 — 현금·주식·양도세·분배금·보유 구간 손익
+         · 규칙: 산 날은 시장 밖·버블 아님·선행 PER ≤ 상한·낙폭 ≤ 그 단계(그날 판단에 쓰는 날의 값) · 단계는 1부터 차례로 · 판 금액 = 총자산 × 비율 이하(1주 단위 내림)
+           · 시장 밖인 동안 바닥 분할매수 몫은 신호 매도로 안 팜 · 목표가 바뀌면 합침/같이 팜 · 몫 ≤ 보유
+         · 도우미: 낙폭(252거래일 고점 · 상장 전 null) · 선행 PER 이어 붙이기(섹터 기록 끝까지 + 그 뒤 사이트 계산 pe_ntm) · 그날 전까지 나온 값(10일 넘게 묵으면 null) */
+    {
+      check('SOXL 화면 바닥 분할매수 기본값 (켬 · SOXX 낙폭 37/40/44/49/55/63% · 총자산 10% · 선행 PER 18)', !!SX.bot && SX.bot.on === true && SX.bot.lv === '37,40,44,49,55,63' && SX.bot.tr === '10' && SX.bot.pe === '18', SX.bot);
+      /* 도우미 */
+      const ref = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'semis', 'sox_fwd_ref.json'), 'utf8')), sq = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'semis', 'soxq_pe.json'), 'utf8'));
+      const PR = SMBB.peRows(ref, sq), rEnd = ref.r[ref.r.length - 1][0], ci = sq.c.indexOf('pe_ntm');
+      const want = ref.r.filter(x => x[1] > 0).map(x => [x[0], +x[1]]).concat(sq.r.filter(x => x[0] > rEnd && x[ci] > 0).map(x => [x[0], +x[ci]]));
+      check('선행 PER 이어 붙이기: 섹터 기록 끝까지 그대로 + 그 뒤 사이트 계산 pe_ntm · 날짜 순 · 값 > 0', ci > 0 && PR.refEnd === rEnd && JSON.stringify(PR.rows) === JSON.stringify(want) &&
+        PR.rows.every((x, i) => x[1] > 0 && (i === 0 || x[0] > PR.rows[i - 1][0])) && PR.end > rEnd && PR.rows[0][0] < '2002-02-01', [PR.refEnd, PR.end, PR.rows.length]);
+      const Dt = { d: ['2026-01-02', '2026-01-05', '2026-01-06', '2026-01-20', '2026-01-21'] }, pa = SMBB.peArr(Dt, [['2026-01-05', 10], ['2026-01-06', 11], ['2026-01-20', 12]], 10);
+      check('선행 PER: 그날 전까지 나온 값만(그날 값은 안 씀) · 10일 넘게 묵으면 없음', JSON.stringify(pa) === JSON.stringify([null, null, 10, null, 12]), pa);
+      const ddX = SMBB.ddArr(DX, 'soxx', 252); let ddBad = 0;
+      for (let t = 0; t < 400; t++) { const i = Math.floor(rnd() * NX), p0 = DX.px.soxx[i]; let h = 0; for (let j = Math.max(0, i - 251); j <= i; j++) h = Math.max(h, DX.px.soxx[j]); const e = p0 > 0 ? p0 / h - 1 : null; if (e !== ddX[i]) ddBad++; }
+      check('낙폭 = 그날 종가 ÷ 그날까지 252거래일 최고 − 1 · 상장 전 null', ddBad === 0 && ddX[0] === null && ddX.some(v => v != null && v < -0.4), ddBad);
+      /* a) 끄면 SMB 와 같음 */
+      const sets = [[Dsim, null, 'sim'], [D, fx, 'real'], [DX, fxX, 'real']];
+      let nSame = 0, nTry = 0, nOne = 0;
+      for (let t = 0; t < (FULL ? 600 : 180); t++) {
+        const [DD, ff, kind] = sets[t % 3], B0 = DD === DX ? PX : SMB.PRESET;
+        const p = {}; for (const k in SMB.OPTS) p[k] = rnd() < 0.5 ? B0[k] : pick(SMB.OPTS[k])[0];
+        for (const k of ['sig', 'ul', 'out', 'bga']) if (p[k] !== 'cash' && !(DD.px[p[k]] && DD.px[p[k]].some(v => v > 0))) p[k] = B0[k];
+        if (t % 4 === 3) p.out = pick(['cash', p.ul]);
+        const fv = SMB.firstValid(DD, p, 1); if (fv < 0 || fv > DD.d.length - 80) continue;
+        const a = fv + Math.floor(rnd() * (DD.d.length - fv - 60)), b = Math.min(DD.d.length - 1, a + 20 + Math.floor(rnd() * 4000));
+        const mode = kind === 'sim' ? 'sim' : rnd() < 0.8 ? 'real' : 'sim';
+        const o = { from: a, to: b, capital: pick([3000, 1e5, 1e6]), mode, fee: pick([0, 0.001, 0.0025]), sec: 0.0000206, divTax: 0.15, intTax: pick([0, 0.154]), tax: ff && rnd() < 0.7 ? { fx: i => ff[i], method: pick(['fifo', 'avg']) } : null, rows: true, lag: rnd() < 0.3 ? 1 : 0 };
+        const R1 = SMB.run(DD, p, o), o2 = Object.assign({}, o), off = t % 4;
+        if (off === 1) o2.bot = null; else if (off === 2) o2.bot = { lv: [], tr: 0.1, cap: 99 };
+        else if (off === 3) o2.bot = { lv: [-0.01, -0.5], tr: 0.2, cap: 1e9, dd: new Array(DD.d.length).fill(-0.9), pe: new Array(DD.d.length).fill(1) };   /* 시장 밖이 현금·사는 종목 → 안 씀 */
+        nTry++; if (JSON.stringify(SMBB.run(DD, p, o2)) === JSON.stringify(R1)) nSame++; else if (nTry - nSame <= 3) check('끄면 SMB.run 과 같음', false, [kind, DD.d[a], DD.d[b], p, mode, off]);
+        if (t % 6 === 0) { const x = Object.assign({}, o2); delete x.rows; nOne++; if (JSON.stringify(SMB.one(DD, p, x, a, b)) !== JSON.stringify(SMBB.one(DD, p, x, a, b))) check('끄면 SMB.one 과 같음', false, [kind, DD.d[a]]); }
+      }
+      check('바닥 분할매수를 끄면(o.bot 없음 · 단계 없음 · 시장 밖이 현금·사는 종목) SMB.run · SMB.one 과 모든 값이 같음 (' + nTry + '번 · one ' + nOne + '번)', nSame === nTry && nTry > 150, [nSame, nTry]);
+      /* b) 시뮬 방식 = 주 전략 계좌 + 따로 든 SOXL */
+      const ddS = SMBB.ddArr(Dsim, 'soxx', 252), peS = SMBB.peArr(Dsim, PR.rows, 10), fS = SMB.firstValid(Dsim, PX, 0);
+      let wS = 0, nS = 0, nStep = 0, nIn = 0, nAb = 0, nBub = 0;
+      for (let t = 0; t < (FULL ? 400 : 120); t++) {
+        const lv = [[37, 40, 44, 49, 55, 63], [20, 30, 40], [10, 15, 20, 25, 30, 35, 40], [40, 50], [5]][t % 5].map(x => -x / 100), tr = pick([0.05, 0.1, 0.2, 0.5]), cap = pick([18, 25, 1e9]);
+        const pp = t % 7 === 0 ? Object.assign({}, PX, { bg: pick(['30', '40']) }) : PX;   /* 버블 보험이 자주 걸리는 설정도 */
+        const a = fS + Math.floor(rnd() * (Dsim.d.length - fS - 300)), b = Math.min(Dsim.d.length - 1, a + 250 + Math.floor(rnd() * 8000)), fee = pick([0, 0.001, 0.0025]);
+        const o = { from: a, to: b, capital: 1e5, mode: 'sim', fee, tax: null, intTax: 0, rows: true };
+        const R0 = SMB.run(Dsim, pp, o), R = SMBB.run(Dsim, pp, Object.assign({}, o, { bot: { lv, tr, cap, dd: ddS, pe: peS } })), K = R0.K, sl = Dsim.px[K.ul];
+        let VB = R0.eq[0], VS = 0, hold = false, k = 0, touched = false; const eq = [VB];
+        for (let j = 1; j < R0.rows.length; j++) {
+          const r = R0.rows[j], m = r.i; VB *= R0.rows[j].eq / R0.rows[j - 1].eq; if (hold) VS *= sl[m] / sl[m - 1];
+          const w = r.sh[K.ul] * sl[m] / r.eq, out = r.tgt === K.out && w < 1e-12 && r.bg === 'normal' && r.sh[K.out] > 0;   /* 시장 밖 종목을 들고 있는 날만(판 날 현금뿐이면 다음 날) */
+          if (hold) {
+            if (r.tgt === 'cash') { VB += VS * (1 - fee); VS = 0; hold = false; touched = false; nBub++; }
+            else { if (w > 0) touched = true;
+              if (w >= 1 - 1e-9) { VB += VS; VS = 0; hold = false; touched = false; nIn++; }
+              else if (touched && w < 1e-12) { VB += VS * (1 - fee) * (r.b.some(x => x.k === K.out) ? 1 - fee : 1); VS = 0; hold = false; touched = false; nAb++; } }   /* 같이 판 돈은 주 전략 현금과 같이 다시 삼(그날 샀으면 그 수수료까지) */
+          }
+          if (!out && !hold) k = 0;
+          if (out && k < lv.length && ddS[m] != null && peS[m] != null && peS[m] <= cap) while (k < lv.length && ddS[m] <= lv[k]) { const amt = Math.min((VB + VS) * tr, VB); VB -= amt; VS += amt * (1 - fee) * (1 - fee); hold = true; k++; nStep++; }
+          eq.push(VB + VS);
+        }
+        nS++; for (let j = 0; j < eq.length; j++) wS = Math.max(wS, Math.abs(eq[j] - R.eq[j]) / eq[j]);
+      }
+      check('시뮬 방식: 바닥 분할매수 = 주 전략 계좌 + 따로 든 SOXL 계산 (' + nS + '번 · 단계 ' + nStep + ' · 합침 ' + nIn + ' · 사다 다시 팜 ' + nAb + ' · 버블 ' + nBub + ')', wS < 1e-9 && nStep > 100 && nIn > 20, [wS, nStep, nIn, nAb, nBub]);
+      /* c) 실전·세금 독립 검산 (②) — 바닥 분할매수 거래까지 */
+      const peX = SMBB.peArr(DX, PR.rows, 10);
+      const ext = { n: 0, run: (DD, p, o) => SMBB.run(DD, p, o),
+        bot: () => ({ lv: pick([[37, 40, 44, 49, 55, 63], [10, 20, 30, 40], [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]]).map(x => -x / 100), tr: pick([0.05, 0.1, 0.3]), cap: pick([18, 30, 1e9]), dd: ddX, pe: peX }) };
+      recheck(DX, fxX, FULL ? 600 : 160, genX(0.7, 4), 'SOXL 바닥 분할매수 ', ext);
+      check('실전 검산이 바닥 분할매수를 실제로 지나감 (' + ext.n + '단계)', ext.n > 150, ext.n);
+      /* d) 규칙 */
+      const fvX = SMB.firstValid(DX, PX, 1); let nst = 0, nEp = 0, nMg = 0; const bad = [];
+      for (let t = 0; t < (FULL ? 160 : 50); t++) {
+        const a = t === 0 ? fvX : fvX + Math.floor(rnd() * (NX - fvX - 100)), lag = t > 0 && rnd() < 0.3 ? 1 : 0;
+        const bo = { lv: t % 2 ? [-0.37, -0.40, -0.44, -0.49, -0.55, -0.63] : [-0.15, -0.2, -0.25, -0.3, -0.35, -0.4], tr: pick([0.1, 0.25]), cap: pick([18, 1e9]), dd: ddX, pe: peX };
+        const R = SMBB.run(DX, PX, { from: a, to: NX - 1, capital: pick([1e4, 1e5, 1e6]), mode: 'real', fee: 0.0025, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => fxX[i], method: pick(['fifo', 'avg']) }, rows: true, lag, bot: bo }), K = R.K;
+        R.rows.forEach((r, j) => {
+          const g = r.g == null ? r.i : r.g, pr = j > 0 ? R.rows[j - 1] : null;
+          if (r.bs > r.sh[K.ul] + 1e-9) bad.push(['몫 > 보유', DX.d[r.i]]);
+          if (pr && pr.bs > 0 && r.tgt === K.out && r.s.some(s => s.k === K.ul && !s.bot && !s.tax)) bad.push(['시장 밖인데 몫을 신호 매도', DX.d[r.i]]);
+          if (r.bm) { nMg++; if (!(pr && r.tgt !== K.out && pr.tgt === K.out && r.bs === 0 && (r.tgt === K.ul) === (r.bm.how === 'in') && r.bm.steps.length > 0)) bad.push(['합침', DX.d[r.i]]); }
+          for (const s of r.bot || []) {
+            nst++;
+            const pO = DX.px[K.out][r.i], sv = s.s ? s.s.amt : 0;
+            if (!(r.tgt === K.out && r.bg === 'normal' && r.st === 'out' && pr && (pr.sh[K.out] > 0 || r.b.some(x => x.k === K.out && !x.bot)) && s.pe === bo.pe[g] && s.pe <= bo.cap && s.dd === bo.dd[g] && s.dd <= s.lv && s.lv === bo.lv[s.n - 1])) bad.push(['조건', DX.d[r.i], s.n, s.dd, s.pe]);
+            if (!s.s || !(sv <= s.want + 1e-6 && (sv > s.want - pO - 1e-6 || r.sh[K.out] === 0))) bad.push(['판 금액', DX.d[r.i], sv, s.want]);
+            if (!s.b || !(s.b.k === K.ul && s.b.q >= 1 && s.b.spend <= s.s.net + 1e-6)) bad.push(['산 금액', DX.d[r.i]]);
+          }
+        });
+        for (const c of R.bot.log) { nEp++; if (!(c.steps.length > 0 && c.steps.every((s, i) => i === 0 || s.n > c.steps[i - 1].n) && c.from === c.steps[0].i && (c.how === 'open') === (c.to == null))) bad.push(['단계 차례', DX.d[c.from]]); }
+      }
+      check('바닥 분할매수 규칙 (단계 ' + nst + ' · 하락장 ' + nEp + ' · 합침 ' + nMg + ')', !bad.length && nst > 100 && nMg > 10, bad.slice(0, 5));
+    }
   }
   /* ── ⑦ 투자전략 시뮬레이터 세금 (2026-11-28 — 양도세 22% · 분배금 미국 원천징수 15% 선택 · SMA 추세 · 그냥 보유) ──
        · 양도세: 시뮬레이터 엔진(ssRunSma) = 이 엔진 시뮬 방식 + 양도세(선입선출) — 분배금 자료를 끄면 끝 금액·낸 세금·세후 청산이 같아야 함(무작위 손잡이 × 기간)

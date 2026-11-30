@@ -21003,6 +21003,298 @@ if (typeof module !== 'undefined') module.exports = SMB;
 /* [/SMA200-ENG] */
 
 /* ════════════════════════════════════════════════════════════
+   [SMA200-BOT] 바닥 분할매수 덧붙이기 엔진 (SMBB · 2026-12-01 사용자 요청 — 'SOXL SMA 160 백테스트'에서 먼저 보고 자동매매 적용 여부를 정함)
+   · 규칙: 주 전략이 시장 밖 종목(SPY)만 들고 있을 때, SOX 12개월 선행 PER ≤ 상한(기본 18)이면 SOXX 52주 고점 대비 낙폭이 단계(기본 −37 · −40 · −44 · −49 · −55 · −63%)에
+           닿을 때마다 그때 총자산의 일정 비율(기본 10%)만큼 SPY 를 팔아 SOXL 을 삼 · 산 SOXL 은 신호가 SOXL 로 바뀌면 주 종목 보유로 합침(버블 보험이면 같이 팜)
+   · SMBB.run = SMB.run 을 글자 그대로 옮기고 [BOT] 표시한 곳만 더함 — o.bot 이 없으면 SMB.run 과 모든 값이 같음(tests/sma200_test.cjs ⑧이 무작위 설정으로 확인)
+     · SMB 블록은 건드리지 않음: 자동매매 프로그램(aisma-auto)이 SMB 블록을 글자 그대로 가져가 쓰므로(scripts/sync-engine.js) — 이 규칙을 자동매매에 넣기로 하면 그때 SMB 로 합침
+     · SMB.run 을 고치면 여기도 같이 고쳐야 함(⑧ '끄면 SMB.run 과 같음'이 깨져 알려 줌)
+   · 시뮬 방식(소수 주)에선 '주 전략 계좌 + 따로 든 SOXL'로 나눠 계산한 값과 같음(⑧) · 실전(1주 단위 · 양도세 · 분배금)은 ②와 같은 독립 검산
+   ════════════════════════════════════════════════════════════ */
+var SMBB = (function () {
+  'use strict';
+  var ASSETS = SMB.ASSETS, knobs = SMB.knobs, ind = SMB.ind, DED = SMB.DED, RATE = SMB.RATE, stats = SMB.stats, bh = SMB.bh;
+
+  function run(D, p, o) {
+    var K = knobs(p), real = o.mode === 'real', cost = o.fee != null ? o.fee : K.cost, sec = real ? (o.sec || 0) : 0, divTax = real ? (o.divTax || 0) : 0;
+    var mRate = K.rate / 12 * (1 - (o.intTax || 0)), initial = o.capital, keep = !!o.rows, N = D.d.length, PX = D.px, DV = real && D.dv ? D.dv : null;
+    var LG = o.lag ? 1 : 0, a = Math.max(LG, o.from | 0), b = Math.min(N - 1, o.to != null ? o.to | 0 : N - 1);
+    if (!(a < b)) throw new Error('기간이 너무 짧아요');
+    var smaAt = ind(D, 'sma', K.sig, K.win), ohAt = ind(D, 'rsi', K.sig, K.ohw), coolAt = ind(D, 'rsi', K.sig, K.coolw);
+    var bgSma = K.bg > 0 ? ind(D, 'sma', K.bga, K.bgw) : null;
+    var sigP = PX[K.sig], bgP = PX[K.bga] || PX.qqq;
+    var px = function (i, k) { var v = PX[k]; return v ? (v[i] || 0) : 0; };
+    /* 판단 — 시뮬레이터 judge 와 같은 식 · why = 그렇게 된 까닭(표시용) */
+    var why = '';
+    function judge(st, x, avg, ohV, coolV) {
+      if (avg == null || x <= 0) { why = 'na'; return st; }
+      var hot = K.oh > 0 && ohV != null && ohV >= K.oh;
+      if (st === 'in') { if (hot) { why = 'hot'; return 'out'; } if (x < avg * (1 - K.xb)) { why = 'below'; return 'out'; } why = 'above'; return 'in'; }
+      if (hot) { why = 'hot'; return 'out'; }
+      if (K.cool > 0 && coolV != null && coolV >= K.cool) { why = 'cool'; return 'out'; }
+      if (x > avg * (1 + K.eb)) { why = 'above'; return 'in'; }
+      why = 'below'; return 'out';
+    }
+    function bubbleState(x, avg) { return (!avg || avg <= 0 || x <= 0) ? 'normal' : (K.bg > 0 && (x / avg - 1) * 100 >= K.bg ? 'gtfo' : 'normal'); }
+    function wantAsset(st, bg) { return bg === 'gtfo' ? 'cash' : st === 'out' ? K.out : K.ul; }
+
+    /* ── 양도세 장부 (MHV.run 과 같은 규칙) ── */
+    var tx = o.tax ? { lots: {}, cost: {}, q: {}, gain: {}, list: [] } : null, taxPaid = 0, taxExt = 0;
+    function settleIdx(i) { return i + (D.d[i] < '2024-05-28' ? 2 : 1); }
+    function yearOf(i) {
+      var j = settleIdx(i); if (j < N) return +D.d[j].slice(0, 4);
+      var t = new Date(D.d[N - 1] + 'T12:00:00Z'), m = j - (N - 1);
+      while (m > 0) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) m--; }
+      return t.getUTCFullYear();
+    }
+    function fxAt(i) { return o.tax.fx(Math.min(N - 1, settleIdx(i))); }
+    function taxBuy(i, k, q, usd) {
+      if (!tx || !(q > 0)) return; var w = usd * fxAt(i);
+      if (o.tax.method === 'avg') { tx.cost[k] = (tx.cost[k] || 0) + w; tx.q[k] = (tx.q[k] || 0) + q; } else (tx.lots[k] = tx.lots[k] || []).push([q, w / q]);
+    }
+    function taxSell(i, k, q, usd) {
+      if (!tx || !(q > 0)) return 0; var w = usd * fxAt(i), base = 0;
+      if (o.tax.method === 'avg') { var tq = tx.q[k] || 0; base = tq > 0 ? (tx.cost[k] || 0) * Math.min(1, q / tq) : 0; tx.cost[k] = (tx.cost[k] || 0) - base; tx.q[k] = tq - q; if (tx.q[k] <= 1e-12) { tx.q[k] = 0; tx.cost[k] = 0; } }
+      else { var L = tx.lots[k] || [], need = q; while (need > 1e-12 && L.length) { var x = L[0], tq2 = Math.min(need, x[0]); base += tq2 * x[1]; x[0] -= tq2; need -= tq2; if (x[0] <= 1e-12) L.shift(); } }
+      var y = yearOf(i); tx.gain[y] = (tx.gain[y] || 0) + w - base; return w - base;
+    }
+
+    var r0 = a;
+    var g0 = a - LG;   /* 판단에 쓰는 날 (lag 1 이면 전날) */
+    var state = smaAt[g0] == null ? 'in' : ((sigP[g0] || 0) > smaAt[g0] ? 'in' : 'out');
+    if (state === 'in' && K.oh > 0 && ohAt && ohAt[g0] != null && ohAt[g0] >= K.oh) state = 'out';
+    var pend = state, pendN = 0;
+    var bg = bubbleState(bgP[g0] || 0, bgSma ? bgSma[g0] : null);
+    var sh = {}; ASSETS.forEach(function (k) { sh[k] = 0; });
+    var cash = initial, fees = 0, divs = 0, intr = 0, lastAmt = 0;
+    var value = function (i) { var v = 0; for (var j = 0; j < ASSETS.length; j++) { var k = ASSETS[j]; if (sh[k] > 0) v += sh[k] * (px(i, k) || 0); } return v + cash; };
+    /* [BOT] 바닥 분할매수 상태 — BO = o.bot(없으면 SMB.run 과 한 글자도 다르지 않은 계산) · botSh = 바닥 분할매수로 산 주 종목(K.ul) 주식 수
+       · botK = 이번 시장 밖 구간에서 다음에 볼 단계 · botCur = 지금 들고 있는 바닥 분할매수 묶음(단계 기록 · 산 돈) · botLog = 묶음 목록 */
+    var BO = o.bot && o.bot.lv && o.bot.lv.length && K.out !== 'cash' && K.out !== K.ul ? o.bot : null, botSh = 0, botK = 0, botLog = BO ? [] : null, botCur = null;
+    var isBot = function (k) { return botSh > 0 && k === K.ul && sh[k] <= botSh + 1e-9; };   /* 이 종목 보유가 모두 바닥 분할매수 몫인가 */
+    var onlyHolds = function (k) { for (var j = 0; j < ASSETS.length; j++) if (ASSETS[j] !== k && sh[ASSETS[j]] > 0 && !isBot(ASSETS[j])) return false; return true; };
+    var biggest = function (i) { var best = 'cash', bv = cash; for (var j = 0; j < ASSETS.length; j++) { var k = ASSETS[j]; if (sh[k] > 0) { var v = sh[k] * (px(i, k) || 0); if (v > bv) { bv = v; best = k; } } } return best; };
+    /* 사기 — sim: 시뮬레이터처럼 금액 안에서 수수료(주식 = 금액 × (1 − 수수료) ÷ 가격 · 소수 주) · real: 1주 단위 · 체결 금액 × 수수료를 따로 */
+    function buy(i, k, amt) {
+      var p0 = px(i, k); if (!(amt > 0) || !(p0 > 0)) return null;
+      if (!real) { var q = amt * (1 - cost) / p0; sh[k] += q; fees += amt * cost; taxBuy(i, k, q, amt); return { k: k, q: q, amt: amt * (1 - cost), fee: amt * cost, spend: amt }; }
+      var n = Math.floor(amt / (p0 * (1 + cost)) + 1e-9);
+      while (n > 0 && n * p0 * (1 + cost) > cash + 1e-9) n--;
+      if (!(n > 0)) return null;
+      var v = n * p0, f = v * cost;
+      sh[k] += n; cash -= v + f; fees += f; taxBuy(i, k, n, v + f);
+      if (cash < 0 && cash > -1e-6) cash = 0;
+      return { k: k, q: n, amt: v, fee: f, spend: v + f };
+    }
+    /* 팔기 — 받는 돈 = 금액 × (1 − 수수료 − SEC) */
+    function sell(i, k, q) {
+      var p0 = px(i, k), v = q * p0, net = v * (1 - cost - sec);
+      cash += net; fees += v * (cost + sec); taxSell(i, k, q, net); sh[k] -= q; if (sh[k] <= 1e-12) sh[k] = 0;
+      return { k: k, q: q, amt: v, fee: v * (cost + sec), net: net };
+    }
+
+    var tgt = wantAsset(state, bg), b0 = null;
+    if (tgt !== 'cash') { var p00 = px(r0, tgt); if (p00 > 0) { if (!real) { b0 = buy(r0, tgt, cash); cash = 0; } else b0 = buy(r0, tgt, cash); } }
+    var ease = 0, lastSell = a - 1e9, lastBuy = a - 1e9, outWhy = state === 'out' ? (K.oh > 0 && ohAt && ohAt[g0] != null && ohAt[g0] >= K.oh ? 'hot' : 'below') : null;
+    /* 시뮬레이터 장부 그림자 — 사고팔 '날짜'(결제 대기 · 나눠 사기 횟수 · 판 날)는 시뮬레이터(소수 주)를 그대로 따름
+       · hasCash = 시뮬레이터라면 현금이 0 보다 큰가 · pos[k] = 시뮬레이터라면 k 를 들고 있나
+       · 실전의 1주 단위 차이(1주 값이 안 돼 못 산 회차 · 다 산 뒤 남은 잔돈 · 분배금 · 양도세를 1주 올림으로 판 뒤 남은 돈)는 금액만 바꾸고 날짜는 바꾸지 않음
+       · 시뮬 방식(세금 없음)에선 hasCash = (현금 > 0) · pos[k] = (보유 > 0) 이 늘 같아 시뮬레이터와 똑같이 움직임 */
+    var pos = {}, bought0 = tgt !== 'cash' && px(r0, tgt) > 0, hasCash = !bought0;
+    if (bought0) pos[tgt] = true;
+    var posOnly = function (k) { for (var q in pos) if (pos[q] && q !== k) return false; return true; };
+    var held = biggest(r0);
+    var ul0 = px(r0, K.ul);
+    var ready = tgt === 'cash' ? true : (ul0 > 0 && px(r0, tgt) > 0);
+    var pMonth = D.d[r0].slice(0, 7);
+    /* 보유 구간 — 종목마다 따로(대기 종목을 나눠 사는 중에 주 종목을 사는 날처럼 두 종목을 함께 들 수 있음) · 처음 산 날 ~ 그 종목을 다 판 날 */
+    var eq = [value(r0)], rows = keep ? [] : null, periods = [], cur = {}, nBuy = b0 ? 1 : 0, nSell = 0, inDays = held !== 'cash' ? 1 : 0;
+    function pBuy(i, bx) { var c = cur[bx.k]; if (!c) { c = cur[bx.k] = { k: bx.k, from: i, spend: 0, net: 0, to: null, why: null }; periods.push(c); } c.spend += bx.spend; }
+    function pSell(i, k, sx, why) { var c = cur[k]; if (!c) return; c.net += sx.net; if (!(sh[k] > 0)) { c.to = i; c.why = why; cur[k] = null; } }
+    if (b0) pBuy(r0, b0);
+    if (keep) rows.push({ i: r0, g: g0, st: state, bg: bg, tgt: tgt, why: smaAt[g0] == null ? 'na' : state === 'in' ? 'start-in' : (K.oh > 0 && ohAt && ohAt[g0] != null && ohAt[g0] >= K.oh ? 'hot' : 'start-out'), ow: outWhy, b: b0 ? [b0] : [], s: [], div: 0, int: 0, tax: 0, txq: 0, cash: cash, sh: Object.assign({}, sh), eq: eq[0], held: held, ease: 0 });
+    if (keep && BO) rows[0].bs = 0;
+
+    for (var m = a + 1; m <= b; m++) {
+      var d = D.d[m], mo = d.slice(0, 7), newMonth = mo !== pMonth, it = 0;
+      pMonth = mo;
+      if (newMonth && cash > 0) { it = cash * mRate; cash *= 1 + mRate; intr += it; }
+      var sh0 = DV ? Object.assign({}, sh) : null;
+      /* 확인 필터: 바뀐 신호가 정한 횟수만큼 이어져야 실제로 바꿈 */
+      var bgBefore = bg, st0 = state;
+      var gm = m - LG;
+      var want = judge(state, sigP[gm] || 0, smaAt[gm], ohAt ? ohAt[gm] : null, coolAt ? coolAt[gm] : null), why0 = why;
+      if (want !== state) {
+        if (want === pend) pendN++; else { pend = want; pendN = 1; }
+        var need = want === 'in' ? K.cb : K.cs;
+        if (need <= 1 || pendN >= need) { state = want; pendN = 0; if (state === 'out') outWhy = why0; }
+      } else { pend = state; pendN = 0; }
+      bg = bubbleState(bgP[gm] || 0, bgSma ? bgSma[gm] : null);
+      var before = tgt;
+      tgt = wantAsset(state, bg);
+      var botM = null;   /* [BOT] 목표가 시장 밖 종목이 아니게 된 날 — 주 종목이면 바닥 분할매수 몫이 그대로 주 종목 보유가 됨(합침) · 현금(버블 보험)이면 아래에서 같이 팜 */
+      if (BO && tgt !== K.out) { if (botCur) { botCur.to = m; botCur.how = tgt === K.ul ? 'in' : 'bubble'; botCur.sh = botSh; botCur.val = botSh * px(m, K.ul); botM = botCur; botCur = null; } botSh = 0; botK = 0; }
+      if (!ready) ready = tgt === 'cash' || px(m, tgt) > 0;
+      var canSell = K.settle === 0 || m - lastBuy >= K.settle;
+      if (tgt !== before) ease = (tgt === 'cash' || bg !== 'normal' || bgBefore !== 'normal') ? 0 : (tgt === K.ul ? K.din || 0 : K.dout || 0);
+      var sold = false, simSold = false, simBuy = false, S = [], B = [];
+      if (canSell) {
+        for (var j = 0; j < ASSETS.length; j++) {
+          var k = ASSETS[j];
+          if (k !== tgt && (pos[k] || sh[k] > 0) && px(m, k) > 0 && !(tgt === K.out && !pos[k] && isBot(k))) {
+            simSold = true; pos[k] = false;
+            if (sh[k] > 0) { var sx = sell(m, k, sh[k]); S.push(sx); sold = true; pSell(m, k, sx, bg === 'gtfo' ? 'bubble' : state === 'out' ? outWhy : 'switch'); }
+          }
+        }
+        if (simSold) { lastSell = m; hasCash = true; }
+      }
+      if (sold) { held = 'cash'; nSell++; }
+      /* 해외주식 양도세: 해가 바뀌면 그해 세금 확정 → 다음 해 5월 1일(그날 또는 뒤 첫 거래일)에 납부 (그날 사기 전에 — 산 주식을 바로 팔아 수수료를 두 번 내지 않게) */
+      var tpay = 0, tq = 0;
+      if (tx) {
+        if (m < b && yearOf(m + 1) !== yearOf(m)) { var yy = yearOf(m), gg = tx.gain[yy] || 0; tx.list.push({ y: yy, gain: gg, tax: Math.max(0, gg - DED) * RATE, paid: null }); }
+        for (var t = 0; t < tx.list.length; t++) {
+          var T = tx.list[t];
+          if (T.paid != null || d < (T.y + 1) + '-05-01') continue;
+          if (!(T.tax > 0)) { T.paid = '-'; continue; }
+          var usd = T.tax / o.tax.fx(m), short0 = cash < usd - 1e-9;
+          for (var j3 = 0; j3 < ASSETS.length && cash < usd - 1e-9; j3++) {
+            var k3 = ASSETS[j3]; if (!(sh[k3] > 0)) continue;
+            var p3 = px(m, k3); if (!(p3 > 0)) continue;
+            var nd = (usd - cash) / (p3 * (1 - cost - sec)), sq = Math.min(sh[k3], real ? Math.ceil(nd - 1e-9) : nd), all3 = sq >= sh[k3];
+            var sx3 = sell(m, k3, sq); S.push(Object.assign({ tax: true }, sx3)); tq += sq;
+            pSell(m, k3, sx3, 'tax');
+            if (all3 && (!real || cash < usd - 1e-9)) pos[k3] = false;   /* 시뮬레이터도 다 팔았을 때만 (실전 1주 올림으로 다 판 것은 시뮬레이터엔 조금 남음) */
+          }
+          if (short0) hasCash = false;   /* 모자라서 팔아 낸 날 — 시뮬레이터는 모자란 만큼만 팔아 현금이 0 이 됨 */
+          var pay = Math.min(usd, Math.max(0, cash)), ext = usd - pay;
+          cash -= pay; taxPaid += usd; tpay += usd; T.paid = d; T.usd = usd;
+          if (ext > 1e-9) { taxExt += ext; T.ext = ext; }
+          if (!(value(m) - cash > 0)) held = 'cash';
+        }
+      }
+      if (botSh > sh[K.ul]) botSh = sh[K.ul];   /* [BOT] 양도세 내려 판 만큼 */
+      var canBuy = K.settle === 0 || m - lastSell >= K.settle;
+      if (canBuy && ready && tgt !== 'cash' && (hasCash || cash > 0)) {
+        var pt = px(m, tgt);
+        if (pt > 0) {
+          var amt, bx;
+          if (!hasCash) {
+            /* 시뮬레이터라면 현금 0 인데 실전에 남은 돈(잔돈·분배금·이자): 시뮬레이터도 실전도 목표 종목만 들고 있으면 1주 단위로 더 삼
+               — 결제 대기·나눠 사기 횟수는 건드리지 않음 (시뮬 방식에선 양도세 낸 뒤 남은 소수점 잔돈만 해당 → 사지 않음) */
+            if (real && onlyHolds(tgt) && posOnly(tgt)) { bx = buy(m, tgt, cash); if (bx) { bx.top = true; B.push(bx); pBuy(m, bx); } }
+          } else {
+            if (ease > 1) { amt = cash * (1 / ease); if (!real) { bx = buy(m, tgt, amt); cash -= amt; } else bx = buy(m, tgt, amt); ease--; }
+            else { amt = cash; if (!real) { bx = buy(m, tgt, amt); cash = 0; } else bx = buy(m, tgt, amt); if (ease === 1) ease = 0; hasCash = false; }
+            lastBuy = m; pos[tgt] = true; simBuy = true;   /* 시뮬레이터가 산 날(실전에서 그 회차 금액이 1주 값보다 작아 못 산 날도 — 시뮬레이터는 소수 주로 삼) */
+            if (bx) { B.push(bx); nBuy++; pBuy(m, bx); held = tgt; }
+          }
+        }
+      }
+      /* [BOT] 바닥 분할매수 — 시장 밖 종목(K.out)을 들고 있고(주 종목은 바닥 분할매수 몫뿐 · 판 날 현금만 있고 아직 못 산 날은 다음에) · 버블 보험이 아니고 · 그날 판단에 쓰는 선행 PER(그날 전까지 나온 값) ≤ 상한이면
+         낙폭(그날 판단에 쓰는 종가 기준)이 다음 단계에 닿을 때마다(하루에 여러 단계면 차례로) 그때 총자산 × tr 만큼 K.out 을 팔아(실전 1주 단위 내림) 판 돈으로 K.ul 을 삼
+         · 단계는 시장 밖 구간마다 처음부터 · 결제 대기·나눠 사기 날짜(시뮬레이터 그림자)는 건드리지 않음 */
+      var botS = null;
+      if (BO && botK < BO.lv.length && tgt === K.out && bg === 'normal' && sh[K.out] > 0 && !(sh[K.ul] > botSh + 1e-9)) {
+        var bdd = BO.dd[gm], bpe = BO.pe[gm], pU = px(m, K.ul), pO = px(m, K.out);
+        if (bdd != null && bpe != null && bpe <= BO.cap && pU > 0 && pO > 0) {
+          while (botK < BO.lv.length && bdd <= BO.lv[botK]) {
+            var bw = BO.tr * value(m), bq = Math.min(sh[K.out], real ? Math.floor(bw / pO + 1e-9) : bw / pO);
+            /* 팔 것이 없거나(실전) 판 돈으로 1주도 못 사면 그 단계는 건너뜀(팔지 않음) */
+            if (bq > 0 && (!real || bq * pO * (1 - cost - sec) >= pU * (1 + cost))) {
+              var bsx = sell(m, K.out, bq), bbx; bsx.bot = true; S.push(bsx); pSell(m, K.out, bsx, 'bot');
+              if (!real) { bbx = buy(m, K.ul, bsx.net); cash -= bsx.net; } else bbx = buy(m, K.ul, bsx.net);
+              bbx.bot = true; B.push(bbx); pBuy(m, bbx); botSh += bbx.q;
+              var stp = { i: m, n: botK + 1, lv: BO.lv[botK], dd: bdd, pe: bpe, want: bw, s: bsx, b: bbx };
+              if (!botCur) { botCur = { from: m, to: null, how: 'open', steps: [], spend: 0, q: 0 }; botLog.push(botCur); }
+              botCur.steps.push(stp); botCur.spend += bbx.spend; botCur.q += bbx.q;
+              (botS = botS || []).push(stp);
+            }
+            botK++;
+          }
+        }
+      }
+      /* 분배금 (실전 · 분배락일 아침 보유분 · 원천징수 뒤 현금 — 다음 거래일부터 다시 삼) */
+      var dc = 0;
+      if (DV) for (var j2 = 0; j2 < ASSETS.length; j2++) { var k2 = ASSETS[j2], dvv = DV[k2] ? DV[k2][m] : 0; if (dvv > 0 && sh0[k2] > 0) { var g = sh0[k2] * dvv * (1 - divTax); dc += g; cash += g; divs += g; } }
+      var e = value(m) - taxExt; eq.push(e);
+      if (biggest(m) !== 'cash') inDays++;
+      if (keep) rows.push({ i: m, g: gm, sb: simBuy, ss: simSold, st: state, st0: st0, want: want, pend: pendN, bg: bg, tgt: tgt, why: why0, ow: outWhy, b: B, s: S, div: dc, int: it, tax: tpay, txq: tq, cash: cash, sh: Object.assign({}, sh), eq: e, held: held, ease: ease });
+      if (keep && BO) { var rr = rows[rows.length - 1]; rr.bs = botSh; if (botS) rr.bot = botS; if (botM) rr.bm = botM; }
+    }
+    var last = b, liq = cash - taxExt, hv = 0;
+    for (var j4 = 0; j4 < ASSETS.length; j4++) { var k4 = ASSETS[j4]; if (sh[k4] > 0) { var v4 = sh[k4] * px(last, k4); hv += v4; liq += v4 * (1 - cost - sec); } }
+    var taxDue = 0, finalTax = 0, unreal = 0;
+    if (tx) {
+      var ly = yearOf(last);
+      if (!tx.list.some(function (x) { return x.y === ly; })) tx.list.push({ y: ly, gain: tx.gain[ly] || 0, tax: Math.max(0, (tx.gain[ly] || 0) - DED) * RATE, paid: null, partial: true });
+      var f1 = o.tax.fx(last), fs = fxAt(last);
+      taxDue = tx.list.filter(function (x) { return x.paid == null && x.tax > 0; }).reduce(function (s2, x) { return s2 + x.tax / f1; }, 0);
+      for (var j5 = 0; j5 < ASSETS.length; j5++) {
+        var k5 = ASSETS[j5]; if (!(sh[k5] > 0)) continue;
+        var base5 = o.tax.method === 'avg' ? (tx.cost[k5] || 0) : (tx.lots[k5] || []).reduce(function (s3, x) { return s3 + x[0] * x[1]; }, 0);
+        unreal += sh[k5] * px(last, k5) * (1 - cost - sec) * fs - base5;
+      }
+      var unpaid = tx.list.filter(function (x) { return x.paid == null && x.y !== ly && x.tax > 0; }).reduce(function (s4, x) { return s4 + x.tax; }, 0);
+      finalTax = Math.max(0, (tx.gain[ly] || 0) + unreal - DED) * RATE;
+      liq -= (unpaid + finalTax) / f1;
+    }
+    periods.forEach(function (c) { if (cur[c.k] === c) { c.open = true; c.to = last; c.why = 'open'; c.val = sh[c.k] * px(last, c.k); } });
+    var res = { K: K, from: a, to: b, d0: D.d[a], d1: D.d[b], cap: initial, eq: eq, final: eq[eq.length - 1], cash: cash, sh: sh, hold: hv, liq: liq, fees: fees, divs: divs, intr: intr,
+             taxPaid: taxPaid, taxExt: taxExt, taxDue: taxDue, taxes: tx ? tx.list : [], gain: tx ? tx.gain : {}, unrealKrw: unreal, finalTax: finalTax,
+             periods: periods, nBuy: nBuy, nSell: nSell, inDays: inDays, n: b - a + 1, rows: rows, state: state, tgt: tgt };
+    if (BO) { if (botCur) { botCur.sh = botSh; botCur.val = botSh * px(b, K.ul); } res.bot = { log: botLog, sh: botSh, n: botLog.reduce(function (s5, c) { return s5 + c.steps.length; }, 0) }; }
+    return res;
+  }
+
+  /* 시작일 하나 — SMB.one 과 같은 모양(SMBB.run) · 바닥 분할매수를 켰으면 c0 · l0 · m0 = 같은 시작일 바닥 분할매수 없이(지금 자동매매 규칙)의 연평균·전부 팔고 연평균·최대 낙폭 · nb = 산 횟수 */
+  function one(D, p, o, s, to) {
+    var x = {}, k; for (k in o) x[k] = o[k]; x.from = s; x.to = to; x.rows = false;
+    var R = run(D, p, x), st = stats(R), K = R.K, h = bh(D, K.ul, R.from, to, o.capital, o);
+    var r = { s: R.from, d: D.d[R.from], days: st.days, cagr: st.cagr, liq: st.cagrLiq, mdd: st.mdd, bh: h.cagr, bhN: h.net, bhMdd: h.mdd, inF: R.inDays / R.n };
+    if (R.bot) {   /* 같은 시작일 · 같은 조건에서 바닥 분할매수 없이(SMB.run — 지금 자동매매 규칙) */
+      var y = {}; for (k in x) if (k !== 'bot') y[k] = x[k];
+      var R0 = SMB.run(D, p, y), s0 = stats(R0); r.c0 = s0.cagr; r.l0 = s0.cagrLiq; r.m0 = s0.mdd; r.nb = R.bot.n;
+    }
+    return r;
+  }
+
+
+  /* 낙폭 — 그날 종가 ÷ 그날까지 win 거래일(그날 포함) 최고 종가 − 1 · 가격이 없는 날(상장 전 0)은 null · 최고는 가격이 있는 날만 */
+  function ddArr(D, k, win) {
+    var p = D.px[k] || [], n = D.d.length, out = new Array(n), w = win || 252;
+    for (var i = 0; i < n; i++) {
+      if (!(p[i] > 0)) { out[i] = null; continue; }
+      var h = 0; for (var j = Math.max(0, i - w + 1); j <= i; j++) if (p[j] > h) h = p[j];
+      out[i] = p[i] / h - 1;
+    }
+    return out;
+  }
+  /* 선행 PER 이어 붙이기 — ref = 섹터 선행 PER 기록({ r: [[날짜, 값] …] } · 주간) · q = 날마다 계산한 선행 PER({ c: 칸 이름, r: 줄 }) 중 ref 마지막 날 뒤 'pe_ntm' 칸
+     → { rows: [[날짜, 값] …](날짜 순 · 값 > 0) · refEnd: ref 마지막 날 · end: 마지막 날 } */
+  function peRows(ref, q) {
+    var rows = [], refEnd = '';
+    (ref && ref.r || []).forEach(function (x) { if (x && x[1] > 0) { rows.push([x[0], +x[1]]); refEnd = x[0] > refEnd ? x[0] : refEnd; } });
+    var c = q && q.c ? q.c.indexOf('pe_ntm') : -1;
+    if (c >= 0) (q.r || []).forEach(function (x) { if (x && x[0] > refEnd && x[c] > 0) rows.push([x[0], +x[c]]); });
+    rows.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+    return { rows: rows, refEnd: refEnd, end: rows.length ? rows[rows.length - 1][0] : '' };
+  }
+  /* 날짜마다 그날 전까지 나온 마지막 선행 PER (그날 날짜 값은 안 씀 — 장 마감 전 판단엔 아직 없음) · maxAge(달력 일)보다 오래된 값이면 null */
+  function peArr(D, rows, maxAge) {
+    var n = D.d.length, out = new Array(n), j = 0, last = null, mx = maxAge == null ? 10 : maxAge;
+    for (var i = 0; i < n; i++) {
+      while (j < rows.length && rows[j][0] < D.d[i]) { last = rows[j]; j++; }
+      out[i] = last && (Date.parse(D.d[i] + 'T00:00:00Z') - Date.parse(last[0] + 'T00:00:00Z')) / 864e5 <= mx ? last[1] : null;
+    }
+    return out;
+  }
+  return { run: run, one: one, ddArr: ddArr, peRows: peRows, peArr: peArr };
+})();
+if (typeof module !== 'undefined') module.exports = SMBB;
+/* [/SMA200-BOT] */
+
+/* ════════════════════════════════════════════════════════════
    [BTUI] 관리자 백테스트 화면 공통 도우미 (TQQQ SMA 200 백테스트 /tqqq-sma200/ · 72루틴 백테스트 /72-backtest/) — 자동매매 프로그램(aisma-auto) 백테스트 탭과 같은 동작
    · zoom(): 그래프 휠 확대·축소 · 끌어 옮기기 · 두 손가락 확대 — 프로그램과 같은 chartjs-plugin-zoom 2.2.0(r72 수정판 · 화면 배율 보정) + Hammer.js 2.0.7
              assets/vendor 에서 처음 쓸 때만 받음(다른 화면 그래프에는 영향 없음 — 이 화면 그래프만 options.plugins.zoom 을 켬) · 못 받으면 확대 없이 그대로 그림
@@ -21088,7 +21380,22 @@ function S2PAGE(C) {
     for (k in C.def) p[k] = C.def[k];   /* 화면 기본값 (SOXL: 'SOXL SMA 160' 손잡이 전부 — SXCFG.def) */
     var s0 = { v: SET_V, per: 'all', from: '', to: '', cap: CAP_DEF, mode: (mode === 'pre' || mode === 'sim') && C.modes.indexOf(mode) >= 0 ? mode : 'real', lag: 0, fee: 0.25, tax: 'fifo', itax: 'on', p: p };
     if (C.pv) s0.pv = C.pv;   /* 화면 기본값 판(SOXL 화면만 — TQQQ 화면 저장값은 예전과 한 글자도 같음) */
+    if (C.bot) s0.bot = botClean(null);   /* [BOT] 바닥 분할매수 (SOXL 화면만 · 기본 켬) */
     return s0;
+  }
+  /* [BOT] 바닥 분할매수 설정 바로잡기 — on(켬) · lv(SOXX 52주 고점 대비 낙폭 단계 % · 쉼표 · 1~95 · 작은 것부터 · 같은 값은 하나 · 10개까지) · tr(한 번에 총자산 % · 1~50) · pe(선행 PER 상한 · 1~100)
+     · 틀린 칸은 이 화면 기본값(C.bot) */
+  function botClean(b) {
+    var d = C.bot, o = { on: d.on, lv: d.lv, tr: d.tr, pe: d.pe };
+    if (!b || typeof b !== 'object') return o;
+    if (typeof b.on === 'boolean') o.on = b.on;
+    var L = String(b.lv == null ? '' : b.lv).split(/[\s,]+/).filter(Boolean).map(function (x) { return Math.abs(+x); });
+    if (L.length && L.length <= 10 && L.every(function (x) { return isFinite(x) && x >= 1 && x <= 95; }))
+      o.lv = L.map(function (x) { return Math.round(x * 10) / 10; }).sort(function (x, y) { return x - y; }).filter(function (x, i, A) { return i === 0 || x !== A[i - 1]; }).join(',');
+    var t = String(b.tr == null ? '' : b.tr).trim(), e = String(b.pe == null ? '' : b.pe).trim();
+    if (t !== '' && +t >= 1 && +t <= 50) o.tr = String(Math.round(+t * 10) / 10);
+    if (e !== '' && +e >= 1 && +e <= 100) o.pe = String(Math.round(+e * 10) / 10);
+    return o;
   }
   var PB = base('real').p;   /* 이 화면 기본 손잡이 — 빈 값·고를 수 없는 종목은 이것으로 */
   function load() {
@@ -21097,6 +21404,7 @@ function S2PAGE(C) {
       ['per', 'from', 'to', 'mode', 'tax', 'itax'].forEach(function (k) { if (typeof j[k] === 'string') s[k] = j[k]; });
       if (j.lag === 1) s.lag = 1;
       if (typeof j.cap === 'number' && j.cap >= 100) s.cap = j.cap; if (typeof j.fee === 'number' && j.fee >= 0 && j.fee <= 5) s.fee = j.fee; if (j.p && typeof j.p === 'object') s.p = C.mig ? SMB.clean(j.p) : SMB.clean(j.p, PB);
+      if (C.bot) s.bot = botClean(j.bot);   /* [BOT] 없거나 틀리면 기본값 */
       if (C.pv && j.pv !== C.pv) s.p = SMB.clean({}, PB);   /* 기본값 판이 바뀐 화면(SOXL: 판 2 = 'SOXL SMA 160' 2026-11-05) — 예전 판에서 저장한 손잡이는 버리고 새 기본값으로 · 기간·원금·자료 칸·체결·수수료·세금은 그대로 */
       if (C.mig) {   /* TQQQ 화면만 — 예전 저장값 옮기기 */
       if (!(j.v >= 2) && s.p.out === SMB.PRESET.out && s.p.cr === SMB.PRESET.cr) { s.p.out = DEF_OUT; s.p.cr = DEF_CR; }   /* 예전 기본값(현금 · 4%) 그대로였던 저장값 → 새 기본값 (직접 바꾼 값은 그대로) */
@@ -21174,12 +21482,14 @@ function S2PAGE(C) {
     if (id === 'out') return (p.out === 'cash' ? '현금' : nm(p.out)) + ' · 현금 이자 연 ' + lab('cr', p.cr);
     if (id === 'ease') return '살 때 ' + lab('din', p.din) + ' · 팔 때 ' + lab('dout', p.dout) + (p.out === 'cash' ? '(현금이면 안 씀)' : '');
     if (id === 'bub') return +p.bg > 0 ? nm(p.bga) + ' ' + p.bgw + '일 평균보다 +' + p.bg + '% 이상이면 전부 현금' : '끔';
+    if (id === 'bot') return !x.bot || !x.bot.on ? '끔 — 지금 자동매매 규칙 그대로' : 'SOXX 52주 고점 대비 −' + String(x.bot.lv).split(/[\s,]+/).filter(Boolean).join('/−') + '% · 총자산 ' + x.bot.tr + '%씩 · 선행 PER ' + x.bot.pe + ' 이하';
     if (id === 'cost') return '수수료 ' + x.fee + '% · 양도세 ' + ({ fifo: '선입선출', avg: '이동평균', none: '미포함' }[x.tax] || '') + ' · 현금 이자 세금 ' + (x.itax === 'on' ? '15.4%' : '미포함');
     return '';
   }
   function uiP() { var p = {}; Array.prototype.forEach.call(root.querySelectorAll('select[data-k]'), function (e) { p[e.getAttribute('data-k')] = e.value; }); return p; }
   function sums() {
-    var p = uiP(), x = { fee: ($(I + 'fee') || {}).value, tax: ($(I + 'tax') || {}).value, itax: ($(I + 'itax') || {}).value };
+    var p = uiP(), x = { fee: ($(I + 'fee') || {}).value, tax: ($(I + 'tax') || {}).value, itax: ($(I + 'itax') || {}).value,
+      bot: C.bot && $(I + 'bot-on') ? botClean({ on: $(I + 'bot-on').value === 'on', lv: $(I + 'bot-lv').value, tr: $(I + 'bot-tr').value, pe: $(I + 'bot-pe').value }) : null };   /* [BOT] 계산에 쓸 값(틀린 칸은 기본값)으로 */
     Array.prototype.forEach.call(root.querySelectorAll('[data-sum]'), function (e) { e.textContent = sumOf(e.getAttribute('data-sum'), p, x); });
   }
   function setHtml() {
@@ -21195,13 +21505,23 @@ function S2PAGE(C) {
         '<option value="1"' + (S.lag ? ' selected' : '') + '>다음 거래일 종가 — 종가를 본 뒤 다음 날 체결 (하루 늦게)</option></select>' +
         '<span class="hint">같은 날 종가는 판단에 쓴 바로 그 종가에 사고파는 가정이라, 실제로는 마감 직전(미국 동부 15:50 무렵) 시세로 판단해 장 마감 주문(MOC)을 내야 비슷해집니다 · 하루 늦게로 바꿔 차이를 확인해 보세요</span></div>' +
       '<div class="s2-secs"><button type="button" class="s2-link" data-secall="1">모두 펼치기</button><button type="button" class="s2-link" data-secall="0">모두 접기</button></div>';
-    var x0 = { fee: S.fee, tax: S.tax, itax: S.itax };
+    var x0 = { fee: S.fee, tax: S.tax, itax: S.itax, bot: S.bot };
     KN.forEach(function (g) {
       var body = g[2].map(function (x) {
         return '<div class="f"><label for="' + I + 'k-' + x[0] + '">' + esc(x[1]) + '</label><select id="' + I + 'k-' + x[0] + '" data-k="' + x[0] + '">' + optsHtml(x[0], S.p[x[0]]) + '</select>' + (x[2] ? '<span class="hint">' + esc(x[2]) + '</span>' : '') + '</div>';
       }).join('');
       h += BTUI.sec(SK, g[0], g[1], sumOf(g[0], S.p, x0), body);
     });
+    if (C.bot) h += BTUI.sec(SK, 'bot', '바닥 분할매수 (덧붙이기 · 백테스트에만)', sumOf('bot', S.p, x0),   /* [BOT] */
+      '<div class="f"><label for="' + I + 'bot-on">바닥 분할매수</label><select id="' + I + 'bot-on"><option value="on"' + (S.bot.on ? ' selected' : '') + '>켬 — 시장 밖인 동안 SOXX 낙폭 단계마다 사는 종목을 나눠 삼</option><option value="off"' + (S.bot.on ? '' : ' selected') + '>끔 — 지금 자동매매 규칙 그대로</option></select>' +
+        '<span class="hint">자동매매 프로그램에는 아직 없는 규칙이에요 · 켜면 결과에 \'지금 자동매매 규칙\'(같은 기간·조건에서 끈 것)을 함께 보여요 · 시장 밖이 현금이면 쓰지 않음</span></div>' +
+      '<div class="f"><label for="' + I + 'bot-lv">SOXX 52주 고점 대비 낙폭 단계 (%)</label><input id="' + I + 'bot-lv" class="s2-txt" type="text" inputmode="decimal" autocomplete="off" value="' + esc(S.bot.lv) + '">' +
+        '<span class="hint">쉼표로 · 그날 종가가 그날까지 252거래일 최고 종가보다 이만큼 이상 낮으면 그 단계 · 하루에 여러 단계를 넘으면 차례로 모두 · 시장 밖 구간마다 첫 단계부터</span></div>' +
+      '<div class="f"><label for="' + I + 'bot-tr">한 단계에 옮길 돈 (총자산 %)</label><input id="' + I + 'bot-tr" type="number" min="1" max="50" step="1" value="' + esc(S.bot.tr) + '">' +
+        '<span class="hint">단계마다 그때 총자산(현금 + 보유 × 종가)의 이만큼 시장 밖 종목(SPY)을 팔아(1주 단위 내림) 판 돈으로 사는 종목(SOXL)을 삼</span></div>' +
+      '<div class="f"><label for="' + I + 'bot-pe">선행 PER 이 이 값 이하일 때만</label><input id="' + I + 'bot-pe" type="number" min="1" max="100" step="0.5" value="' + esc(S.bot.pe) + '">' +
+        '<span class="hint">필라델피아 반도체 지수(SOX) 12개월 선행 PER — 2002-01~2026-08-05 섹터 선행 PER(주간 · historyofmarket.com) + 그 뒤 SOX 구성 종목으로 이 사이트가 날마다 계산한 값 · 그날 전까지 나온 값만 씀(10일 넘게 묵으면 사지 않음) · 2002년 전은 자료가 없어 사지 않음 · 불황형 폭락(2002 · 2008)에선 이익 전망이 무너져 선행 PER 이 22배를 넘었음</span></div>' +
+      '<p class="s2-small">산 SOXL 은 시장 밖인 동안 팔지 않고(5월 양도세 현금이 모자랄 때만 다른 보유처럼 팜), 신호가 SOXL 로 바뀌면 그대로 주 종목 보유가 돼요(합침 · 나머지 현금은 평소대로 나눠 삼). 버블 보험으로 현금이 되면 같이 팔아요.</p>');
     h += BTUI.sec(SK, 'cost', '거래 비용 · 세금', sumOf('cost', S.p, x0),
       '<div class="f"><label for="' + I + 'fee">매매 수수료·슬리피지 (%)</label><input id="' + I + 'fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 · 체결 금액 × 수수료율(+ 팔 때 SEC 0.00206%) · 기본 0.25%(국내 증권사 미국 주식 온라인 기본 수준)</span></div>' +
       '<div class="f"><label for="' + I + 'tax">양도세</label><select id="' + I + 'tax"><option value="fifo"' + (S.tax === 'fifo' ? ' selected' : '') + '>포함 — 선입선출</option><option value="avg"' + (S.tax === 'avg' ? ' selected' : '') + '>포함 — 이동평균</option><option value="none"' + (S.tax === 'none' ? ' selected' : '') + '>미포함</option></select>' +
@@ -21233,7 +21553,14 @@ function S2PAGE(C) {
     if (S.p.out !== 'cash' && ok.indexOf(S.p.out) < 0) S.p.out = 'cash';
     S.lag = $(I + 'lag').value === '1' ? 1 : 0;
     S.from = $(I + 'from').value; S.to = $(I + 'to').value;
+    if (C.bot && $(I + 'bot-on')) {   /* [BOT] 틀린 칸은 기본값 — 계산에 쓴 값을 칸에 다시 적음 */
+      S.bot = botClean({ on: $(I + 'bot-on').value === 'on', lv: $(I + 'bot-lv').value, tr: $(I + 'bot-tr').value, pe: $(I + 'bot-pe').value });
+      $(I + 'bot-lv').value = S.bot.lv; $(I + 'bot-tr').value = S.bot.tr; $(I + 'bot-pe').value = S.bot.pe;
+    }
   }
+  function botOn() { return !!(C.bot && S.bot && S.bot.on); }
+  /* 계산에 쓰는 종목 — 바닥 분할매수를 켜면 낙폭을 보는 SOXX 도 (실제 일봉 달력·상장 전 재현에 넣음) */
+  function usedK() { var u = SMB.used(SMB.knobs(S.p)); if (botOn() && u.indexOf('soxx') < 0 && REAL_ASSETS.indexOf('soxx') >= 0) u = u.concat(['soxx']); return u; }
   function apply(s) { S = s; save(); setHtml(); bind(); run(); }
 
   /* ── 자료 (열 때마다 새로 받음 — 시세 봇이 날마다 갱신) ── */
@@ -21258,7 +21585,7 @@ function S2PAGE(C) {
   /* 상장 전 포함 — 쓰는 종목마다 실제 일봉 앞에 상장 전 재현(MBT.preload · join — 72루틴·무한매수법 백테스트 '상장 전 포함'과 같은 함수)을 이어 붙임
      · 재현을 못 받거나 못 이으면 그 종목은 실제 일봉만(G.P[k] = 실제 · G.noPre 에 적어 안내) */
   function preFor(G) {
-    var u = SMB.used(SMB.knobs(S.p)), B = window.MBT;
+    var u = usedK(), B = window.MBT;
     return Promise.all(u.map(function (k) {
       if (G.P[k]) return null; if (!G.X[k]) return null;
       if (!G.PP[k]) G.PP[k] = B.preload(NM[k]).catch(function () { return null; }).then(function (PR) {
@@ -21274,7 +21601,7 @@ function S2PAGE(C) {
     var D;
     if (G.D) D = G.D;
     else {
-      var pre = S.mode === 'pre', u = SMB.used(SMB.knobs(S.p)).sort(), key = (pre ? 'pre:' : '') + u.join(',');
+      var pre = S.mode === 'pre', u = usedK().sort(), key = (pre ? 'pre:' : '') + u.join(',');
       if (!G.c[key]) { var Y = {}; u.forEach(function (k) { var x = pre ? G.P[k] : G.X[k]; if (x) Y[k] = x; }); G.c[key] = SMB.fromSeries(Y);
         var D1 = G.c[key]; D1.lst = {}; D1.noPre = [];
         u.forEach(function (k) { if (!G.X[k]) return; D1.lst[k] = D1.d.indexOf(G.X[k].d[0]); if (pre && G.P[k] && G.P[k].no) D1.noPre.push(NM[k]); }); }
@@ -21284,6 +21611,25 @@ function S2PAGE(C) {
     }
     if (D.fx === undefined) D.fx = G.F ? window.MBT.fxFor(D.d, G.F) : null;
     return D;
+  }
+  /* [BOT] 선행 PER (SOX 섹터 기록 + 사이트가 날마다 계산한 값 — 열 때마다 새로 받음) → SMBB.peRows */
+  var PE = null;
+  function peData() {
+    if (PE) return PE;
+    PE = Promise.all([window.mdLoad('semis/sox_fwd_ref.json'), window.mdLoad('semis/soxq_pe.json')]).then(function (a) {
+      if (!a[0] || !a[0].r) throw new Error('선행 PER 자료를 받지 못했어요');
+      var P = SMBB.peRows(a[0], a[1]); if (!P.rows.length) throw new Error('선행 PER 자료가 비었어요');
+      P.first = P.rows[0][0]; P.live = !!(a[1] && a[1].r); return P;
+    });
+    PE.catch(function () { PE = null; });
+    return PE;
+  }
+  /* [BOT] 엔진에 줄 바닥 분할매수 설정 — 낙폭(SOXX 252거래일 고점 대비)·선행 PER 은 자료(D)마다 한 번 만들어 둠 */
+  function botOpt(D, P) {
+    var b = S.bot;
+    if (!D.botDD) D.botDD = SMBB.ddArr(D, 'soxx', 252);
+    var pk = P.end + ':' + P.rows.length; if (D.botPEk !== pk) { D.botPE = SMBB.peArr(D, P.rows, 10); D.botPEk = pk; }
+    return { lv: b.lv.split(',').map(function (x) { return -Math.abs(+x) / 100; }), tr: +b.tr / 100, cap: +b.pe, dd: D.botDD, pe: D.botPE };
   }
   function idxGE(D, s) { if (!s) return -1; for (var i = 0; i < D.d.length; i++) if (D.d[i] >= s) return i; return -1; }
   function idxLE(D, s) { if (!s) return -1; for (var i = D.d.length - 1; i >= 0; i--) if (D.d[i] <= s) return i; return -1; }
@@ -21297,9 +21643,11 @@ function S2PAGE(C) {
   function run() {
     readUI(); save(); modeHint();
     var seq = ++runSeq; msg('자료를 받는 중…');
-    getData(S.mode).then(function (G) { return S.mode === 'pre' ? preFor(G) : G; }).then(function (G) { if (seq === runSeq) compute(dataFor(G)); }, function (e) { if (seq === runSeq) msg((e && e.message) || '자료를 받지 못했어요', true); });
+    Promise.all([getData(S.mode).then(function (G) { return S.mode === 'pre' ? preFor(G) : G; }),
+                 botOn() ? peData().catch(function (e) { return { err: (e && e.message) || '선행 PER 자료를 받지 못했어요' }; }) : null])
+      .then(function (A) { if (seq === runSeq) compute(dataFor(A[0]), A[1]); }, function (e) { if (seq === runSeq) msg((e && e.message) || '자료를 받지 못했어요', true); });
   }
-  function compute(D) {
+  function compute(D, P) {
     var fv = SMB.firstValid(D, S.p, S.lag), last = D.d.length - 1;
     if (fv < 0 || fv >= last - 20) { msg('이 설정으로는 계산할 수 있는 기간이 없어요', true); return; }
     var fi = $(I + 'from'), ti = $(I + 'to');
@@ -21314,10 +21662,22 @@ function S2PAGE(C) {
     if (from < fv) { if (from >= 0 || !S.from) note = ' · 시작일을 고를 수 있는 첫날 ' + D.d[fv] + '로 맞춤'; from = fv; }
     if (!(to - from >= 20)) { msg('기간이 너무 짧아요 (20거래일 이상)', true); return; }
     fi.value = D.d[from]; ti.value = D.d[to]; S.from = D.d[from]; S.to = D.d[to]; save();
-    var o = engOpts(D), t0 = performance.now(), R;
-    try { R = SMB.run(D, S.p, Object.assign({ from: from, to: to, rows: true }, o)); } catch (e) { msg('계산하지 못했어요: ' + ((e && e.message) || e), true); return; }
+    var o = engOpts(D), t0 = performance.now(), R, R0 = null, BO = null;
+    /* [BOT] 바닥 분할매수 — 켰고 선행 PER 자료가 있고 시장 밖 종목이 현금·사는 종목이 아니면 SMBB.run + 같은 조건 SMB.run(지금 자동매매 규칙) */
+    if (botOn()) {
+      var K0 = SMB.knobs(S.p);
+      if (!P || P.err) note += ' · ' + ((P && P.err) || '선행 PER 자료 없음') + ' — 바닥 분할매수 없이 계산';
+      else if (K0.out === 'cash' || K0.out === K0.ul) note += ' · 시장 밖이 ' + (K0.out === 'cash' ? '현금' : '사는 종목') + '이라 바닥 분할매수 안 함';
+      else {
+        BO = botOpt(D, P);
+        if (D.d[from] < P.first) note += ' · ' + P.first + ' 전은 선행 PER 자료가 없어 바닥 분할매수 안 함';
+        if (SMB.dnum(D.d[to]) - SMB.dnum(P.end) > 10) note += ' · 선행 PER 자료가 ' + P.end + '까지라 그 뒤는 바닥 분할매수 안 함';
+      }
+    }
+    try { R = BO ? SMBB.run(D, S.p, Object.assign({ from: from, to: to, rows: true, bot: BO }, o)) : SMB.run(D, S.p, Object.assign({ from: from, to: to, rows: true }, o));
+          if (BO) R0 = SMB.run(D, S.p, Object.assign({ from: from, to: to, rows: true }, o)); } catch (e) { msg('계산하지 못했어요: ' + ((e && e.message) || e), true); return; }
     var st = SMB.stats(R), h = SMB.bh(D, R.K.ul, from, to, S.cap, o);
-    LAST = { D: D, R: R, st: st, h: h, o: o, from: from, to: to, fv: fv, ow: {} };
+    LAST = { D: D, R: R, st: st, h: h, o: o, from: from, to: to, fv: fv, ow: {}, R0: R0, st0: R0 ? SMB.stats(R0) : null, bo: BO, P: BO ? P : null };
     msg(D.d[from] + ' ~ ' + D.d[to] + ' · ' + ((performance.now() - t0) / 1000).toFixed(2) + '초' + note + (D.late ? ' · ' + D.late : '') + (D.noPre && D.noPre.length ? ' · ' + D.noPre.join('·') + ' 상장 전 재현을 받지 못해 실제 일봉만' : '') + (S.tax !== 'none' && !D.fx ? ' · 원/달러 자료를 받지 못해 양도세 빼고 계산' : ''));
     page = 0; out(); dist();
   }
@@ -21326,13 +21686,18 @@ function S2PAGE(C) {
   function kv(lab, val, c, sub) { return '<div><small>' + lab + '</small><b' + (c ? ' class="' + c + '"' : '') + '>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
   function out() {
     var L = LAST, R = L.R, st = L.st, h = L.h, K = R.K, cap = S.cap, UL = NM[K.ul], tx = !!L.o.tax;
-    var nB = 0, nS = 0; R.rows.forEach(function (r) { if (r.b.length) nB++; if (r.s.some(function (s) { return !s.tax; })) nS++; });
+    if (tab === 'bot' && !R.bot) tab = 'year';   /* [BOT] 끈 뒤엔 바닥 분할매수 탭이 없음 */
+    var nB = 0, nS = 0; R.rows.forEach(function (r) { if (r.b.length) nB++; if (r.s.some(function (s) { return !s.tax && !s.bot; })) nS++; });   /* 매도 = 전량 매도(바닥 분할매수로 판 SPY 는 뺌) */
+    var pp = function (x) { return x == null || !isFinite(x) ? '—' : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(2) + '%p'; };
+    var bopen = R.bot ? R.bot.log.filter(function (c) { return c.how === 'open'; })[0] : null;
     var ret = st.fin / cap - 1, taxW = tx ? R.taxes.reduce(function (a, t) { return a + (t.paid && t.paid !== '-' ? t.tax : 0); }, 0) : 0;
     var hd = '<div class="s2-card"><div class="s2-kv" id="' + I + 'kv">' +
       kv('최종 평가금', usd(st.fin)) +
       kv('기간 총 수익률', pct(ret), cls(ret), '원금 ' + usd(cap) + ' 대비') +
       kv('연평균(CAGR)', pct(st.cagr), cls(st.cagr), st.yrs.toFixed(2) + '년') +
       kv('최대 낙폭(MDD)', pct(st.mdd), 'dn') +
+      (L.R0 ? kv('지금 자동매매 규칙', pct(L.st0.cagr), cls(L.st0.cagr), '바닥 분할매수 없이 연평균 · MDD ' + pct(L.st0.mdd) + ' · 최종 ' + usd(L.st0.fin) + ' · 차이 ' + pp(st.cagr - L.st0.cagr)) +
+        kv('바닥 분할매수', n0(R.bot.n) + '번', '', R.bot.log.length + '번의 하락장' + (bopen ? ' · 지금 ' + UL + ' ' + fq(bopen.sh) + '주 들고 있음' : '') + ' · 표의 \'바닥 분할매수\' 탭') : '') +
       kv('끝날 전부 팔면', usd(st.liq), '', '연 ' + pct(st.cagrLiq) + ' · 팔 때 수수료' + (S.mode !== 'sim' ? '·SEC' : '') + (tx ? ' + 올해까지 양도세' : '') + ' 뺀 값') +
       kv('보유 기간', pct(R.inDays / R.n, 1).replace('+', ''), '', '매수 ' + nB + '일 · 전량 매도 ' + nS + '번') +
       kv(UL + ' 그냥 보유', pct(h.cagr), '', '총 ' + pct(h.fin / cap - 1) + ' · MDD ' + pct(h.mdd) + ' · 세후 연 ' + pct(h.net)) +
@@ -21341,15 +21706,16 @@ function S2PAGE(C) {
       '<div class="s2-ctl"><span class="s2-seg" id="' + I + 'scale"><button type="button" data-s="log"' + (scale === 'log' ? ' class="on"' : '') + '>로그</button><button type="button" data-s="linear"' + (scale !== 'log' ? ' class="on"' : '') + '>일반</button></span>' +
       '<span class="s2-small">▲ 매수 ' + nB + '일 · ▼ 매도 ' + nS + '일 (' + NM[K.sig] + ' 종가 선 위 · 범례를 눌러 끄고 켜기)</span><span class="s2-zh">' + BTUI.HINT + '</span></div>' +
       '<div class="s2-chart"><canvas id="' + I + 'c"></canvas></div>' +
-      '<p class="s2-small">왼쪽 눈금 = ' + NM[K.sig] + ' 종가 · ' + K.win + '일 이동평균 · 오른쪽 파란 눈금 = 총자산 · ' + UL + ' 그냥 보유(초록 점선)</p>' +
+      '<p class="s2-small">왼쪽 눈금 = ' + NM[K.sig] + ' 종가 · ' + K.win + '일 이동평균 · 오른쪽 파란 눈금 = 총자산 · ' + UL + ' 그냥 보유(초록 점선)' + (L.R0 ? ' · 지금 자동매매 규칙(회색 점선 — 바닥 분할매수 없이) · 보라 마름모 = 바닥 분할매수' : '') + '</p>' +
       '<div id="' + I + 'dist"></div>' +
-      '<div class="s2-ctl s2-tabs"><span class="s2-seg" id="' + I + 'tab">' + [['year', '연도별'], ['per', '보유 구간별 (' + R.periods.length + ')'], ['day', '일자별']].map(function (x) {
+      '<div class="s2-ctl s2-tabs"><span class="s2-seg" id="' + I + 'tab">' + [['year', '연도별'], ['per', '보유 구간별 (' + R.periods.length + ')'], ['day', '일자별']].concat(R.bot ? [['bot', '바닥 분할매수 (' + R.bot.n + ')']] : []).map(function (x) {
         return '<button type="button" data-v="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>' +
       '<button type="button" class="s2-btn" id="' + I + 'csv">CSV 내보내기</button></div><div id="' + I + 'tb"></div>' +
       '<p class="s2-small">가정: ' + (S.lag ? '신호는 전날 종가로 판단해 다음 거래일 종가에 사고팖(하루 늦게)' : '신호는 그날 종가로 판단해 그날 종가에 사고팖(시뮬레이터와 같음 — 실제로는 마감 직전 시세로 판단해 장 마감 주문을 내는 것에 해당)') +
       ' · 처음 시작일은 시뮬레이터처럼 평균 위면(과열이 아니면) 바로 한 번에 삼(완충·확인 횟수·재진입 RSI·나눠 사기는 다음 날부터) · 현금 이자는 달이 바뀐 첫 거래일에 · ' +
       (S.mode !== 'sim' ? '분배금은 분배락일(지급일 아님) 아침 보유분에 미국 세금 15%를 떼고 현금으로(다음 거래일부터 1주 단위로 다시 삼) · 1주 단위라 1주 값도 안 되는 돈은 현금으로 남음 · 가격은 주식 분할을 반영한 값이라 초기(예: ' + C.splitEx + ') 1주는 실제 1주보다 작음 — 큰 원금에선 차이 없음 · 환전 수수료 없음 · ' : '시뮬레이터 자료는 분배금을 넣은 수정 종가(분배 세금 없음) · ') +
       (tx ? '양도세는 해마다 결제일 기준 실현 손익(원화) − 250만 원 × 22%, 이듬해 5월 1일(휴장이면 다음 거래일)에 납부 · ' : '') +
+      (R.bot ? '바닥 분할매수 = 시장 밖(' + NM[K.out] + ')인 날 SOX 선행 PER(그날 전까지 나온 값) ' + S.bot.pe + ' 이하이고 SOXX 가 252거래일 고점 대비 −' + S.bot.lv.split(',').join('/−') + '%에 닿으면 단계마다 총자산 ' + S.bot.tr + '%만큼 ' + NM[K.out] + ' 을 팔아 ' + UL + ' 를 삼(같은 날 종가 · 수수료·SEC·양도세 똑같이) — 지금 자동매매 프로그램에는 없는 규칙 · \'지금 자동매매 규칙\' = 같은 기간·조건에서 이것만 끈 결과(회색 점선) · ' : '') +
       UL + ' 그냥 보유 = 시작일 종가에 원금 전부' + (S.mode !== 'sim' ? '(분배금은 15% 뗀 뒤 분배락일 종가로 다시 삼)' : '') + ' · 그냥 보유 세후 = 사고팔 때 수수료와 끝 날 한 번 팔고 낸 양도세를 뺀 값 · 과거 결과는 미래를 보장하지 않아요.</p></div>';
     $(I + 'out').innerHTML = hd;
     draw(); table();
@@ -21366,8 +21732,9 @@ function S2PAGE(C) {
   function draw() {
     var L = LAST; if (!L || !$(I + 'c') || !window.Chart) return;
     var D = L.D, R = L.R, K = R.K, a = L.from, b = L.to, lab = D.d.slice(a, b + 1), sig = D.px[K.sig].slice(a, b + 1), avg = SMB.ind(D, 'sma', K.sig, K.win).slice(a, b + 1);
-    var buys = R.rows.map(function (r) { return r.b.length ? r.b.map(function (x) { return '매수 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + (x.top ? ' (남은 현금·분배금)' : ''); }).join(' · ') : null; });
-    var sells = R.rows.map(function (r) { var s = r.s.filter(function (x) { return !x.tax; }); return s.length ? s.map(function (x) { return '매도 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + ' · ' + whyTxt(r, x); }).join(' · ') : null; });
+    var buys = R.rows.map(function (r) { var b = r.b.filter(function (x) { return !x.bot; }); return b.length ? b.map(function (x) { return '매수 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + (x.top ? ' (남은 현금·분배금)' : ''); }).join(' · ') : null; });
+    var sells = R.rows.map(function (r) { var s = r.s.filter(function (x) { return !x.tax && !x.bot; }); return s.length ? s.map(function (x) { return '매도 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + ' · ' + whyTxt(r, x); }).join(' · ') : null; });
+    var bots = R.bot ? R.rows.map(function (r) { return r.bot ? r.bot.map(botTxt).join(' · ') : null; }) : null;   /* [BOT] */
     var money = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
     /* 눈금 글자: 좁은 화면(그래프 폭 600px 미만)은 $10M · $500K 처럼 줄여서 잘리지 않게 · 말풍선은 그대로 정확한 값 */
     var short = function (v) { var a = Math.abs(v), f = function (x, u) { return '$' + (+x.toFixed(x < 10 ? 1 : 0)) + u; }; return a >= 1e9 ? f(v / 1e9, 'B') : a >= 1e6 ? f(v / 1e6, 'M') : a >= 1e3 ? f(v / 1e3, 'K') : '$' + Math.round(v); };
@@ -21382,6 +21749,8 @@ function S2PAGE(C) {
       { label: '매수', data: sig.map(function (y, i) { return buys[i] ? y : null; }), info: buys, yAxisID: 'p', showLine: false, pointStyle: 'triangle', pointRadius: BTUI.mkR(false), pointHoverRadius: 6, backgroundColor: 'rgba(240,68,82,.8)', borderColor: 'rgba(240,68,82,.8)', borderWidth: 0, order: -1 },
       { label: '매도', data: sig.map(function (y, i) { return sells[i] ? y : null; }), info: sells, yAxisID: 'p', showLine: false, pointStyle: 'triangle', pointRotation: 180, pointRadius: BTUI.mkR(true), pointHoverRadius: 8, backgroundColor: '#3182f6', borderColor: '#3182f6', borderWidth: 0, order: -2 }
     ];
+    if (L.R0) ds.push({ label: '지금 자동매매 규칙', data: L.R0.eq, yAxisID: 'y', borderColor: 'rgba(139,149,161,.95)', borderDash: [2, 3], borderWidth: 1.4, pointRadius: 0 },   /* [BOT] 같은 조건에서 바닥 분할매수만 끈 총자산 · 바닥 분할매수 한 날 */
+      { label: '바닥 분할매수', data: sig.map(function (y, i) { return bots[i] ? y : null; }), info: bots, yAxisID: 'p', showLine: false, pointStyle: 'rectRot', pointRadius: BTUI.mkR(true), pointHoverRadius: 8, backgroundColor: '#a855f7', borderColor: '#a855f7', borderWidth: 0, order: -3 });
     var cfg = { type: 'line', data: { labels: lab, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, interaction: { mode: 'index', intersect: false },
       scales: { x: { type: 'category', ticks: { maxTicksLimit: 8, maxRotation: 0, autoSkipPadding: 16, color: tick }, grid: { color: grid() } },
                 y: { type: scale === 'log' ? 'logarithmic' : 'linear', position: 'right', ticks: { callback: yTick, color: '#3182f6', maxTicksLimit: 8 }, grid: { display: false } },
@@ -21409,10 +21778,17 @@ function S2PAGE(C) {
     if (r.st === 'out') return r.ow === 'hot' ? 'RSI(' + K.ohw + ') ' + K.oh + ' 이상 과열' : NM[K.sig] + ' ' + K.win + '일 평균 아래' + (K.xb ? '(−' + (K.xb * 100).toFixed(1).replace(/\.0$/, '') + '%)' : '');
     return '종목 바꿈';
   }
+  /* [BOT] 바닥 분할매수 한 단계 글 */
+  function botTxt(t) {
+    return t.n + '단계 바닥 분할매수 (SOXX 252거래일 고점 대비 ' + pct(t.dd, 1) + ' · 선행 PER ' + t.pe + '): ' +
+      (t.s ? NM[t.s.k] + ' ' + fq(t.s.q) + '주 매도 → ' + (t.b ? NM[t.b.k] + ' ' + fq(t.b.q) + '주 매수' : '판 돈이 1주 값보다 적어 못 삼') : '팔 ' + NM[LAST.R.K.out] + ' 이 모자라 건너뜀');
+  }
   function label(r, i) {
     var K = LAST.R.K, a = [];
-    r.s.forEach(function (s) { a.push(s.tax ? '양도세 내려 ' + NM[s.k] + ' ' + fq(s.q) + '주 매도' : whyTxt(r, s) + ' → ' + NM[s.k] + ' 전량 매도'); });
-    if (r.b.length) r.b.forEach(function (b) { a.push(NM[b.k] + ' ' + fq(b.q) + '주 매수' + (b.top ? ' (남은 현금·분배금)' : r.ease > 0 || (r.ease === 0 && b.k === K.ul && LAST.R.rows[i - 1] && LAST.R.rows[i - 1].ease > 0) ? ' (나눠 사기)' : '')); });
+    if (r.bm) a.push(r.bm.how === 'in' ? '바닥 분할매수로 산 ' + NM[K.ul] + ' ' + fq(r.bm.sh) + '주 → 주 종목 보유로 합침' : '바닥 분할매수 ' + NM[K.ul] + ' 도 버블 보험으로 같이 매도');
+    r.s.forEach(function (s) { if (s.bot) return; a.push(s.tax ? '양도세 내려 ' + NM[s.k] + ' ' + fq(s.q) + '주 매도' : whyTxt(r, s) + ' → ' + NM[s.k] + ' 전량 매도'); });
+    if (r.bot) r.bot.forEach(function (t) { a.push(botTxt(t)); });
+    if (r.b.length) r.b.forEach(function (b) { if (b.bot) return; a.push(NM[b.k] + ' ' + fq(b.q) + '주 매수' + (b.top ? ' (남은 현금·분배금)' : r.ease > 0 || (r.ease === 0 && b.k === K.ul && LAST.R.rows[i - 1] && LAST.R.rows[i - 1].ease > 0) ? ' (나눠 사기)' : '')); });
     if (!a.length) {
       var hv = r.held && r.held !== 'cash';
       if (r.st0 && r.want && r.want !== r.st && r.pend > 0) a.push('신호 확인 중 (' + r.pend + '/' + (r.want === 'in' ? K.cb : K.cs) + '일)');
@@ -21435,7 +21811,7 @@ function S2PAGE(C) {
       var Y = {}, order = [], e0 = cap, b0 = cap;
       rows.forEach(function (r, j) {
         var y = D.d[r.i].slice(0, 4); if (!Y[y]) { Y[y] = { e0: e0, b0: b0, fee: 0, nb: 0, ns: 0, div: 0, it: 0, tp: 0 }; order.push(y); }
-        var o = Y[y]; o.e1 = r.eq; o.b1 = h[j]; o.div += r.div; o.it += r.int; o.tp += r.tax; if (r.b.length) o.nb++; if (r.s.some(function (s) { return !s.tax; })) o.ns++;
+        var o = Y[y]; o.e1 = r.eq; o.b1 = h[j]; o.div += r.div; o.it += r.int; o.tp += r.tax; if (r.b.length) o.nb++; if (r.s.some(function (s) { return !s.tax && !s.bot; })) o.ns++;
         r.b.forEach(function (x) { o.fee += x.fee; }); r.s.forEach(function (x) { o.fee += x.fee; }); e0 = r.eq; b0 = h[j];
       });
       var T = {}; R.taxes.forEach(function (t) { T[t.y] = t; });
@@ -21448,13 +21824,28 @@ function S2PAGE(C) {
       return;
     }
     if (tab === 'per') {
-      var WHY = { below: NM[K.sig] + ' 평균 아래', hot: 'RSI 과열', bubble: '버블 보험', tax: '양도세 내려 다 팜', switch: '종목 바꿈', open: '<span class="warn">보유 중</span>' };
+      var WHY = { below: NM[K.sig] + ' 평균 아래', hot: 'RSI 과열', bubble: '버블 보험', tax: '양도세 내려 다 팜', switch: '종목 바꿈', bot: '바닥 분할매수로 다 팜', open: '<span class="warn">보유 중</span>' };
       el.innerHTML = '<div class="s2-tw"><table class="s2-t"><thead><tr><th>#</th><th>종목</th><th>산 첫날</th><th>판 날</th><th>거래일</th><th>산 돈</th><th>판 돈</th><th>손익</th><th>수익률</th><th>끝난 까닭</th></tr></thead><tbody>' +
         R.periods.map(function (p, j) {
           var got = p.open ? p.net + p.val : p.net, pl = got - p.spend;
           return '<tr><td>' + (j + 1) + '</td><td>' + NM[p.k] + '</td><td>' + D.d[p.from] + '</td><td>' + (p.open ? '—' : D.d[p.to]) + '</td><td>' + (p.to - p.from + 1) + '</td><td>' + usd(p.spend) + '</td>' +
             '<td>' + (p.open ? '<span class="s2-small">평가 </span>' + usd(got) : usd(got)) + '</td><td class="' + cls(pl) + '">' + usd(pl) + '</td><td class="' + cls(pl) + '">' + pct(p.spend > 0 ? pl / p.spend : 0) + '</td><td>' + (WHY[p.why] || '—') + '</td></tr>';
         }).join('') + '</tbody></table></div><p class="s2-small">보유 구간 = 종목을 처음 산 날부터 다 판 날까지(나눠 사기 포함) · 산 돈 = 수수료 포함 · 판 돈 = 수수료' + (S.mode !== 'sim' ? '·SEC' : '') + ' 뺀 값(중간에 양도세 내려 판 것 포함) · 보유 중이면 끝일 종가 평가(팔 때 수수료 빼기 전)</p>';
+      return;
+    }
+    if (tab === 'bot' && R.bot) {   /* [BOT] 바닥 분할매수 — 단계마다 한 줄 · 묶음(한 번의 하락장) 결과는 첫 줄에 */
+      var HOW = { 'in': '신호가 ' + UL + ' 로 바뀌어 합침', bubble: '버블 보험으로 같이 팜', open: '<span class="warn">들고 있는 중</span>' }, tr2 = [];
+      R.bot.log.forEach(function (c, ci) {
+        var res = c.spend > 0 ? c.val / c.spend - 1 : null;
+        c.steps.forEach(function (t, si) {
+          tr2.push('<tr><td>' + (ci + 1) + '-' + t.n + '</td><td>' + D.d[t.i] + '</td><td class="dn">' + pct(t.dd, 1) + '</td><td>' + t.pe + '</td>' +
+            '<td>' + (t.s ? NM[t.s.k] + ' ' + fq(t.s.q) + '주 <span class="s2-small">' + usd(t.s.amt) + '</span>' : '—') + '</td><td>' + (t.b ? NM[t.b.k] + ' ' + fq(t.b.q) + '주 <span class="s2-small">' + usd(t.b.spend) + '</span>' : '—') + '</td>' +
+            (si === 0 ? '<td rowspan="' + c.steps.length + '">' + (c.to != null ? D.d[c.to] + ' · ' : D.d[L.to] + ' 평가 · ') + (HOW[c.how] || c.how) + '<br><span class="s2-small">산 돈 ' + usd(c.spend) + ' → ' + usd(c.val) + '</span></td><td rowspan="' + c.steps.length + '" class="' + cls(res) + '">' + pct(res) + '</td>' : '') + '</tr>');
+        });
+      });
+      el.innerHTML = tr2.length ? '<div class="s2-tw"><table class="s2-t" id="' + I + 'bott"><thead><tr><th>#</th><th>날짜</th><th>SOXX 낙폭</th><th>선행 PER</th><th>판 것</th><th>산 것 (수수료 포함)</th><th>그 뒤</th><th>수익률</th></tr></thead><tbody>' + tr2.join('') + '</tbody></table></div>' +
+        '<p class="s2-small"># = 하락장 번호-단계 · SOXX 낙폭 = 그날 종가의 252거래일(그날 포함) 최고 종가 대비 · 선행 PER = 그날 전까지 나온 값 · 그 뒤 = 산 ' + UL + ' 가 주 종목 보유로 합쳐진 날(그날 종가 평가) 또는 끝일 평가 · 수익률 = 그 평가 ÷ 산 돈 − 1 (팔 때 수수료·세금 빼기 전)</p>'
+        : '<p class="s2-small">이 기간엔 조건(시장 밖 · 선행 PER ' + S.bot.pe + ' 이하 · SOXX 낙폭 −' + S.bot.lv.split(',')[0] + '% 이상)이 맞은 날이 없었어요.</p>';
       return;
     }
     var idx = []; rows.forEach(function (r, j) { if (dayF === 'all' || r.b.length || r.s.length || r.div > 0 || r.tax > 0 || j === 0) idx.push(j); });
@@ -21511,11 +21902,11 @@ function S2PAGE(C) {
     var L = LAST, box = $(I + 'dist'); if (!box || !L) return;
     R72D.inject();
     var D = L.D, o = L.o, to = L.to, mo = to - L.fv > 6000;   /* 6,000거래일(약 24년) 넘으면 매월 첫 거래일 시작만 (계산 시간) */
-    var K0 = L.R.K, key = JSON.stringify([S.mode, S.lag, S.p, S.cap, S.fee, S.tax, S.itax, !!o.tax, D.d[L.fv], D.d[to], D.d.length, D.d[D.d.length - 1], D.px[K0.sig][D.d.length - 1], D.px[K0.ul][D.d.length - 1]]);
-    var st = DIST.c.get(key);
-    if (!st) st = DIST.c.put(key, R72D.job({ plan: SMB.plan(D, L.fv, to, 20, mo), run: function (s) { return SMB.one(D, S.p, o, s, to); }, paused: paused, update: upd }));
+    var K0 = L.R.K, BO = L.bo, key = JSON.stringify([S.mode, S.lag, S.p, S.cap, S.fee, S.tax, S.itax, !!o.tax, D.d[L.fv], D.d[to], D.d.length, D.d[D.d.length - 1], D.px[K0.sig][D.d.length - 1], D.px[K0.ul][D.d.length - 1]].concat(BO ? [S.bot, L.P.end, L.P.rows.length] : []));
+    var st = DIST.c.get(key), ob = BO ? Object.assign({}, o, { bot: BO }) : null;   /* [BOT] 켜면 시작일마다 SMBB.one(바닥 분할매수 + 같은 시작일의 지금 자동매매 규칙) */
+    if (!st) st = DIST.c.put(key, R72D.job({ plan: SMB.plan(D, L.fv, to, 20, mo), run: function (s) { return BO ? SMBB.one(D, S.p, ob, s, to) : SMB.one(D, S.p, o, s, to); }, paused: paused, update: upd }));
     DIST.st = st;
-    DIST.m = { end: D.d[to], first: D.d[L.fv], mo: mo, tax: !!o.tax, ul: NM[L.R.K.ul],
+    DIST.m = { end: D.d[to], first: D.d[L.fv], mo: mo, tax: !!o.tax, ul: NM[L.R.K.ul], bot: !!BO,
       set: '원금 ' + usd(S.cap).replace('.00', '') + ' · ' + (S.mode === 'pre' ? '상장 전 포함(재현 가격 + 실제 일봉 · 1주 단위)' : S.mode !== 'sim' ? '실전(실제 일봉 · 1주 단위)' : '시뮬레이터 검증용(시뮬레이터 자료 · 소수 주)') + (S.lag ? ' · 하루 늦게 체결' : '') + ' · 수수료 ' + S.fee + '%' + (S.mode !== 'sim' ? ' + SEC · 분배금 원천징수 15%' : '') +
         ' · ' + (o.tax ? '양도세 22%(250만 원 공제 · ' + (S.tax === 'avg' ? '이동평균' : '선입선출') + ')' : S.tax === 'none' ? '양도세 제외' : '원/달러 자료가 없어 양도세 빼고') + (S.itax === 'on' ? ' · 이자소득세 15.4%' : '') };
     box.innerHTML = dhtml(); paint();
@@ -21595,11 +21986,21 @@ function S2PAGE(C) {
       tile('최대 낙폭(MDD)', '평균 ' + pc(M.mean), '중앙값 ' + pc(M.med) + ' · 최악 ' + pc(M.min) + '(' + M.lo.d + ' 시작)', 'r7d-mdd') +
       tile('시장 안에 있던 날', '평균 ' + pc(IN.mean, 0), '나머지는 현금(또는 대기 종목)') +
       tile(m.ul + ' 그냥 보유 (세후)', '평균 ' + pc(BN && BN.mean), '세전 평균 ' + pc(B && B.mean) + ' · MDD 평균 ' + pc(BM && BM.mean)) +
-      (Wn ? tile(C.nm + ' 이 더 높았던 시작일', Math.round(Ww / Wn * 100) + '%', n0(Ww) + ' / ' + n0(Wn) + '곳 · 둘 다 끝날 전부 팔고 ' + (m.tax ? '세금까지 낸' : '수수료 뺀') + ' 기준') : '') + '</div>';
+      (Wn ? tile(C.nm + ' 이 더 높았던 시작일', Math.round(Ww / Wn * 100) + '%', n0(Ww) + ' / ' + n0(Wn) + '곳 · 둘 다 끝날 전부 팔고 ' + (m.tax ? '세금까지 낸' : '수수료 뺀') + ' 기준') : '') + botTiles(R, key) + '</div>';
     h += '<div class="r7d-ch">' + (u.tab === 'cagr' ? histH(R72D.hist(R.map(function (r) { return r[key]; }), 5), 'up', Sm, '가로 = 연평균 수익률(CAGR) 5%p 구간' + (u.liq ? '(끝날 전부 판 금액)' : ''))
       : u.tab === 'mdd' ? histH(R72D.hist(R.map(function (r) { return r.mdd; }), 5), 'dn', M, '가로 = 최대 낙폭(MDD) 5%p 구간 — 왼쪽일수록 깊음')
       : u.tab === 'line' ? lineH(R, key) : yearH(R72D.years(R, key))) + '</div>';
     return h + cap() + '</div>';
+  }
+  /* [BOT] 분포 상자 — 같은 시작일의 '지금 자동매매 규칙'(바닥 분할매수 없이)과 비교 */
+  function botTiles(R, key) {
+    if (!DIST.m.bot) return '';
+    var k0 = key === 'liq' ? 'l0' : 'c0', C0 = R72D.summ(R, k0), M0 = R72D.summ(R, 'm0'), w = 0, l = 0, n = 0, sd = 0, md = 0, nm = 0, nb = 0;
+    R.forEach(function (r) { var a = r[key], b = r[k0]; if (isFinite(a) && isFinite(b)) { n++; sd += a - b; if (a > b + 1e-12) w++; else if (a < b - 1e-12) l++; } if (isFinite(r.mdd) && isFinite(r.m0)) { nm++; md += r.mdd - r.m0; } if (r.nb > 0) nb++; });
+    if (!C0 || !n) return '';
+    var dp = function (x) { return (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(2) + '%p'; };
+    return tile('지금 자동매매 규칙 (바닥 분할매수 없이)', '평균 ' + pc(C0.mean, 2), '중앙값 ' + pc(C0.med, 2) + ' · MDD 평균 ' + pc(M0 && M0.mean) + ' · 최악 ' + pc(M0 && M0.min), cl(C0.mean)) +
+      tile('바닥 분할매수로 달라진 시작일', '평균 ' + dp(sd / n), '나음 ' + n0(w) + ' · 못함 ' + n0(l) + ' · 같음 ' + n0(n - w - l) + '곳 · 한 번이라도 산 시작일 ' + n0(nb) + '곳 · MDD 평균 차이 ' + (nm ? dp(md / nm) : '—'), cl(sd));
   }
   function cap() {
     return '<p class="r7d-cap">시작일 = 돈을 넣는 날 · 연평균 = (끝 금액 ÷ 원금)^(365.25 ÷ 일수) − 1 · 최대 낙폭 = 날마다 평가금(현금 + 보유 × 종가)의 최고점 대비 · \'전부 팔고\' = 끝날 종가에 다 팔아 수수료' + (DIST.m.tax ? '와 그해·밀린 양도세까지 낸 금액' : '를 뺀 금액') + ' · ' + esc(DIST.m.set) + '</p>' +
@@ -21612,7 +22013,8 @@ function S2PAGE(C) {
     $(I + 'def').onclick = function () { apply(base('real')); };
     $(I + 'mode').onchange = function () { readUI(); var s = S; Array.prototype.forEach.call(root.querySelectorAll('select[data-k]'), function (e) { e.innerHTML = optsHtml(e.getAttribute('data-k'), s.p[e.getAttribute('data-k')]); }); modeHint(); sums(); if (s.per !== 'all' && !/^\d+$/.test(s.per)) s.per = 'all'; setPer(s.per); run(); };
     $(I + 'set').addEventListener('change', function (e) { if (e.target.closest('.s2-sec')) sums(); });
-    $(I + 'set').addEventListener('input', function (e) { if (e.target.id === I + 'fee') sums(); });
+    $(I + 'set').addEventListener('input', function (e) { if (e.target.id === I + 'fee' || e.target.id.indexOf(I + 'bot-') === 0) sums(); });
+    if (C.bot) $(I + 'bot-on').onchange = function () { sums(); if (S.per === 'rnd-done') S.per = 'custom'; run(); };   /* [BOT] 켜고 끄기 = 바로 다시 계산 */
     $(I + 'lag').onchange = function () { if (S.per === 'rnd-done') S.per = 'custom'; run(); };   /* 같은 날 ↔ 하루 늦게 바로 비교 */
     Array.prototype.forEach.call(root.querySelectorAll('#' + I + 'per button'), function (b) { b.onclick = function () { S.per = b.getAttribute('data-p'); setPer(S.per); run(); }; });
     [I + 'from', I + 'to'].forEach(function (id) { $(id).addEventListener('change', function () { S.per = 'custom'; setPer(''); }); });
@@ -21636,7 +22038,7 @@ function S2PAGE(C) {
   function start() { if (started) return; started = true; setHtml(); bind(); setPer(S.per); run(); }
   window[C.render] = function () { if (!document.getElementById(C.page) || !document.getElementById(C.page).classList.contains('active')) return; window.dcAdmin.when(start); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window[C.render]); else setTimeout(window[C.render], 0);
-  window[C.debug] = { S: function () { return S; }, last: function () { return LAST; }, run: run, dist: function () { return DIST; }, opts: function (D) { return engOpts(D); } };
+  window[C.debug] = { S: function () { return S; }, last: function () { return LAST; }, run: run, dist: function () { return DIST; }, opts: function (D) { return engOpts(D); }, bot: function () { return LAST && LAST.bo; } };
 }
 /* 화면마다 다른 것 — TQQQ 화면(S2CFG)은 공통화 전과 같은 값 · 종목 칸 선택지는 시뮬레이터 편집 창의 원래 7종목 그대로
    (2026-11-05 시뮬레이터에 SOXL·SOXX 가 들어왔지만 TQQQ 화면 선택지는 바꾸지 않음 — SOXL 은 'SOXL SMA 160 백테스트' 화면에서) */
@@ -21663,9 +22065,12 @@ if (typeof SMB !== 'undefined') {
     def: { sig: 'soxl', win: '160', ul: 'soxl', eb: '5', xb: '0.8', cb: '5', cs: '5', settle: '1', ohw: '14', oh: '75', coolw: '7', cool: '60', out: 'spy', cr: '0', din: '10', dout: '0', bga: 'soxl', bgw: '250', bg: '75' },
     tk: { sig: ['soxl', 'soxx', 'qqq', 'spy'], ul: ['soxl', 'soxx'], out: ['cash', 'spy', 'qqq', 'soxx'], bga: ['soxl', 'soxx', 'qqq', 'spy'] },
     title: 'SOXL SMA 160 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'SOXL SMA 160\'과 같은 규칙 · SOXL 160일 평균 → SOXL · 수수료·양도세 포함</span>',
-    defTitle: '상장 뒤 실제 일봉 · SOXL 160일 평균 → SOXL(살 때 평균보다 5% 위 · 팔 때 0.8% 아래 · 확인 5거래일 · 과열 RSI(14) 75 · 재진입 RSI(7) 60 · 팔았을 때 SPY · 이자 0% · SOXL 은 10거래일에 나눠 사기 · 버블 보험 SOXL 250일 +75%) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4%',
+    defTitle: '상장 뒤 실제 일봉 · SOXL 160일 평균 → SOXL(살 때 평균보다 5% 위 · 팔 때 0.8% 아래 · 확인 5거래일 · 과열 RSI(14) 75 · 재진입 RSI(7) 60 · 팔았을 때 SPY · 이자 0% · SOXL 은 10거래일에 나눠 사기 · 버블 보험 SOXL 250일 +75%) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4% · 바닥 분할매수 켬(SOX 선행 PER 18 이하 · SOXX 고점 대비 −37/−40/−44/−49/−55/−63% · 총자산 10%씩)',
     listed: 'SOXL 상장 2010-03 이후', splitEx: '2010년 SOXL 약 $0.4~0.9',
-    nm: 'SOXL SMA 160', warn: '160일 · 살 때 +5% · RSI 75/60 · 버블 75% 같은 설정은 1995~2026년 자료(2010년까지는 재현 가격)를 뒤져 고른 값이라 앞으로는 이보다 낮을 수 있어요(같은 방식으로 한쪽 구간만 보고 고른 설정은 다른 쪽에서 연 13~23% 정도)' };
+    nm: 'SOXL SMA 160', warn: '160일 · 살 때 +5% · RSI 75/60 · 버블 75% 같은 설정은 1995~2026년 자료(2010년까지는 재현 가격)를 뒤져 고른 값이라 앞으로는 이보다 낮을 수 있어요(같은 방식으로 한쪽 구간만 보고 고른 설정은 다른 쪽에서 연 13~23% 정도)',
+    /* 바닥 분할매수(덧붙이기 · 2026-12-01 사용자 요청 — 이 화면에서 먼저 보고 자동매매 적용 여부를 정함 · [SMA200-BOT] SMBB) — 기본 켬 · SOXX 52주 고점 대비 −37/−40/−44/−49/−55/−63% · 총자산 10%씩 · SOX 선행 PER 18 이하
+       (단계 = 과거 'SOXL 고점 대비 −80/−85/−90/−95/−99%일 때 SOXX 낙폭' 평균에서 · 프로젝트 문서 'SOXL-SMA160-바닥분할매수-지표-검증') */
+    bot: { on: true, lv: '37,40,44,49,55,63', tr: '10', pe: '18' } };
   S2PAGE(S2CFG); S2PAGE(SXCFG);
 }
 /* [/SMA200] */

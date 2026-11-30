@@ -2905,6 +2905,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .bt2 .f input[type=number], .bt2 .f select { background:var(--bg3); border:1px solid var(--card-border); border-radius:8px; padding:7px 9px; color:var(--text); font:inherit; min-width:0; width:100%; }
   .bt2 .f .hint { grid-column:2; color:var(--text3); font-size:12px; margin-top:-2px; line-height:1.5; }
   .bt2 .f > .cs-wrap { display:block; width:100%; max-width:360px; } .bt2 .f > .cs-wrap > .cs-btn { width:100%; }
+  .bt2 .f input.s2-txt { background:var(--bg3); border:1px solid var(--card-border); border-radius:8px; padding:7px 9px; color:var(--text); font:inherit; min-width:0; width:100%; max-width:360px; }   /* 바닥 분할매수 낙폭 단계 칸(쉼표 글) */
   .bt2 .f input[type=number] { max-width:360px; } .bt2 .f > .cs-wrap.s2-wide, .bt2 .f.s2-wf > .cs-wrap { max-width:620px; }
   .bt2 .s2-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-width:0; }
   .bt2 .s2-dates { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
