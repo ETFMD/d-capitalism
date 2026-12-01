@@ -156,6 +156,47 @@ ok(r.j.ok && rows.size === 1, '7일 넘게 조용한 기록부터 정리하고 �
   const cs = _test.cleanSch([{ w: 'x', n: 1 }, { w: '72', n: -5 }, { w: 'sma', n: 1e12, c: 'a', nd: 9e12 }, { w: 'sma', n: 2e12 }, { w: '72', n: 1.5e12, nd: 1.4e12 }, { w: '72', n: 1.6e12 }]);
   ok(JSON.stringify(cs) === JSON.stringify([{ w: 'sma', n: 1e12, c: null, nd: null }]), 'sch 정리(모르는 전략·잘못된 값 버림 · 4개까지만 봄 · 전략마다 하나)', cs);
 }
+// (2026-12-01) 서버(Cloudflare D1 한도 초과) 오류로 PC 신호를 못 받은 사고 — PC 가 직접 알리는 판(st.hs)이면 'PC 신호 없음' 끝에 안내 한 줄 ·
+//   PC 가 못 보내다가 다시 보낸 신호(hf · hk)면 '다시 들어왔어요'를 'PC 는 계속 돌았음 · 서버 쪽 오류'로 · noted:true → PC 는 같은 뜻 알림 생략
+{
+  const tS = Date.UTC(2026, 10, 30, 20, 38), cS = tS + 10 * M, ndS = Date.UTC(2026, 10, 30, 19, 8);   // 한국 12/1 05:38 판단 · 05:48 마감
+  const SCHH = [{ w: 'sma', n: tS, c: cS, nd: ndS }];
+  rows.clear(); sent = []; clock = Date.UTC(2026, 10, 30, 18, 47);   // 한국 03:47 마지막 신호
+  await post({ key: KEY, mid: MID, next: tS, cut: cS, st: { en: true, sch: SCHH, hs: 1 }, cred: { tg: TG } }); sent = [];
+  ok(JSON.parse(rows.get(id).st).hs === 1, 'st.hs(서버 오류 때 PC 가 직접 알림) 저장', rows.get(id).st);
+  clock = tS + 6 * M; await hbScan(env, clock);
+  const t1 = (sent[0] || { b: {} }).b.text || '';
+  ok(sent.length === 1 && /PC 신호 없음 — SMA 자동매매 마감 전 판단 시각\(12\/1 05:38\)/.test(t1) && /※ 이 서버\(Cloudflare\)가 오류로 PC 신호를 받지 못할 때도/.test(t1) && /생존 감시 서버\(d-capitalism · Cloudflare\)가 오류\(…\)를 내서 PC 신호를 받지 못하고 있어요/.test(t1),
+    'hs 인 PC: PC 신호 없음 끝에 서버 오류 안내 한 줄(PC 가 먼저 보내는 알림 이름)', t1);
+  // 다시 신호 — hf(처음 못 보낸 때 04:12) · hk srv → 'PC 는 계속 돌았음 · 이 서버(Cloudflare) 쪽 오류' · noted
+  sent = []; clock = Date.UTC(2026, 11, 1, 0, 2);   // 한국 09:02
+  r = await post({ key: KEY, mid: MID, next: tS + 24 * H, cut: cS + 24 * H, st: { en: true, sch: SCHH, hs: 1 }, hf: Date.UTC(2026, 10, 30, 19, 12), hk: 'srv' });
+  const t2 = (sent[0] || { b: {} }).b.text || '';
+  ok(r.j.ok && r.j.noted === true && sent.length === 1 && /✅ PC 신호가 다시 들어왔어요 — PC 프로그램은 계속 돌고 있었어요\. 12\/1 04:12 무렵부터 이 서버\(Cloudflare\) 쪽 오류로 신호를 받지 못했어요 \(끊긴 시간 약 5시간 15분\)/.test(t2) && !/멈춰 있던/.test(t2),
+    '다시 신호(hf 04:12 · srv) → PC 는 계속 돌았음 · 서버 쪽 오류 · 끊긴 시간 5시간 15분 · noted', [r.j, t2]);
+  sent = []; r = await post({ key: KEY, mid: MID, next: tS + 24 * H, st: { en: true, hs: 1 }, hf: Date.UTC(2026, 10, 30, 19, 12), hk: 'srv' });
+  ok(r.j.ok && r.j.noted === false && !sent.length, '알림을 이미 풀었으면(다시 들어옴 한 번) noted:false · 알림 없음', [r.j, sent.length]);
+  // 옛 PC 프로그램(hs 없음) → 안내 줄 없음 · hf 없음 → 예전 글('멈춰 있던 시간')
+  rows.clear(); sent = []; clock = Date.UTC(2026, 10, 30, 18, 47);
+  await post({ key: KEY, mid: MID, next: tS, cut: cS, st: { en: true, sch: SCHH }, cred: { tg: TG } }); sent = [];
+  clock = tS + 6 * M; await hbScan(env, clock);
+  ok(sent.length === 1 && !/※ 이 서버/.test(sent[0].b.text), '옛 PC 프로그램(hs 없음) → 안내 줄 없음', sent.map((x) => x.b.text));
+  sent = []; clock = Date.UTC(2026, 11, 1, 0, 2); r = await post({ key: KEY, mid: MID, next: tS + 24 * H, st: { en: true, sch: SCHH } });
+  ok(r.j.ok && r.j.noted === true && /✅ PC 신호가 다시 들어왔어요 \(멈춰 있던 시간 약 5시간 15분\)/.test(sent[0].b.text), 'hf 없음 → 예전 글(멈춰 있던 시간)', sent.map((x) => x.b.text));
+  // hk net(서버에 닿지 못함) · hf 가 마지막 신호보다 앞(이상한 값) → 예전 글
+  rows.clear(); sent = []; clock = Date.UTC(2026, 10, 30, 18, 47);
+  await post({ key: KEY, mid: MID, next: tS, cut: cS, st: { en: true, sch: SCHH, hs: 1 }, cred: { tg: TG } }); sent = [];
+  clock = tS + 6 * M; await hbScan(env, clock); sent = []; clock = Date.UTC(2026, 11, 1, 0, 2);
+  r = await post({ key: KEY, mid: MID, next: tS + 24 * H, st: { en: true, hs: 1 }, hf: Date.UTC(2026, 10, 30, 19, 12), hk: 'net' });
+  ok(/PC 가 이 서버에 연결하지 못해 신호를 받지 못했어요/.test((sent[0] || { b: {} }).b.text || ''), 'hk net → PC 가 서버에 연결하지 못함', sent.map((x) => x.b.text));
+  rows.clear(); sent = []; clock = Date.UTC(2026, 10, 30, 18, 47);
+  await post({ key: KEY, mid: MID, next: tS, cut: cS, st: { en: true, sch: SCHH, hs: 1 }, cred: { tg: TG } }); sent = [];
+  clock = tS + 6 * M; await hbScan(env, clock); sent = []; clock = Date.UTC(2026, 11, 1, 0, 2);
+  r = await post({ key: KEY, mid: MID, next: tS + 24 * H, st: { en: true, hs: 1 }, hf: Date.UTC(2026, 10, 30, 18, 0), hk: 'srv' });
+  ok(/멈춰 있던 시간 약/.test((sent[0] || { b: {} }).b.text || ''), 'hf 가 마지막 신호보다 앞(맞지 않는 값) → 예전 글', sent.map((x) => x.b.text));
+  await post({ key: KEY, mid: MID, next: tS + 24 * H, st: { en: true, hs: 'yes' } });
+  ok(!('hs' in JSON.parse(rows.get(id).st)), 'hs 는 숫자 1 일 때만 저장', rows.get(id).st);
+}
 const g = await hb(new Request('https://w/hb'), env, json), gj = await g.json();
 ok(gj.ok && gj.ready === true && gj.now === clock, 'GET /hb → 준비됨·지금 시각', gj);
 Date.now = realNow;

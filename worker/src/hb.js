@@ -11,6 +11,10 @@
  *     · sch 가 없으면(옛 PC 프로그램) 예전대로 next·cut 으로
  *   - 72시간 넘게 신호 없음(자동매매를 꺼 둔 때 등) → 하루 한 번 · 세 번까지
  *   - 알림 뒤 다시 신호가 오면 '✅ 다시 들어옴'
+ *     · (2026-12-01) PC 가 못 보내다가 다시 보낸 신호에 hf(처음 못 보낸 때)·hk(srv = 서버가 답했는데 오류 · net = 서버에 닿지 못함)를 실으면
+ *       'PC 프로그램은 계속 돌았고 그때부터 서버 쪽 오류로(또는 서버에 연결하지 못해) 신호를 못 받았어요'로 — 응답 noted:true(이 알림을 보냄 → PC 는 같은 뜻의 알림을 생략)
+ *   - (2026-12-01) st.hs = 이 PC 는 서버 오류로 신호를 못 보내면 직접 '서버 문제 · PC 정상' 알림을 보냄 → 'PC 신호 없음' 알림 끝에 그 안내 한 줄
+ *     (사고: Cloudflare D1 하루 읽기 한도 초과 12-01 03:58~09:00 KST — 이 Worker 가 500 이라 PC 신호를 못 받았는데 'PC 프로그램이 실행되지 않았어요'라고 알림 · PC 는 정상)
  * · 같은 텔레그램(알림 대상)으로 다른 PC 가 3시간 안에 신호를 보냈으면 '두 PC 에서 도는 중'(주문이 두 번 들어갈 수 있음) 경고 · 옛 기록은 새 등록이 이어받음
  * · 남용 막기: 기록 30개까지(7일 넘게 조용한 것부터 정리) · 본문 4KB · 30일 넘게 신호 없으면 지움 · 알림은 저장된 대상에게만
  * · 알림 대상을 풀 수 없으면(HB_KEY 바뀜) 지우고 → PC 의 다음 신호에 need:cred 로 다시 받음
@@ -71,6 +75,7 @@ function cleanSt(s) {
   s = s && typeof s === 'object' ? s : {};
   const o = { en: s.en ? 1 : 0, pz: s.pz ? 1 : 0, tgf: Math.min(9999, Math.max(0, Math.floor(+s.tgf) || 0)), v: String(s.v || '').slice(0, 16) };
   const sch = cleanSch(s.sch); if (sch.length) o.sch = sch;
+  if (s.hs === 1) o.hs = 1;   /* PC 가 서버 오류 때 직접 알림(위 머리말) */
   return o;
 }
 
@@ -100,6 +105,8 @@ const l1 = (r, s, now) => s.w === 'sma'
   : '🚨 PC 신호 없음 — 72루틴 주문 시각(' + kst(s.n) + ')이 ' + dur(now - s.n) + ' 지났는데 PC 프로그램이 실행되지 않았어요 (마지막 신호 ' + kst(r.last) + ').\nPC 전원·절전·인터넷·윈도우 업데이트 재시작을 확인해 주세요.' + (s.c && now < s.c ? ' LOC 접수 마감(' + kst(s.c) + ') 전에 프로그램이 다시 돌면 오늘 주문을 넣어요.' : '');   /* 일정의 72루틴 시각·마감(예전 r.next 는 두 전략 중 빠른 것 — SMA 200 시각이 나올 수 있었음 · 2026-10-22 독립 검토) */
 const l2 = (r, s) => '🚨 아직 PC 신호가 없어요 — ' + NAME[s.w] + ' LOC 접수 마감(' + kst(s.c) + ')까지 1시간 남았어요. 지금 PC 를 켜면 오늘 주문을 넣을 수 있어요.';
 const a3 = (r, now) => '⚠ PC 프로그램 신호가 ' + dur(now - r.last) + '째 없어요 (마지막 ' + kst(r.last) + '). 일부러 끈 거면 무시해도 돼요 — 프로그램 설정에서 생존 감시를 끄면 이 알림도 멈춰요.';
+/* 'PC 신호 없음' 끝 안내 — 서버 오류 때 직접 알리는 PC(st.hs)만 (옛 PC 프로그램은 그 알림을 보내지 않음) */
+const HS = '※ 이 서버(Cloudflare)가 오류로 PC 신호를 받지 못할 때도 이 알림이 갈 수 있어요 — 그때는 PC 가 먼저 "⚠ 생존 감시 서버(d-capitalism · Cloudflare)가 오류(…)를 내서 PC 신호를 받지 못하고 있어요" 알림을 보내요. 그 알림을 받았다면 PC 는 정상이에요.';
 
 export async function hb(req, env, json) {
   const now = Date.now();
@@ -129,6 +136,7 @@ export async function hb(req, env, json) {
     if (n && n.n >= MAX_ROWS) return json({ ok: false, error: 'full' }, 429);
   }
   const alarm = row ? parse(row.alarm) : {}, notes = [];
+  let rec = false;   /* 이번에 '다시 들어왔어요'를 보냄 */
   if (b.cred) {   /* 같은 알림 대상의 다른 기록 — 다른 PC(mid 다름)가 3시간 안에 돌았으면 경고 · 옛 기록은 이 등록이 이어받음 */
     const others = ((await env.DB.prepare(SQL.same).bind(tgh, id).all()).results) || [];
     if (others.length) {
@@ -139,12 +147,19 @@ export async function hb(req, env, json) {
       await env.DB.prepare(SQL.dropSame).bind(tgh, id).run();
     }
   }
-  if (alarm.on && row) { notes.push('✅ PC 신호가 다시 들어왔어요 (멈춰 있던 시간 약 ' + dur(now - row.last) + ').'); delete alarm.on; delete alarm.a3n; }
+  if (alarm.on && row) {
+    const hf = num(b.hf), hk = b.hk === 'srv' ? 'srv' : b.hk === 'net' ? 'net' : null;
+    notes.push(hf && hk && hf > row.last && hf <= now
+      ? '✅ PC 신호가 다시 들어왔어요 — PC 프로그램은 계속 돌고 있었어요. ' + kst(hf) + ' 무렵부터 ' + (hk === 'srv' ? '이 서버(Cloudflare) 쪽 오류로' : 'PC 가 이 서버에 연결하지 못해') + ' 신호를 받지 못했어요 (끊긴 시간 약 ' + dur(now - row.last) + ').'
+      : '✅ PC 신호가 다시 들어왔어요 (멈춰 있던 시간 약 ' + dur(now - row.last) + ').');
+    delete alarm.on; delete alarm.a3n; rec = true;
+  }
   const st = JSON.stringify(cleanSt(Object.assign({}, b.st, { v: b.v })));
   const ds = /^\d{4}-\d{2}-\d{2}$/.test(String(b.ds || '')) ? b.ds : null;
   await env.DB.prepare(SQL.put).bind(id, tgh, mid, cred, now, num(b.next), num(b.cut), ds, st, JSON.stringify(alarm), now).run();
-  if (notes.length) { try { await deliver(env, cred, notes.join('\n\n')); } catch (e) { /* 알림 실패는 신호 기록과 따로 */ } }
-  return json({ ok: true, now, cred: true });
+  let noted = false;
+  if (notes.length) { try { noted = await deliver(env, cred, notes.join('\n\n')); } catch (e) { /* 알림 실패는 신호 기록과 따로 */ } }
+  return json({ ok: true, now, cred: true, noted: !!(noted && rec) });   /* noted: '다시 들어왔어요'를 보냄 → PC 는 같은 뜻의 정상 알림을 생략 */
 }
 
 /** cron(15분마다) — 놓친 주문 시각 · 오래 조용함 */
@@ -169,6 +184,7 @@ export async function hbScan(env, now) {
     }
     if (now - r.last >= SILENT && (!a.a3 || now - a.a3 >= DAY) && (a.a3n || 0) < 3) { msgs.push(a3(r, now)); mark.push(() => { a.a3 = now; a.a3n = (a.a3n || 0) + 1; a.on = a.on || now; }); }
     if (!msgs.length) continue;
+    if (parse(r.st).hs) msgs.push(HS);
     let ok = false;
     try { ok = await deliver(env, r.cred, msgs.join('\n\n')); }
     catch (e) { ok = false; if (e && e.unseal) await env.DB.prepare(SQL.noCred).bind(r.id).run(); }   /* 풀 수 없는 알림 대상 → 지움 → PC 의 다음 신호에 need:cred 로 다시 받음 */
