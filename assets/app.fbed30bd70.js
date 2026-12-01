@@ -6844,13 +6844,20 @@ var TAX = (function () {
   function repTxt(x) { return md(x[1]) + ' 발표 · ' + (+x[2].slice(5, 7)) + '월 분기 EPS ' + num(x[3], 2) + '달러' + (x[4] === 'press' ? ' · 재무는 회사 발표 자료' : x[4] ? '' : ' · 분기 재무는 자료 대기'); }
   function staleBox() {
     var s = S.sum, b = $('sm-stale'), x = s && s[etf()], st = x && x.stale || [], rp = (x && x.rep || []).filter(function (r) { return recent(x.date, r[1]); });
-    if (!st.length && !rp.length) { b.hidden = true; b.innerHTML = ''; return; }
+    /* 지금 쓰는 보유 내역 날짜(지수 정기 변경 뒤 자동 갱신 — summary.json hold · 2026-12-01) · 기업 표에 아직 없는 새 종목 */
+    var kd = function (d) { return d ? (+d.slice(0, 4)) + '년 ' + (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' : ''; };
+    if (s) [].forEach.call(document.querySelectorAll('[data-sm-hold]'), function (el) { var y = s[el.getAttribute('data-sm-hold')]; if (y && y.hold) el.textContent = kd(y.hold); });
+    var hn = x && x.hnew || [], hsd = x && x.hseen && x.date ? (Date.parse(x.date) - Date.parse(x.hseen)) / 864e5 : 0;   /* 보유 내역 확인이 열흘 넘게 멈춤 */
+    if (!st.length && !rp.length && !hn.length && !(hsd > 10)) { b.hidden = true; b.innerHTML = ''; return; }
     var F = S.F[etf()], nm = function (sym) { var c = F && F.comp.filter(function (x) { return x.sym === sym; })[0]; return c ? esc(c.ko) + ' ' : ''; };
     b.innerHTML = (st.length ? '<b>반영 대기</b> — 실적을 발표했지만 새 실제 EPS가 아직 자료원(야후·나스닥)에 올라오지 않은 종목: ' + st.map(function (x) { return nm(x[0]) + esc(x[0]) + '(' + md(x[1]) + ' 발표)'; }).join(', ') +
         '. 올라오는 대로(보통 몇 시간 안) 자동으로 반영되며, 그때까지 이 종목의 PER은 이전 EPS로 계산합니다.' : '') +
       (rp.length ? (st.length ? '<br>' : '') + '<b class="sm-ok">새 실적 반영</b> — ' + rp.slice(0, 8).map(function (x) { return nm(x[0]) + esc(x[0]) + '(' + repTxt(x) + ')'; }).join(', ') +
-        '. 기업 PER·지수 PER·분기 실적에 들어갔습니다.' : '');
-    b.className = 'sm-stale' + (st.length ? '' : ' ok');
+        '. 기업 PER·지수 PER·분기 실적에 들어갔습니다.' : '') +
+      (hn.length ? (st.length || rp.length ? '<br>' : '') + '<b>구성 종목 변경</b> — ' + kd(x.hfrom) + '부터 새 보유 내역(' + kd(x.hold) + ')으로 계산합니다. 새로 들어온 ' +
+        hn.map(function (h) { return esc(h[0]) + (h[1] != null ? '(' + num(h[1], 2) + '%)' : ''); }).join(', ') + '은 지수 PER에는 들어가고, 아래 기업 표·재무는 준비 중입니다.' : '') +
+      (hsd > 10 ? (st.length || rp.length || hn.length ? '<br>' : '') + '<b>보유 내역 확인 멈춤</b> — Zacks 보유 내역을 ' + kd(x.hseen) + ' 뒤로 받지 못했습니다. 그사이 지수 정기 변경이 있었다면 아직 반영되지 않았을 수 있습니다.' : '');
+    b.className = 'sm-stale' + (st.length || hn.length || hsd > 10 ? '' : ' ok');
     b.hidden = false;
   }
 

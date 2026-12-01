@@ -6,7 +6,8 @@
   (그날 실적 발표가 없으면 EPS 가 같아 PER 비율 = 바구니 가격 비율 근처 · 발표 날은 더 넓게)
 · 실적 반영(eps.json): 새 실제 분기가 기준 뒤로 3달 간격으로 이어지고 발표일이 순서대로 · 예상 4개 · 모든 종목 EPS 창이 마지막 날에 만들어짐
 · 분기·연간 재무: '발표'(정식 공시 전) 줄은 종목마다 맨 끝에만
-· 기업 표: 30종목 · 비중 합 100 · 시가총액 합 = summary · 요약(summary.json) = 일별 PER 마지막 줄
+· 기업 표: 20~40종목 · 비중 합 100(새로 들어와 기업 표에 아직 없는 종목 비중은 뺌) · 시가총액 합 = summary · 요약(summary.json) = 일별 PER 마지막 줄
+· 보유 바구니 구간(hold.json — 지수 정기 변경): 시작일 순서 · 기준일 뒤 · 날마다 hold = 그날 바구니 · 새 종목 EPS 순서 · holdings.py 낱낱
 표준 라이브러리만 · 실패하면 종료 코드 1"""
 import datetime, hashlib, json, os, sys
 
@@ -79,6 +80,66 @@ def eps_check(base):
     return rd, X
 
 
+def hold_check_data(base):
+    """보유 바구니 구간(hold.json — 지수 정기 변경 · 2026-12-01) 모양 → {ETF: {'seg': [...]}} (파일이 없으면 빈 구간)"""
+    try:
+        H = load('hold.json')
+        H['_file'] = True
+    except FileNotFoundError:
+        H = {}
+    frozen = base['basis']
+    for e in ('SOXX', 'SOXQ'):
+        st = H.setdefault(e, {})
+        segs = st.setdefault('seg', [])
+        fr = [S.get('from') for S in segs]
+        ok(all(isodate(x or '') for x in fr) and fr == sorted(set(fr)) and all(x > frozen for x in fr), f'hold {e} 구간 시작일 {fr}')
+        for S in segs:
+            ok(isodate(S.get('hold') or '') and S['hold'] < S['from'], f'hold {e} {S.get("from")} 보유 내역 날짜 {S.get("hold")}')
+            pos = S.get('pos') or []
+            ok(len(pos) >= 15 and all(num(x.get('v')) and x['v'] > 0 and num(x.get('p0')) and x['p0'] > 0 and x['t'] in (S.get('all') or {}) for x in pos), f'hold {e} {S["from"]} 바구니 {len(pos)}종목')
+            ok(num(S.get('unc')) and S['unc'] >= 0 and 90 <= sum((S.get('w') or {}).values()) <= 101, f'hold {e} {S["from"]} 가격 없는 보유액·비중 합')
+        if st.get('pend'):
+            ok(isodate(st['pend'].get('hold') or '') and st['pend'].get('eq'), f'hold {e} 확인 대기 모양')
+    for t, x in (H.get('eps') or {}).items():
+        act = [v for v in x.get('s') or [] if not v[2]]
+        ok(len(act) >= 4 and len(x.get('d') or []) == len(act) and x['d'] == sorted(x['d']) and sum(1 for v in x['s'] if v[2]) == 4 and
+           all(x['s'][i + 1][0] - x['s'][i][0] == 3 for i in range(len(x['s']) - 1)), f'hold 새 종목 {t} EPS 순서')
+    unit_holdings()
+    return H
+
+
+def unit_holdings():
+    """scripts/semis/holdings.py 낱낱 — Zacks 화면 읽기 · 정기 변경일 · 비중 차이 · 할 일 판단(그대로 · 처음 봄 · 확인 · 기다림)"""
+    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'semis'))
+    import holdings as HL
+    html = 'x As of Nov 30, 2026 04:00 PM ET y etf_holdings.formatted_data = [ [ "NVIDIA Corp", "<button rel=\\"NVDA\\">NVDA</button>", "1,649,571", "12.23", "-1", "" ] , [ "Cash", "<span>USD</span>", "-1", "0.02", "", "" ] ] ;'
+    z = HL.parse_zacks(html)
+    ok(z['asof'] == '2026-11-30' and z['rows'][0] == ['NVDA', 1649571.0, 12.23] and z['rows'][1][0] == 'USD', 'holdings Zacks 읽기 %s' % z)
+    ok(HL.third_friday(2026, 12).isoformat() == '2026-12-18' and HL.third_friday(2027, 3).isoformat() == '2027-03-19', 'holdings 셋째 금요일')
+    ok(HL.rebal_between('2026-11-30', '2026-12-21') == '2026-12-18' and HL.rebal_between('2026-12-18', '2026-12-21') is None and HL.rebal_between('2026-10-02', '2026-11-30') is None, 'holdings 정기 변경일 사이')
+    px = {'A': 100.0, 'B': 50.0, 'C': 10.0}
+    old = {'A': 10.0, 'B': 20.0, 'C': 100.0}
+    flow = {k: v * 1.07 for k, v in old.items()}
+    ok(HL.diff(old, flow, px, set(old), set(flow)) == ([], [], 0.0), '돈이 들고 남(같은 비율) → 바뀐 것 아님')
+    rb = dict(flow, A=flow['A'] * 1.1)
+    a, d, dw = HL.diff(old, rb, px, set(old), set(rb))
+    ok(not a and not d and dw > HL.W_TOL, '비중 조정 → 바뀜 %s' % dw)
+    st = {}
+    ok(HL.decide(st, '2026-11-30', flow, px, old, set(old))[0] == 'same', '판단: 그대로')
+    act, p = HL.decide(st, '2026-12-18', rb, px, old, set(old))
+    ok(act == 'pend' and p['hold'] == '2026-12-18', '판단: 처음 봄 → 확인 대기')
+    st['pend'] = p
+    ok(HL.decide(st, '2026-12-18', rb, px, old, set(old))[0] == 'wait', '판단: 같은 날짜 → 기다림')
+    act2, p2 = HL.decide(st, '2026-12-21', {k: v * 1.01 for k, v in rb.items()}, px, old, set(old))
+    ok(act2 == 'confirm' and p2['hold'] == '2026-12-18', '판단: 다음 보유 내역에서도 같음 → 확정(처음 본 날 바구니)')
+    act3, p3 = HL.decide(st, '2026-12-21', dict(rb, B=rb['B'] * 1.3), px, old, set(old))
+    ok(act3 == 'pend' and p3['hold'] == '2026-12-21', '판단: 다음 날 또 다름 → 새로 확인 대기')
+    st2 = {'seen': '2026-12-21'}
+    ok(HL.decide(st2, '2026-12-21', rb, px, old, set(old))[0] == 'wait', '판단: 이미 본 날짜 → 기다림')
+    a4, d4, _ = HL.diff(old, {'A': 10.0, 'B': 20.0, 'D': 5.0}, dict(px, D=20.0), set(old), {'A', 'B', 'D'})
+    ok(a4 == ['D'] and d4 == ['C'], '종목이 들고 남')
+
+
 def behind_check():
     """빠른 갱신(--quick)이 일별 PER 이 시세 자료보다 늦은 것을 알아보는지 (2026-12-01 — 예약 실행이 빠진 날 전체 갱신으로) · 임시 폴더의 가짜 자료로"""
     import tempfile
@@ -102,7 +163,10 @@ def behind_check():
             put('2026-11-26', '2026-11-27')
             ok(U.pe_behind() is None, '빠른 갱신: 시세가 더 앞(휴장 등)이면 늦지 않음')
             os.remove(os.path.join(t, 'data', 'etfcagr.json'))
-            ok(U.pe_behind() is None, '빠른 갱신: 시세 자료를 못 읽으면 예전처럼(빠른 갱신 그대로)')
+            import contextlib, io
+            with contextlib.redirect_stdout(io.StringIO()):   # 그 안내 줄이 시험 결과 첫 줄(회귀 화면에 보이는 줄)을 가리지 않게
+                r4 = U.pe_behind()
+            ok(r4 is None, '빠른 갱신: 시세 자료를 못 읽으면 예전처럼(빠른 갱신 그대로)')
         finally:
             U.ROOT, U.DIR = r0, d0
 
@@ -111,6 +175,7 @@ def main():
     base = load('base.json')
     frozen = base['basis']
     summ = load('summary.json')
+    HD = hold_check_data(base)
     ok(isodate(summ.get('basis', '')) and isodate(summ.get('eps_asof', '')), 'summary 기준일')
     rd, X = eps_check(base)
     ok(X is None or isodate(summ.get('eps_at') or ''), 'summary eps_at')
@@ -139,10 +204,17 @@ def main():
         # 기준일 뒤: 실적 발표가 없는 날은 EPS 가 같아 PER 은 가격만 따라 움직임 (하루 30% 넘게 움직이면 가격 자료 이상)
         aft = [r for r in rows if r['date'] > frozen]
         prev = next((r for r in reversed(rows) if r['date'] <= frozen), None)
-        bt0 = {x['t'] for x in base['etf'][e.upper()]['pe']['pos']}
+        segs = HD[e.upper()]['seg']
+        bt0 = {x['t'] for x in base['etf'][e.upper()]['pe']['pos']} | {x['t'] for S in segs for x in S['pos']}
+        froms = {S['from'] for S in segs}
         for r in aft:
             rep_day = any(r['date'] >= dd > prev['date'] for t in bt0 for dd in rd.get(t, ())) if prev else False
-            ok(r['hold'] == base['etf'][e.upper()]['pe']['hold'], f'{e} {r["date"]} 보유 기준 {r["hold"]}')
+            rep_day = rep_day or r['date'] in froms   # 보유 바구니가 바뀐 날(지수 정기 변경)도 PER 변화를 넓게
+            G = None
+            for S in segs:
+                if S['from'] <= r['date']:
+                    G = S
+            ok(r['hold'] == (G['hold'] if G else base['etf'][e.upper()]['pe']['hold']), f'{e} {r["date"]} 보유 기준 {r["hold"]} ≠ 그날 바구니 {(G or base["etf"][e.upper()]["pe"])["hold"]}')
             for k in ('pe_ttm', 'pe_mix', 'pe_ntm'):
                 if prev and prev.get(k) and r.get(k):
                     ok(abs(r[k] / prev[k] - 1) < 0.3, f'{e} {r["date"]} {k} 하루 변화 {prev[k]}→{r[k]}')
@@ -156,9 +228,12 @@ def main():
         # 기업 표
         cc = fin['c']['c']
         comp = [dict(zip(cc, r)) for r in fin['c']['r']]
-        ok(len(comp) == 30 and len({c['sym'] for c in comp}) == 30, f'{e} 기업 수 {len(comp)}')
+        ok(20 <= len(comp) <= 40 and len({c['sym'] for c in comp}) == len(comp), f'{e} 기업 수 {len(comp)}')
+        if HD.get('_file') or 'hold' in s:   # hold.json 이 생긴 뒤(보유 바구니 자동 갱신 첫 실행 뒤)부터 — 그 전 자료는 이 칸이 없음
+            ok(s.get('hold') == last['hold'] and isodate(s.get('hfrom') or '') and isinstance(s.get('hnew'), list), f'{e} summary 보유 바구니 칸')
         w = [c['weight'] for c in comp if c.get('weight') is not None]
-        ok(len(w) >= 28 and abs(sum(w) - 100) < 0.2, f'{e} 비중 합 {sum(w):.2f} ({len(w)}곳)')
+        nw = sum(x[1] or 0 for x in s.get('hnew') or [])   # 기업 표에 아직 없는 새 종목 비중
+        ok(len(w) >= len(comp) - 2 and abs(sum(w) - (100 - nw)) < 0.2, f'{e} 비중 합 {sum(w):.2f} ({len(w)}곳 · 새 종목 {nw:.2f}%)')
         ok([c['weight'] or 0 for c in comp] == sorted([c['weight'] or 0 for c in comp], reverse=True), f'{e} 비중 순서')
         for c in comp:
             ok(num(c.get('px')) and c['px'] > 0 and num(c.get('mcap_usd')) and c['mcap_usd'] > 0, f'{e} {c["sym"]} 가격·시가총액')
@@ -170,16 +245,17 @@ def main():
         # 실시간 반영 자료(화면 computeLive): 마지막 날 PER 바구니 비중 합 1 · 종목 = 기준 바구니 · 기업 표 종목·시가총액·종가 = fin
         lv = s.get('live') or {}
         pos = lv.get('pos') or []
-        bt = {x['t'] for x in base['etf'][e.upper()]['pe']['pos']}
+        bt = {x['t'] for x in base['etf'][e.upper()]['pe']['pos']} | {x['t'] for S in HD[e.upper()]['seg'] for x in S['pos']}
         ok(lv.get('d') == last['date'], f'{e} live 날짜 {lv.get("d")} ≠ {last["date"]}')
         ok(len(pos) >= 20 and abs(sum(p[1] for p in pos) - 1) < 1e-4 and all(p[0] in bt and p[1] > 0 and num(p[2]) and p[2] > 0 for p in pos), f'{e} live 바구니 ({len(pos)}종목 · 비중 합 {sum(p[1] for p in pos):.6f})')
         sy = {x[0]: x for x in lv.get('syms') or []}
         ok(set(sy) == {c['sym'] for c in comp} and all(sy[c['sym']][1] == c['mcap_usd'] and sy[c['sym']][2] == c['px'] for c in comp), f'{e} live 기업 표 = fin 과 다름')
         syms = {c['sym'] for c in comp}
+        once = syms | {c['sym'] for c in base['etf'][e.upper()]['companies']}   # 지수에서 빠진 기준 종목의 재무 줄은 남겨 둠(다시 들어오면 그대로 씀)
         for kk in ('q', 'a'):
             qc = fin[kk]['c']
             qr = [dict(zip(qc, r)) for r in fin[kk]['r']]
-            ok(len(qr) > 300 and all(r['sym'] in syms for r in qr), f'{e} {kk} 줄 {len(qr)}')
+            ok(len(qr) > 300 and all(r['sym'] in once for r in qr), f'{e} {kk} 줄 {len(qr)}')
             by = {}
             for r in qr:
                 by.setdefault(r['sym'], []).append(r['end'])
@@ -194,7 +270,7 @@ def main():
             for r in qr:
                 if r['end'] > base['eps_asof'] and r.get('rev') is not None:
                     ok(num(r['rev']) and r['rev'] > 0 and (r.get('opm') is None or -1000 < r['opm'] <= 100), f'{e} {kk} {r["sym"]} {r["end"]} 새 줄 값 범위')
-            ok(set(by) <= syms and len(by) >= 29, f'{e} {kk} 기업 {len(by)}')   # 세레브라스(2026-05 상장)는 연간 자료가 아직 없음
+            ok(set(by) <= once and len(set(by) & syms) >= len(syms) - 1, f'{e} {kk} 기업 {len(by)}')   # 세레브라스(2026-05 상장)는 연간 자료가 아직 없음
             mc = {}
             for r in qr:
                 if r['mcap'] and r['mcap'] > 0:

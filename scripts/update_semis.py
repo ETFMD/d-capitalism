@@ -7,12 +7,13 @@
   soxx_fin.json · soxq_fin.json   구성 종목 표(c) · 분기(q) · 연간(a) — 새 분기 줄은 scripts/semis/stmt.py(정식 공시 XBRL · 그 전 보도자료 '발표' 줄 · 해외 = 야후)
   soxx_pe.json  · soxq_pe.json    일별 PER — frozen(마지막 보유 내역을 쓰기 전날)까지는 파이프라인 값 그대로, 그 뒤 날짜는 매번 다시 계산(종가 + 그날까지 발표된 실제 EPS + 최신 예상)
   summary.json                    맨 위 요약(지수 PER 지금 값·역대 위치·합계·실적 반영 상태)
+  hold.json                       기준 뒤 보유 바구니 구간(scripts/semis/holdings.py — Zacks 보유 내역을 전체 갱신 때마다 받아 지수 정기 변경·종목 변경이면 새 구간) · 새 종목 EPS 기준
 
 계산 (파이프라인과 같은 식 — 기준일 값을 기준 EPS 로 똑같이 다시 만들어 보고 다르면 멈춤)
   · 기업 PER(후행·혼합·선행) = 미국 상장 가격 ÷ 그날 EPS 창(최근 4개 실제 · 최근 2개 + 다음 2개 · 다음 4개 예상) — 기준 뒤 분할은 같은 내려받기 안의 가격 비율로 보정
   · 시가총액(현지 통화) = 기준 시가총액 × 현지 가격 비율 · 달러 환산 = × 그날 환율 · 회계 PER = 시가총액 ÷ 최근 4개 분기 순이익 · PBR·배당수익률 = 최근 분기 자본·배당 기준
-  · ETF 비중 = 보유 주식 수(SOXX: Zacks 2026-09-30 · SOXQ: Zacks 2026-10-02) × 가격 → 합 100%
-  · 일별 PER = Σ 보유 주식 수 × 그날 종가 ÷ Σ 보유 주식 수 × EPS (적자 포함 합산 · 마지막 보유 내역 · 종목별 EPS 는 발표 순서로 그날까지 발표된 분기)
+  · ETF 비중 = 보유 주식 수(기준 SOXX: Zacks 2026-09-30 · SOXQ: Zacks 2026-10-02 → 그 뒤 hold.json 구간 — 지수 3·6·9·12월 정기 변경 · 2026-12-01) × 가격 → 합 100%
+  · 일별 PER = Σ 보유 주식 수 × 그날 종가 ÷ Σ 보유 주식 수 × EPS (적자 포함 합산 · 그날 쓰는 보유 바구니 — 기준 또는 hold.json 구간 · 종목별 EPS 는 발표 순서로 그날까지 발표된 분기)
   · 실적 반영: 실적발표 캘린더(data/earnings.json)에 새 발표가 보이면 → 야후(·나스닥) 실제 EPS 가 기준과 같은 기준인지 확인하고 붙임 → 8-K 보도자료로 분기 재무('발표' 줄) → 정식 공시가 나오면 XBRL 값으로
 
   python3 scripts/update_semis.py                 # 전체(종가 · 모든 종목 EPS 예상·재무 확인) — 평일 아침·토요일
@@ -30,6 +31,7 @@ UAS = ('Mozilla/5.0', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537
 WORKER = 'https://etfmd-counter.gusrudgma.workers.dev/etf?m=u&s='   # 사이트 Worker — 야후 일봉 그대로(야후가 막힐 때만)
 FXSYM = {'TWD': 'TWD=X', 'EUR': 'EURUSD=X', 'KRW': 'KRW=X'}
 REPLAY = None
+HOLD = None   # data/semis/hold.json — 기준 뒤 보유 바구니 구간 · 새 종목 EPS (holdings.py · 2026-12-01)
 
 
 def log(*a):
@@ -163,26 +165,35 @@ def eps_at(e, d):
     return (sum(x[1] for x in q[:4]), q[2][1] + q[3][1] + q[4][1] + q[5][1], sum(x[1] for x in q[4:]), sum(1 for x in q[4:] if x[2]))
 
 
-def pe_rows(etf, B, EM=None):
+def pe_rows(etf, B, EM=None, SEG=None):
     """마지막 보유 내역을 쓰는 첫날(B['from'])부터 오늘까지 일별 PER 다시 계산 (daily.py · soxq_daily.py 와 같은 식·반올림)
-    EM = 종목별 EPS 순서(기준 + 실적 반영) — None 이면 기준 EPS(재현 확인용)"""
+    EM = 종목별 EPS 순서(기준 + 실적 반영) — None 이면 기준 EPS(재현 확인용)
+    SEG = 기준 뒤 보유 바구니 구간(hold.json — 지수 정기 변경 · 2026-12-01) — 날마다 그날 from 이 지난 마지막 구간의 바구니 · None 이면 기준 바구니만(재현 확인용)"""
     P = B['pe']
     ref = chart('^SOX' if P['ref'] == '_SOX' else P['ref'])['c']
     etfp = chart(P['px'])['c']
-    s0 = on_or_before(ref, P['hold'], 5)
-    pos = []
-    for x in P['pos']:
-        c = chart(x['t'])['c']
-        p0 = on_or_before(c, P['hold'], 5)
-        if p0 is None:
-            raise RuntimeError(f'{etf} 바구니 {x["t"]}: 보유일 가격 없음')
-        pos.append((x['t'], x['v'] / p0, p0 / x['p0'], c, (EM if EM is not None else P['eps']).get(x['t'])))   # n = 보유액 ÷ 오늘 받은 보유일 가격 · EPS 배율 = 분할 보정
+
+    def prep(S, eps):
+        s0 = on_or_before(ref, S['hold'], 5)
+        pos = []
+        for x in S['pos']:
+            c = chart(x['t'])['c']
+            p0 = on_or_before(c, S['hold'], 5)
+            if p0 is None:
+                raise RuntimeError(f'{etf} 바구니 {x["t"]}: 보유일({S["hold"]}) 가격 없음')
+            pos.append((x['t'], x['v'] / p0, p0 / x['p0'], c, (eps or {}).get(x['t'])))   # n = 보유액 ÷ 오늘 받은 보유일 가격 · EPS 배율 = 분할 보정
+        return {'from': S['from'], 'hold': S['hold'], 's0': s0, 'unc': S.get('unc') or 0.0, 'pos': pos}
+    segs = [prep(P, EM if EM is not None else P['eps'])] + [prep(S, EM) for S in (SEG or [])]
     days = sorted(d for d in ref if d >= P['from'])
     out, parts = [], {}
+    k = 0
     for d in days:
+        while k + 1 < len(segs) and segs[k + 1]['from'] <= d:
+            k += 1
+        G = segs[k]
         cov = allv = Et = Em = En = estw = 0.0
         pp = []
-        for t, n, f, c, e in pos:
+        for t, n, f, c, e in G['pos']:
             p = c.get(d)
             if p is None:
                 continue
@@ -198,10 +209,10 @@ def pe_rows(etf, B, EM=None):
             estw += n * ntm * est / 4 if ntm else 0
         if cov == 0:
             continue
-        uncv = P['unc'] * (ref[d] / s0)
+        uncv = G['unc'] * (ref[d] / G['s0'])
         row = {'date': d, 'cov': round(cov / (allv + uncv) * 100, 1),
                'pe_ttm': round(cov / Et, 2) if Et > 0 else None, 'pe_mix': round(cov / Em, 2) if Em > 0 else None, 'pe_ntm': round(cov / En, 2) if En > 0 else None,
-               'est': round(estw / En * 100, 1) if En > 0 else None, 'hold': P['hold']}
+               'est': round(estw / En * 100, 1) if En > 0 else None, 'hold': G['hold']}
         if etf == 'SOXX':
             if d not in etfp:
                 continue
@@ -215,7 +226,7 @@ def pe_rows(etf, B, EM=None):
     return out, parts
 
 
-def companies(etf, B, D, fin, EM=None, ROWS=None, upd=()):
+def companies(etf, B, D, fin, EM=None, ROWS=None, upd=(), W=None, NW=0.0):
     """구성 종목 표의 가격 칸 — D(그날 미국 종가 날짜) 기준
     · EM: 종목별 EPS 순서(기준 + 실적 반영) → PER = 지금 가격 ÷ 그날 EPS 창 · 없는 종목(SKHY·CBRS)은 기준 PER × 가격 비율
     · upd: 새 분기 줄이 붙은 종목 — 매출·순이익(최근 4개 분기)·마진·부채·ROE·PBR·배당 등을 그 줄들로 다시(ROWS = {종목: (분기 줄, 연간 줄)})"""
@@ -228,6 +239,8 @@ def companies(etf, B, D, fin, EM=None, ROWS=None, upd=()):
                 fx[cur] = 1 / v if cur in ('TWD', 'KRW') else v
     rows, wv, miss = [], {}, []
     for b in B['companies']:
+        if W is not None and b['sym'] not in W:
+            continue                       # 지수에서 빠진 종목(그날 쓰는 보유 바구니에 없음 — 2026-12-01)
         c = dict(C[b['sym']])
         try:
             us, lc = chart(b['us'], 'co')['c'], chart(b['loc'], 'co')['c']
@@ -305,14 +318,14 @@ def companies(etf, B, D, fin, EM=None, ROWS=None, upd=()):
         c['pe_gaap'] = R(ml / ni, 1) if ni and ni > 0 and ml else None
         c['pxd'] = max(d for d in us if d <= D)
         rows.append(c)
-        wv[b['sym']] = (b['wsh'] * b['px_us'] * ru if b.get('wsh') else None, False)
+        wv[b['sym']] = (W[b['sym']] * pu1 if W is not None else b['wsh'] * b['px_us'] * ru if b.get('wsh') else None, False)   # 기준 뒤 구간이면 그 보유 주식 수 × 지금 종가
     # 비중: 가격을 받은 종목은 보유 주식 수 × 가격 → 받지 못한 종목의 지난 비중을 뺀 나머지를 나눔
     fixed = sum(v for v, keep in wv.values() if keep and v)
     tot = sum(v for v, keep in wv.values() if not keep and v)
     for c in rows:
         v, keep = wv[c['sym']]
         if not keep:
-            c['weight'] = R(v / tot * (100 - fixed), 2) if v and tot else None
+            c['weight'] = R(v / tot * (100 - fixed - NW), 2) if v and tot else None
     rows.sort(key=lambda x: -(x['weight'] or 0))
     return rows, fx, miss
 
@@ -341,6 +354,9 @@ def base_eps(base):
         for t, e in base['etf'][etf]['pe']['eps'].items():
             if e and t not in out:
                 out[t] = e
+    for t, e in ((HOLD or {}).get('eps') or {}).items():   # 기준 뒤 새로 들어온 종목(hold.json — 야후 최근 4개 분기 + 예상으로 만든 기준)
+        if e and t not in out:
+            out[t] = e
     return out
 
 
@@ -361,6 +377,206 @@ def merge_eps(be, x):
     if not est or est[0][0] != act[-1][0] + 3:
         est = [list(v) for v in be['s'] if v[2] and v[0] > act[-1][0]]
     return {'d': d, 's': act + est}
+
+
+# ── 보유 바구니 구간 — 지수 정기 변경에 맞춰 (scripts/semis/holdings.py · data/semis/hold.json · 2026-12-01 사용자 요청) ──
+def load_hold():
+    try:
+        H = load('hold.json')
+    except FileNotFoundError:            # 처음(자동 갱신 전) — 기준 바구니만 · 깨진 파일은 멈춤(구간을 조용히 잃고 덮어쓰지 않게)
+        H = {}
+    for e in ('SOXX', 'SOXQ'):
+        H.setdefault(e, {})
+        H[e].setdefault('seg', [])
+    H.setdefault('eps', {})
+    return H
+
+
+def seg_shares(S):
+    """구간(또는 기준 pe) 바구니 → {종목: 주식 수} — pe_rows 와 같이 보유액 ÷ 오늘 받은 보유일 가격(그 뒤 분할 반영)"""
+    out = {}
+    for x in S['pos']:
+        try:
+            p0 = on_or_before(chart(x['t'])['c'], S['hold'], 5)
+        except Exception:
+            p0 = None
+        if p0:
+            out[x['t']] = x['v'] / p0
+    return out
+
+
+def seg_at(segs, d):
+    """그날(d) 쓰는 구간 — from 이 d 이전인 마지막 구간 · 없으면 None(기준 바구니)"""
+    g = None
+    for S in segs or []:
+        if S['from'] <= d:
+            g = S
+    return g
+
+
+def next_day(ref, d):
+    """d 다음 거래일 — 지수 일봉에 있으면 그날 · 아직 없으면(앞날) 다음 평일"""
+    ks = [k for k in ref if k > d]
+    if ks:
+        return min(ks)
+    x = datetime.date.fromisoformat(d) + datetime.timedelta(days=1)
+    while x.weekday() >= 5:
+        x += datetime.timedelta(days=1)
+    return x.isoformat()
+
+
+def boot_eps(y, sym, cal, px, today):
+    """기준에 없는 새 종목의 EPS 순서 — 야후 최근 4개 분기 실제(발표일: 나스닥 → 실적발표 캘린더 → 분기 끝 + 45일) + eps.build 의 다음 4개 분기 예상
+    · 달러로 실적을 보고하는 회사만(야후 financialCurrency USD — 해외 ADR 은 통화·ADR 비율이 달라 PER 이 틀릴 수 있어 넣지 않음)
+    · EPS 크기 검사: 최근 4개 분기 합 · 다음 4개 분기 합의 크기가 주가의 절반을 넘지 않음(PER 2배 미만이면 단위가 틀린 것)
+    → ({'d': 발표일, 's': [[분기, EPS, 예상?]]}, None) | (None, 까닭)"""
+    import eps as EP
+    import holdings as HL
+    try:
+        Y = y.summary(sym) if y else None
+    except Exception as e:
+        return None, '야후 실패 %s' % e
+    h = (Y or {}).get('hist') or []
+    if len(h) < 4:
+        return None, '야후 최근 4개 분기 실제 EPS 없음'
+    h = h[-4:]
+    q0 = EP.qi(h[0][0])
+    if any(abs(EP.qi(ym) - (q0 + 3 * k)) > 1 for k, (ym, _) in enumerate(h)):
+        return None, '분기 간격이 3달이 아님 %s' % [x[0] for x in h]
+    cur = HL.fin_currency(y, sym)
+    if cur != 'USD':
+        return None, '보고 통화 %s(달러 아님)' % cur
+    N = EP.nasdaq(sym)
+    nsd = [x for x in ((N or {}).get('sur') or []) if x[2]]
+    cd = EP.cal_dates(cal.get(sym))
+    dates = []
+    for ym, _ in h:
+        qe = datetime.date(int(ym[:4]), int(ym[5:7]), 28)
+        d = next((x[2] for x in nsd if EP.near_month(x[0], ym)), None) or next((c for c in cd if qe.isoformat() < c <= (qe + datetime.timedelta(days=100)).isoformat()), None) or (qe + datetime.timedelta(days=45)).isoformat()
+        d = min(d, today)
+        if dates and d <= dates[-1]:
+            d = (datetime.date.fromisoformat(dates[-1]) + datetime.timedelta(days=1)).isoformat()
+        dates.append(d)
+    prev = {'d': dates, 's': [[q0 + 3 * k, v, 0] for k, (_, v) in enumerate(h)]}
+    seq, st = EP.build(sym, prev, Y, N, cal.get(sym), today)
+    if not seq or st['warn'] or len(seq['s']) < 8 or not all(x[2] for x in seq['s'][-4:]):
+        return None, '다음 4개 분기 예상을 못 만듦 %s' % (st['warn'] or '')
+    ttm, ntm = sum(v for _, v in h), sum(x[1] for x in seq['s'][-4:])
+    if not px or abs(ttm) > px / 2 or abs(ntm) > px / 2:
+        return None, 'EPS 크기가 이상함(최근 4개 분기 %.2f · 다음 4개 분기 %.2f · 주가 %s)' % (ttm, ntm, px)
+    return seq, None
+
+
+def hold_check(base, H, cal, frozen):
+    """Zacks 보유 내역을 받아 지금 바구니와 견줌 — 바뀌었으면(다음 보유 내역에서도 같으면) 새 구간 · 새 종목 EPS 만들기 (전체 갱신 때만 — 평일 2번 · 토요일)
+    · 받지 못하면 지난 바구니 그대로(일별 PER 은 계속 계산)"""
+    import holdings as HL
+    today = datetime.datetime.now(ET).date().isoformat()
+    y = None
+    for etf in ('SOXX', 'SOXQ'):
+        B, st = base['etf'][etf], H[etf]
+        P = B['pe']
+        try:
+            z = HL.zacks(etf)
+        except Exception as e:
+            log(f'  {etf} 보유 내역(Zacks)을 못 받음 — 지난 바구니 그대로', e)
+            st['err'] = str(e)[:200]
+            continue
+        st.pop('err', None)
+        segs = st['seg']
+        cur = segs[-1] if segs else None
+        known = {x['t'] for x in P['pos']} | {c['sym'] for c in B['companies']} | (set(cur['all']) if cur else set()) | set(H['eps'])
+        eq, wz, skip = {}, {}, []
+        for t, sh, w in z['rows']:
+            if t in HL.CASH or sh <= 0:
+                continue
+            if t not in known:
+                try:
+                    it = chart(t)['meta'].get('instrumentType')
+                except Exception:
+                    it = None
+                if it != 'EQUITY':
+                    skip.append(t)
+                    continue
+            eq[t], wz[t] = sh, w
+        if skip:
+            log(f'  {etf} 보유 내역에서 뺀 것(현금·선물 등):', skip)
+        if len(eq) < 15 or not (90 <= sum(wz.values()) <= 101):
+            log(f'  {etf} 보유 내역이 이상함({len(eq)}종목 · 비중 합 {sum(wz.values()):.1f}%) — 지난 바구니 그대로')
+            st['err'] = 'odd %d %.1f' % (len(eq), sum(wz.values()))
+            continue
+        px = {}
+        for t in eq:
+            try:
+                px[t] = on_or_before(chart(t)['c'], z['asof'], 5)
+            except Exception:
+                px[t] = None
+        if cur:
+            cur_sh, cur_mem = seg_shares(cur), set(cur['all'])
+        else:
+            cur_sh = seg_shares(P)
+            cur_mem = set(cur_sh) | {c['sym'] for c in B['companies']}
+        act, p = HL.decide(st, z['asof'], eq, px, cur_sh, cur_mem)
+        log(f'  {etf} 보유 내역 {z["asof"]} ({len(eq)}종목) → {act}' + (f' (들어옴 {p["add"]} · 나감 {p["drop"]} · 비중 변화 최대 {p["dw"]}%p)' if p else ''))
+        if act == 'same':
+            st['seen'] = z['asof']
+            st.pop('pend', None)
+        elif act == 'pend':
+            p['w'] = {t: wz[t] for t in p['eq']}
+            st['pend'] = p
+        elif act == 'confirm':
+            ref = chart('^SOX' if P['ref'] == '_SOX' else P['ref'])['c']
+            hd = p['hold']
+            R = HL.rebal_between(st.get('seen') or (cur['hold'] if cur else P['hold']), hd)
+            fr = next_day(ref, R or hd)
+            fr = max(fr, next_day(ref, frozen), next_day(ref, cur['from']) if cur else fr)
+            pos, uw, cw = [], 0.0, 0.0
+            for t, sh in p['eq'].items():
+                try:
+                    p0 = on_or_before(chart(t)['c'], hd, 5)
+                except Exception:
+                    p0 = None
+                if p0:
+                    pos.append({'t': t, 'v': sh * p0, 'p0': p0, 'sh': sh})
+                    cw += p['w'].get(t, 0)
+                else:
+                    uw += p['w'].get(t, 0)
+            tv = sum(x['v'] for x in pos)
+            S = {'from': fr, 'hold': hd, 'src': 'Zacks', 'pos': sorted(pos, key=lambda x: -x['v']), 'unc': tv * uw / cw if cw else 0.0,
+                 'all': dict(p['eq']), 'w': dict(p['w']), 'add': p['add'], 'drop': p['drop'], 'dw': p['dw'], 'rebal': R, 'at': today}
+            segs.append(S)
+            st['seen'] = z['asof']
+            st.pop('pend', None)
+            log(f'  {etf} 새 보유 바구니 구간: {fr} 부터 ({hd} 보유 내역 · 정기 변경 {R or "아님"}) · {len(pos)}종목 · 가격 없는 종목 보유액 {S["unc"]:.0f}')
+        # 새 종목 EPS — 지금 바구니에 있는데 EPS 가 없는 종목(하루 한 번 시도)
+        last = segs[-1] if segs else None
+        if not last:
+            continue
+        BE = base_eps(base)
+        tries = H.setdefault('eps_try', {})
+        for x in last['pos']:
+            t = x['t']
+            if t in BE or tries.get(t) == today:
+                continue
+            tries[t] = today
+            if y is None:
+                import eps as EP
+                try:
+                    y = EP.Yahoo()
+                except Exception as e:
+                    log('  야후 연결 실패 — 새 종목 EPS 는 다음에', e)
+                    break
+            try:
+                pnow = on_or_before(chart(t)['c'], today, 7)
+            except Exception:
+                pnow = None
+            seq, why = boot_eps(y, t, cal, pnow, today)
+            if seq:
+                H['eps'][t] = seq
+                log(f'  {etf} 새 종목 {t} EPS 기준 만듦(야후 최근 4개 분기 + 예상)')
+            else:
+                log(f'  {etf} 새 종목 {t} EPS 를 못 만듦 — {why} (일별 PER 에서는 빠지고 보유액 비율 cov 에만)')
+                H.setdefault('eps_why', {})[t] = why
 
 
 def delta_of(be, seq):
@@ -560,7 +776,7 @@ def pe_behind():
 
 
 def main():
-    global REPLAY, B_BASIS
+    global REPLAY, B_BASIS, HOLD
     quick = '--quick' in sys.argv
     if quick and '--replay' not in sys.argv:
         lag = pe_behind()
@@ -572,6 +788,7 @@ def main():
     base = load('base.json')
     B_BASIS = base['basis']
     frozen = base['basis']
+    HOLD = load_hold() if not REPLAY else {'SOXX': {'seg': []}, 'SOXQ': {'seg': []}, 'eps': {}}   # 재현 확인은 기준 바구니만
     BE = base_eps(base)
     try:
         prevx = load('eps.json')
@@ -582,6 +799,13 @@ def main():
             log('기준이 바뀜', prevx.get('basis'), '→', base['basis'], '— 실적 반영분을 처음부터')
         prevx = {'c': {}, 'fin': {}}
     cal = calendar()
+    # ⓪ 보유 바구니 — 지수 정기 변경(3·6·9·12월 셋째 금요일 · 9월 재구성 · 인수합병)에 맞춰 Zacks 보유 내역으로 새 구간(전체 갱신 때만 · 2026-12-01)
+    if not REPLAY and not quick:
+        try:
+            hold_check(base, HOLD, cal, frozen)
+        except Exception as e:
+            log('보유 바구니 확인 오류 — 지난 바구니 그대로', e)
+        BE = base_eps(base)
     # ① 실적 반영(EPS · 분기 재무) — 재현 확인 때는 하지 않음
     NEW, X = {}, prevx
     if not REPLAY:
@@ -610,7 +834,7 @@ def main():
         cols = pe['c']
         old = [dict(zip(cols, r)) for r in pe['r']]
         chk, _ = pe_rows(etf, B)                     # 기준 EPS 로 다시 계산 = 기준일까지 저장값과 같아야(가격·바구니 확인)
-        new, parts = pe_rows(etf, B, EM) if EM is not None else (chk, _)
+        new, parts = pe_rows(etf, B, EM, HOLD[etf]['seg']) if EM is not None else (chk, _)
         if not new or not chk:
             raise RuntimeError(etf + ' 일별 PER 을 하나도 못 만듦')
         om = {r['date']: r for r in old}
@@ -664,7 +888,17 @@ def main():
         for sym, v in Q.items():
             QALL[sym] = v
         upd = {sym for sym, v in Q.items() if v and (v[-1]['end'] > bq.get(sym, '9999') or (FS.get(sym) or {}).get('upd'))}
-        comp, fx, miss = companies(etf, B, D, fin, EM, {k: (Q[k], A.get(k, []), (FS.get(k) or {}).get('src') == 'yahoo', (FS.get(k) or {}).get('cv')) for k in upd}, upd)
+        # 기업 표 비중 — 그날 쓰는 보유 바구니(기준 뒤 구간이면 그 주식 수 · 지수에서 빠진 종목은 표에서 뺌 · 새로 들어온 종목(기업 표 자료 없음)의 비중만큼은 비워 둠)
+        G = seg_at(HOLD[etf]['seg'], D)
+        W, NW, hnew = None, 0.0, []
+        if G:
+            W = seg_shares(G)
+            for t, sh in G['all'].items():
+                W.setdefault(t, sh)
+            tsyms = {c['sym'] for c in B['companies']}
+            hnew = sorted([[t, G['w'].get(t)] for t in G['all'] if t not in tsyms], key=lambda x: -(x[1] or 0))
+            NW = sum(w or 0 for _, w in hnew)
+        comp, fx, miss = companies(etf, B, D, fin, EM, {k: (Q[k], A.get(k, []), (FS.get(k) or {}).get('src') == 'yahoo', (FS.get(k) or {}).get('cv')) for k in upd}, upd, W, NW)
         if REPLAY:   # 기준일 재현: 기업 표 = 게시본
             want = {r[0]: dict(zip(fin['c']['c'], r)) for r in fin['c']['r']}
             dif = [(c['sym'], k, want[c['sym']].get(k), c.get(k)) for c in comp for k in fin['c']['c'] if c.get(k) != want[c['sym']].get(k)]
@@ -689,7 +923,8 @@ def main():
                             'at_kst': at.astimezone(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d %H:%M'), 'source': 'Yahoo Finance KRW=X'}
         out[e + '_fin.json'] = nf
         last = rows[-1]
-        sm = {'date': last['date'], 'px': last.get(pk), 'cov': last.get('cov'), 'est': last.get('est')}
+        sm = {'date': last['date'], 'px': last.get(pk), 'cov': last.get('cov'), 'est': last.get('est'), 'hold': last.get('hold'),
+              'hfrom': (seg_at(HOLD[etf]['seg'], last['date']) or B['pe'])['from'], 'hnew': hnew, 'hseen': HOLD[etf].get('seen')}   # 보유 바구니(보유 내역 날짜 · 그 바구니를 쓴 첫날 · 기업 표에 아직 없는 새 종목 [티커, 비중 %] · 보유 내역을 마지막으로 확인한 날 — 오래 멈추면 화면 안내)
         for k in ('pe_ttm', 'pe_mix', 'pe_ntm'):
             vals = [r.get(k) for r in rows]
             v = [x for x in vals if x is not None]
@@ -725,6 +960,7 @@ def main():
     # 바뀐 것만 씀 (updated 는 내용이 바뀔 때만)
     now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     out['eps.json'] = dict(X)
+    out['hold.json'] = dict(HOLD, basis=base['basis'])   # 보유 바구니 구간 · 새 종목 EPS (바뀐 때만 씀)
     changed = []
     for n, o in out.items():
         try:

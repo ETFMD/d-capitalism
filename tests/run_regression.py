@@ -3785,6 +3785,12 @@ SEMIS_JS = """async () => {
     ok('반영 대기 없이 새 실적만 → 초록 상자', !bx.hidden && bx.classList.contains('ok') && !/반영 대기/.test(bx.textContent), bx.className);
     S.sum.soxx.rep = [r0]; D.go(true); await W(120);
     ok('둘 다 없으면(14일 지난 반영만) 상자 숨김', bx.hidden, bx.textContent.slice(0, 80));
+    /* 보유 바구니 자동 갱신(지수 정기 변경 · 2026-12-01) — 기업 표에 아직 없는 새 종목 안내 · 보유 내역 날짜 칸 */
+    S.sum.soxx.hnew = [['NEWX', 1.5]]; S.sum.soxx.hold = '2026-12-18'; S.sum.soxx.hfrom = '2026-12-21'; D.go(true); await W(120);
+    const hs = document.querySelector('[data-sm-hold="soxx"]');
+    ok('구성 종목 변경 안내(새 종목 · 비중 · 적용일) · 보유 내역 날짜 칸', !bx.hidden && !bx.classList.contains('ok') && /구성 종목 변경/.test(bx.textContent) && /NEWX[(]1[.]50%[)]/.test(bx.textContent) && /2026년 12월 21일부터/.test(bx.textContent) && !!hs && hs.textContent === '2026년 12월 18일', [bx.textContent.slice(0, 200), hs && hs.textContent]);
+    S.sum.soxx.hnew = []; S.sum.soxx.hseen = '2000-01-03'; D.go(true); await W(120);
+    ok('보유 내역 확인이 열흘 넘게 멈춤 → 안내', !bx.hidden && /보유 내역 확인 멈춤/.test(bx.textContent) && /2000년 1월 3일/.test(bx.textContent), bx.textContent.slice(0, 200));
     S.F.soxx = keepF; S.sum.soxx = JSON.parse(keepS); sel.value = 'NVDA'; sel.dispatchEvent(new Event('change', { bubbles: true })); await W(250);
     const sup = Object.keys(keepF.q).map(k => (keepF.q[k] || []).filter(r => r.supp).map(r => [k, r.end])).flat();
     if (sup.length) {   /* 실제 자료에 '발표' 줄이 있으면 분기 표에 '발표' 표시 */
