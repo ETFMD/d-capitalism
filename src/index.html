@@ -13460,6 +13460,12 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 <li><b>나눠 사는 도중에 신호가 바뀌면</b>: 남은 나눠 사기는 멈추고, 그때까지 산 SOXL을 모두 판 뒤 다음 거래일에 남은 돈 전부로 IVV를 사요</li>
 <li><b>처음 시작하는 날</b>: SOXL 종가가 160일 평균 위이고 과열(14일 RSI 75 이상)이 아니면 그날 종가에 원금 전부로 SOXL을 한 번에 사요(아니면 IVV, 버블이면 현금). 살 때 완충 5% · 확인 5일 · 재진입 RSI · 나눠 사기는 다음 날부터 적용돼요</li>
 <li><b>1주 단위</b>: 살 주식 수 = 그날 쓸 돈 ÷ (종가 × 1.0025)를 버림. 1주 값도 안 되는 잔돈과 분배금은 현금으로 두었다가, 목표 종목만 들고 있을 때 1주 단위로 더 사요</li></ul></article>
+        <article class="g-card"><h3>바닥 분할매수 (기본 켬 · 자동매매 프로그램도 같은 규칙)</h3><ul class="g-list">
+<li><b>언제</b>: 시장 밖(IVV를 들고 있을 때)이고 버블 보험이 아닌 날, 그날 전까지 나온 SOX 12개월 선행 PER이 <b>18배 이하</b>이고 SOXX 종가가 252거래일(약 1년) 최고 종가보다 <b>34% · 38% · 43% · 49% · 55% · 63%</b> 넘게 낮아질 때마다 한 단계씩이에요(시장 밖 구간마다 첫 단계부터 · 하루에 여러 단계를 넘으면 차례로 모두)</li>
+<li><b>얼마나</b>: 단계마다 그때 IVV 평가금 + 남은 현금(이미 산 바닥 SOXL과 다음 날 SOXL을 살 돈은 빼고)의 <b>10%</b>만큼 IVV를 그날 종가에 팔고(1주 단위 내림), 그 돈으로 <b>다음 거래일 종가에 SOXL</b>을 사요. 판 돈으로 SOXL 1주도 못 사면 그 단계는 팔지 않고 건너뛰어요</li>
+<li><b>산 SOXL은</b> 시장 밖인 동안 팔지 않고, 신호가 SOXL로 바뀌면 그대로 SOXL 보유가 돼요(남은 현금은 평소처럼 10거래일에 나눠 사기). 버블 보험으로 현금이 되면 같이 팔아요. IVV를 판 다음 날 신호가 바뀌면 그 돈은 SOXL을 따로 사지 않고 주 전략 현금이 돼요</li>
+<li><b>같은 종목을 같은 날 사고팔지 않게</b>: 단계에 닿은 날은 남은 돈으로 IVV를 1주 단위로 더 사는 것을 그날만 건너뛰고, 시장 밖으로 옮겨 IVV를 처음 사는 날은 단계를 다음 거래일에 봐요(증권사가 같은 종목 반대 방향 주문을 같은 날 거부할 수 있어서 — 2011~2026년 매달 첫 거래일 시작 188곳 모두 단계 날·수량이 이 규칙 전과 같았어요)</li>
+<li><b>선행 PER 자료</b>: 2002-01 ~ 2026-08-05는 History of Market의 SOX 섹터 선행 PER(주간), 그 뒤는 이 사이트가 SOX 구성 종목(SOXQ 보유 30곳)의 종가 ÷ 다음 4개 분기 예상 EPS로 날마다 계산한 값이에요. 10일 넘게 새 값이 없으면 사지 않고, 자동매매 프로그램은 이 사이트 자료를 받지 못하면 그날 바닥 분할매수를 하지 않아요</li></ul></article>
         <article class="g-card"><h3>비용과 세금은 이렇게 빠져요</h3><ul class="g-list">
 <li><b>수수료</b>: 살 때·팔 때마다 체결 금액 × 0.25%, 팔 때는 SEC 수수료 0.00206%를 더해요</li>
 <li><b>분배금</b>: 분배락일 아침에 들고 있던 주식 × 주당 분배금에서 미국 세금 15%를 뗀 85%가 현금으로 들어와요(다음 거래일부터 1주 단위로 다시 삼)</li>
@@ -35609,12 +35615,14 @@ if (typeof module !== 'undefined') module.exports = SMB;
 
 /* ════════════════════════════════════════════════════════════
    [SMA200-BOT] 바닥 분할매수 덧붙이기 엔진 (SMBB · 2026-12-01 사용자 요청 — 'SOXL SMA 160 백테스트'에서 먼저 보고 자동매매 적용 여부를 정함)
-   · 규칙: 주 전략이 시장 밖 종목(SPY)만 들고 있을 때, SOX 12개월 선행 PER ≤ 상한(기본 18)이면 SOXX 52주 고점 대비 낙폭이 단계(기본 −37 · −40 · −44 · −49 · −55 · −63%)에
+   · 규칙: 주 전략이 시장 밖 종목(SPY)만 들고 있을 때, SOX 12개월 선행 PER ≤ 상한(기본 18)이면 SOXX 52주 고점 대비 낙폭이 단계(기본 −34 · −38 · −43 · −49 · −55 · −63% — 2026-12-01 사용자 결정)에
            닿을 때마다 그때 전략 돈(시장 밖 종목 평가금 + 남은 현금)의 일정 비율(기본 10%)만큼 SPY(화면은 IVV) 를 그날 종가에 팔고 그 돈으로 다음 거래일 종가에 SOXL 을 삼(2026-12-01 — 자동매매 LOC 방식과 같게)
            · 비율의 기준 = 시장 밖 종목(IVV) 평가금 + 그걸 사고 남은 현금 — 바닥 분할매수로 이미 산 SOXL 과 다음 날 SOXL 을 살 판 돈은 뺌(같은 날 03:49 사용자 결정 '매매법에 쓰는 돈만 · IVV 와 IVV 를 사고 남은 돈까지만')
            · 산 SOXL 은 신호가 SOXL 로 바뀌면 주 종목 보유로 합침(버블 보험이면 같이 팜) · 아직 못 산 판 돈은 그때 주 전략 현금으로
    · SMBB.run = SMB.run 을 글자 그대로 옮기고 [BOT] 표시한 곳만 더함 — o.bot 이 없으면 SMB.run 과 모든 값이 같음(tests/sma200_test.cjs ⑧이 무작위 설정으로 확인)
-     · SMB 블록은 건드리지 않음: 자동매매 프로그램(aisma-auto)이 SMB 블록을 글자 그대로 가져가 쓰므로(scripts/sync-engine.js) — 이 규칙을 자동매매에 넣기로 하면 그때 SMB 로 합침
+     · SMB 블록은 건드리지 않음: 자동매매 프로그램(aisma-auto)이 SMB 블록을 글자 그대로 가져가 쓰므로(scripts/sync-engine.js)
+     · 2026-12-01 자동매매 프로그램(SOXL SMA 160)에 이 규칙을 넣음(같은 날 사용자 요청) — 프로그램은 이 블록도 글자 그대로 engine/smbb.js 로 가져가 프로그램 계산과 같은지 시험(test/sma-bot.test.js)
+       · 같은 날 같은 종목을 사고팔지 않는 규칙(아래 bDue · bOut)을 그때 더함 — 증권사가 같은 종목 반대 방향 주문을 같은 날 거부할 수 있어서
      · SMB.run 을 고치면 여기도 같이 고쳐야 함(⑧ '끄면 SMB.run 과 같음'이 깨져 알려 줌)
    · 시뮬 방식(소수 주)에선 '주 전략 계좌 + 따로 든 SOXL'로 나눠 계산한 값과 같음(⑧) · 실전(1주 단위 · 양도세 · 분배금)은 ②와 같은 독립 검산
    ════════════════════════════════════════════════════════════ */
@@ -35789,6 +35797,15 @@ var SMBB = (function () {
       }
       if (botSh > sh[K.ul]) botSh = sh[K.ul];   /* [BOT] 양도세 내려 판 만큼 */
       var canBuy = K.settle === 0 || m - lastSell >= K.settle, bp = BO ? botPend() : 0;   /* [BOT] bp = 바닥 분할매수 판 돈(다음 거래일 SOXL 몫) — 주 전략이 쓸 현금에서 뺌 */
+      /* [BOT] 같은 날 같은 종목을 사고팔지 않게(2026-12-01 — 자동매매 프로그램에 넣으며: 증권사가 같은 종목 반대 방향 주문을 같은 날 거부할 수 있음)
+         · bDue = 오늘 단계에 닿음(아래 단계 조건 그대로 · 사기 전 보유로) → 주 전략의 '남은 돈 1주 단위로 더 사기'(K.out)를 오늘은 건너뜀(그 돈은 단계 기준 '남은 현금'에 그대로 들어감)
+         · bOut = 주 전략이 오늘 회차로 K.out 을 삼(시장 밖으로 옮긴 다음 날 한 번에 사는 날 등) → 오늘은 단계를 보지 않고 다음 거래일에 다시 봄
+         · 2011-03 ~ 2026-11 매달 첫 거래일 시작 188곳 모두 단계 날·수량이 이 규칙 전과 같았음 */
+      var bDue = false, bOut = false;
+      if (BO && botK < BO.lv.length && tgt === K.out && bg === 'normal' && sh[K.out] > 0 && !(sh[K.ul] > botSh + 1e-9)) {
+        var dd0 = BO.dd[gm], pe0 = BO.pe[gm];
+        bDue = dd0 != null && pe0 != null && pe0 <= BO.cap && px(m, K.ul) > 0 && px(m, K.out) > 0 && dd0 <= BO.lv[botK];
+      }
       if (canBuy && ready && tgt !== 'cash' && (hasCash || cash > 0)) {
         var pt = px(m, tgt);
         if (pt > 0) {
@@ -35796,12 +35813,12 @@ var SMBB = (function () {
           if (!hasCash) {
             /* 시뮬레이터라면 현금 0 인데 실전에 남은 돈(잔돈·분배금·이자): 시뮬레이터도 실전도 목표 종목만 들고 있으면 1주 단위로 더 삼
                — 결제 대기·나눠 사기 횟수는 건드리지 않음 (시뮬 방식에선 양도세 낸 뒤 남은 소수점 잔돈만 해당 → 사지 않음) */
-            if (real && onlyHolds(tgt) && posOnly(tgt) && cash - bp > 0) { bx = buy(m, tgt, cash - bp); if (bx) { bx.top = true; B.push(bx); pBuy(m, bx); } }
+            if (real && onlyHolds(tgt) && posOnly(tgt) && cash - bp > 0 && !bDue) { bx = buy(m, tgt, cash - bp); if (bx) { bx.top = true; B.push(bx); pBuy(m, bx); } }
           } else {
             if (ease > 1) { amt = (cash - bp) * (1 / ease); if (!real) { bx = buy(m, tgt, amt); cash -= amt; } else bx = buy(m, tgt, amt); ease--; }
             else { amt = cash - bp; if (!real) { bx = buy(m, tgt, amt); cash = bp; } else bx = buy(m, tgt, amt); if (ease === 1) ease = 0; hasCash = false; }
             lastBuy = m; pos[tgt] = true; simBuy = true;   /* 시뮬레이터가 산 날(실전에서 그 회차 금액이 1주 값보다 작아 못 산 날도 — 시뮬레이터는 소수 주로 삼) */
-            if (bx) { B.push(bx); nBuy++; pBuy(m, bx); held = tgt; }
+            if (bx) { B.push(bx); nBuy++; pBuy(m, bx); held = tgt; if (bx.k === K.out) bOut = true; }
           }
         }
       }
@@ -35821,7 +35838,7 @@ var SMBB = (function () {
         });
         botQ = [];
       }
-      if (BO && botK < BO.lv.length && tgt === K.out && bg === 'normal' && sh[K.out] > 0 && !(sh[K.ul] > botSh + 1e-9)) {
+      if (BO && !bOut && botK < BO.lv.length && tgt === K.out && bg === 'normal' && sh[K.out] > 0 && !(sh[K.ul] > botSh + 1e-9)) {
         var bdd = BO.dd[gm], bpe = BO.pe[gm], pU = px(m, K.ul), pO = px(m, K.out);
         if (bdd != null && bpe != null && bpe <= BO.cap && pU > 0 && pO > 0) {
           while (botK < BO.lv.length && bdd <= BO.lv[botK]) {
@@ -35871,12 +35888,12 @@ var SMBB = (function () {
     return res;
   }
 
-  /* 시작일 하나 — SMB.one 과 같은 모양(SMBB.run) · 바닥 분할매수를 켰으면 c0 · l0 · m0 = 같은 시작일 바닥 분할매수 없이(지금 자동매매 규칙)의 연평균·전부 팔고 연평균·최대 낙폭 · nb = 산 횟수 */
+  /* 시작일 하나 — SMB.one 과 같은 모양(SMBB.run) · 바닥 분할매수를 켰으면 c0 · l0 · m0 = 같은 시작일 바닥 분할매수 없이(SMB.run)의 연평균·전부 팔고 연평균·최대 낙폭 · nb = 산 횟수 */
   function one(D, p, o, s, to) {
     var x = {}, k; for (k in o) x[k] = o[k]; x.from = s; x.to = to; x.rows = false;
     var R = run(D, p, x), st = stats(R), K = R.K, h = bh(D, K.ul, R.from, to, o.capital, o);
     var r = { s: R.from, d: D.d[R.from], days: st.days, cagr: st.cagr, liq: st.cagrLiq, mdd: st.mdd, bh: h.cagr, bhN: h.net, bhMdd: h.mdd, inF: R.inDays / R.n };
-    if (R.bot) {   /* 같은 시작일 · 같은 조건에서 바닥 분할매수 없이(SMB.run — 지금 자동매매 규칙) */
+    if (R.bot) {   /* 같은 시작일 · 같은 조건에서 바닥 분할매수 없이(SMB.run) */
       var y = {}; for (k in x) if (k !== 'bot') y[k] = x[k];
       var R0 = SMB.run(D, p, y), s0 = stats(R0); r.c0 = s0.cagr; r.l0 = s0.cagrLiq; r.m0 = s0.mdd; r.nb = R.bot.n;
     }
@@ -36008,7 +36025,7 @@ function S2PAGE(C) {
     for (k in C.def) p[k] = C.def[k];   /* 화면 기본값 (SOXL: 'SOXL SMA 160' 손잡이 전부 — SXCFG.def) */
     var s0 = { v: SET_V, per: 'all', from: '', to: '', cap: CAP_DEF, mode: (mode === 'pre' || mode === 'sim') && C.modes.indexOf(mode) >= 0 ? mode : 'real', lag: 0, fee: 0.25, tax: 'fifo', itax: 'on', p: p };
     if (C.pv) s0.pv = C.pv;   /* 화면 기본값 판(SOXL 화면만 — TQQQ 화면 저장값은 예전과 한 글자도 같음) */
-    if (C.bot) s0.bot = botClean(null);   /* [BOT] 바닥 분할매수 (SOXL 화면만 · 기본 켬) */
+    if (C.bot) { s0.bot = botClean(null); s0.bv = C.bv; }   /* [BOT] 바닥 분할매수 (SOXL 화면만 · 기본 켬) · bv = 바닥 분할매수 기본값 판 */
     return s0;
   }
   /* [BOT] 바닥 분할매수 설정 바로잡기 — on(켬) · lv(SOXX 52주 고점 대비 낙폭 단계 % · 쉼표 · 1~95 · 작은 것부터 · 같은 값은 하나 · 10개까지) · tr(한 번에 '시장 밖 종목 평가금 + 남은 현금'의 % · 1~50) · pe(선행 PER 상한 · 1~100)
@@ -36032,7 +36049,7 @@ function S2PAGE(C) {
       ['per', 'from', 'to', 'mode', 'tax', 'itax'].forEach(function (k) { if (typeof j[k] === 'string') s[k] = j[k]; });
       if (j.lag === 1) s.lag = 1;
       if (typeof j.cap === 'number' && j.cap >= 100) s.cap = j.cap; if (typeof j.fee === 'number' && j.fee >= 0 && j.fee <= 5) s.fee = j.fee; if (j.p && typeof j.p === 'object') s.p = C.mig ? SMB.clean(j.p) : SMB.clean(j.p, PB);
-      if (C.bot) s.bot = botClean(j.bot);   /* [BOT] 없거나 틀리면 기본값 */
+      if (C.bot) { s.bot = botClean(j.bot); if (j.bv !== C.bv && s.bot.lv === '37,40,44,49,55,63') s.bot.lv = C.bot.lv; }   /* [BOT] 없거나 틀리면 기본값 · 판 2(2026-12-01 단계 −34/−38/−43/−49/−55/−63%) 전 저장값 중 예전 기본 단계 그대로였던 것은 한 번 새 기본 단계로(직접 바꾼 값은 그대로) */
       if (C.pv && j.pv !== C.pv) s.p = SMB.clean({}, PB);   /* 기본값 판이 바뀐 화면(SOXL: 판 2 = 'SOXL SMA 160' 2026-11-05) — 예전 판에서 저장한 손잡이는 버리고 새 기본값으로 · 기간·원금·자료 칸·체결·수수료·세금은 그대로 */
       if (C.mig) {   /* TQQQ 화면만 — 예전 저장값 옮기기 */
       if (!(j.v >= 2) && s.p.out === SMB.PRESET.out && s.p.cr === SMB.PRESET.cr) { s.p.out = DEF_OUT; s.p.cr = DEF_CR; }   /* 예전 기본값(현금 · 4%) 그대로였던 저장값 → 새 기본값 (직접 바꾼 값은 그대로) */
@@ -36110,7 +36127,7 @@ function S2PAGE(C) {
     if (id === 'out') return (p.out === 'cash' ? '현금' : nm(p.out)) + ' · 현금 이자 연 ' + lab('cr', p.cr);
     if (id === 'ease') return '살 때 ' + lab('din', p.din) + ' · 팔 때 ' + lab('dout', p.dout) + (p.out === 'cash' ? '(현금이면 안 씀)' : '');
     if (id === 'bub') return +p.bg > 0 ? nm(p.bga) + ' ' + p.bgw + '일 평균보다 +' + p.bg + '% 이상이면 전부 현금' : '끔';
-    if (id === 'bot') return !x.bot || !x.bot.on ? '끔 — 지금 자동매매 규칙 그대로' : 'SOXX 52주 고점 대비 −' + String(x.bot.lv).split(/[\s,]+/).filter(Boolean).join('/−') + '% · ' + (p.out && p.out !== 'cash' ? nm(p.out) : '시장 밖 종목') + '+남은 현금의 ' + x.bot.tr + '%씩 · 선행 PER ' + x.bot.pe + ' 이하';
+    if (id === 'bot') return !x.bot || !x.bot.on ? '끔 — 바닥 분할매수 없이' : 'SOXX 52주 고점 대비 −' + String(x.bot.lv).split(/[\s,]+/).filter(Boolean).join('/−') + '% · ' + (p.out && p.out !== 'cash' ? nm(p.out) : '시장 밖 종목') + '+남은 현금의 ' + x.bot.tr + '%씩 · 선행 PER ' + x.bot.pe + ' 이하';
     if (id === 'cost') return '수수료 ' + x.fee + '% · 양도세 ' + ({ fifo: '선입선출', avg: '이동평균', none: '미포함' }[x.tax] || '') + ' · 현금 이자 세금 ' + (x.itax === 'on' ? '15.4%' : '미포함');
     return '';
   }
@@ -36141,8 +36158,8 @@ function S2PAGE(C) {
       h += BTUI.sec(SK, g[0], g[1], sumOf(g[0], S.p, x0), body);
     });
     if (C.bot) h += BTUI.sec(SK, 'bot', '바닥 분할매수 (덧붙이기 · 백테스트에만)', sumOf('bot', S.p, x0),   /* [BOT] */
-      '<div class="f"><label for="' + I + 'bot-on">바닥 분할매수</label><select id="' + I + 'bot-on"><option value="on"' + (S.bot.on ? ' selected' : '') + '>켬 — 시장 밖인 동안 SOXX 낙폭 단계마다 사는 종목을 나눠 삼</option><option value="off"' + (S.bot.on ? '' : ' selected') + '>끔 — 지금 자동매매 규칙 그대로</option></select>' +
-        '<span class="hint">자동매매 프로그램에는 아직 없는 규칙이에요 · 켜면 결과에 \'지금 자동매매 규칙\'(같은 기간·조건에서 끈 것)을 함께 보여요 · 시장 밖이 현금이면 쓰지 않음</span></div>' +
+      '<div class="f"><label for="' + I + 'bot-on">바닥 분할매수</label><select id="' + I + 'bot-on"><option value="on"' + (S.bot.on ? ' selected' : '') + '>켬 — 시장 밖인 동안 SOXX 낙폭 단계마다 사는 종목을 나눠 삼</option><option value="off"' + (S.bot.on ? '' : ' selected') + '>끔 — 바닥 분할매수 없이</option></select>' +
+        '<span class="hint">자동매매 프로그램(SOXL SMA 160)도 기본값(−34/−38/−43/−49/−55/−63% · 10% · 선행 PER 18)으로 같은 규칙을 써요(2026-12-01) · 켜면 결과에 \'바닥 분할매수 없이\'(같은 기간·조건에서 이것만 끈 것)를 함께 보여요 · 시장 밖이 현금이면 쓰지 않음</span></div>' +
       '<div class="f"><label for="' + I + 'bot-lv">SOXX 52주 고점 대비 낙폭 단계 (%)</label><input id="' + I + 'bot-lv" class="s2-txt" type="text" inputmode="decimal" autocomplete="off" value="' + esc(S.bot.lv) + '">' +
         '<span class="hint">쉼표로 · 그날 종가가 그날까지 252거래일 최고 종가보다 이만큼 이상 낮으면 그 단계 · 하루에 여러 단계를 넘으면 차례로 모두 · 시장 밖 구간마다 첫 단계부터</span></div>' +
       '<div class="f"><label for="' + I + 'bot-tr">한 단계에 옮길 돈 (시장 밖 종목 + 남은 현금의 %)</label><input id="' + I + 'bot-tr" type="number" min="1" max="50" step="1" value="' + esc(S.bot.tr) + '">' +
@@ -36291,7 +36308,7 @@ function S2PAGE(C) {
     if (!(to - from >= 20)) { msg('기간이 너무 짧아요 (20거래일 이상)', true); return; }
     fi.value = D.d[from]; ti.value = D.d[to]; S.from = D.d[from]; S.to = D.d[to]; save();
     var o = engOpts(D), t0 = performance.now(), R, R0 = null, BO = null;
-    /* [BOT] 바닥 분할매수 — 켰고 선행 PER 자료가 있고 시장 밖 종목이 현금·사는 종목이 아니면 SMBB.run + 같은 조건 SMB.run(지금 자동매매 규칙) */
+    /* [BOT] 바닥 분할매수 — 켰고 선행 PER 자료가 있고 시장 밖 종목이 현금·사는 종목이 아니면 SMBB.run + 같은 조건 SMB.run(바닥 분할매수 없이) */
     if (botOn()) {
       var K0 = SMB.knobs(S.p);
       if (!P || P.err) note += ' · ' + ((P && P.err) || '선행 PER 자료 없음') + ' — 바닥 분할매수 없이 계산';
@@ -36324,7 +36341,7 @@ function S2PAGE(C) {
       kv('기간 총 수익률', pct(ret), cls(ret), '원금 ' + usd(cap) + ' 대비') +
       kv('연평균(CAGR)', pct(st.cagr), cls(st.cagr), st.yrs.toFixed(2) + '년') +
       kv('최대 낙폭(MDD)', pct(st.mdd), 'dn') +
-      (L.R0 ? kv('지금 자동매매 규칙', pct(L.st0.cagr), cls(L.st0.cagr), '바닥 분할매수 없이 연평균 · MDD ' + pct(L.st0.mdd) + ' · 최종 ' + usd(L.st0.fin) + ' · 차이 ' + pp(st.cagr - L.st0.cagr)) +
+      (L.R0 ? kv('바닥 분할매수 없이', pct(L.st0.cagr), cls(L.st0.cagr), '이 규칙만 끈 연평균 · MDD ' + pct(L.st0.mdd) + ' · 최종 ' + usd(L.st0.fin) + ' · 차이 ' + pp(st.cagr - L.st0.cagr)) +
         kv('바닥 분할매수', n0(R.bot.n) + '번', '', R.bot.log.length + '번의 하락장' + (bopen ? ' · 지금 ' + UL + ' ' + fq(bopen.sh) + '주 들고 있음' : '') + (R.bot.pend > 0 ? ' · 판 돈 ' + usd(R.bot.pend) + ' 다음 거래일 ' + UL + ' 매수 예정' : '') + ' · 표의 \'바닥 분할매수\' 탭') : '') +
       kv('끝날 전부 팔면', usd(st.liq), '', '연 ' + pct(st.cagrLiq) + ' · 팔 때 수수료' + (S.mode !== 'sim' ? '·SEC' : '') + (tx ? ' + 올해까지 양도세' : '') + ' 뺀 값') +
       kv('보유 기간', pct(R.inDays / R.n, 1).replace('+', ''), '', '매수 ' + nB + '일 · 전량 매도 ' + nS + '번') +
@@ -36334,7 +36351,7 @@ function S2PAGE(C) {
       '<div class="s2-ctl"><span class="s2-seg" id="' + I + 'scale"><button type="button" data-s="log"' + (scale === 'log' ? ' class="on"' : '') + '>로그</button><button type="button" data-s="linear"' + (scale !== 'log' ? ' class="on"' : '') + '>일반</button></span>' +
       '<span class="s2-small">▲ 매수 ' + nB + '일 · ▼ 매도 ' + nS + '일 (' + NM[K.sig] + ' 종가 선 위 · 범례를 눌러 끄고 켜기)</span><span class="s2-zh">' + BTUI.HINT + '</span></div>' +
       '<div class="s2-chart"><canvas id="' + I + 'c"></canvas></div>' +
-      '<p class="s2-small">왼쪽 눈금 = ' + NM[K.sig] + ' 종가 · ' + K.win + '일 이동평균 · 오른쪽 파란 눈금 = 총자산 · ' + UL + ' 그냥 보유(초록 점선)' + (L.R0 ? ' · 지금 자동매매 규칙(회색 점선 — 바닥 분할매수 없이) · 보라 마름모 = 바닥 분할매수' : '') + '</p>' +
+      '<p class="s2-small">왼쪽 눈금 = ' + NM[K.sig] + ' 종가 · ' + K.win + '일 이동평균 · 오른쪽 파란 눈금 = 총자산 · ' + UL + ' 그냥 보유(초록 점선)' + (L.R0 ? ' · 바닥 분할매수 없이(회색 점선) · 보라 마름모 = 바닥 분할매수' : '') + '</p>' +
       '<div id="' + I + 'dist"></div>' +
       '<div class="s2-ctl s2-tabs"><span class="s2-seg" id="' + I + 'tab">' + [['year', '연도별'], ['per', '보유 구간별 (' + R.periods.length + ')'], ['day', '일자별']].concat(R.bot ? [['bot', '바닥 분할매수 (' + R.bot.n + ')']] : []).map(function (x) {
         return '<button type="button" data-v="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>' +
@@ -36343,7 +36360,7 @@ function S2PAGE(C) {
       ' · 처음 시작일은 시뮬레이터처럼 평균 위면(과열이 아니면) 바로 한 번에 삼(완충·확인 횟수·재진입 RSI·나눠 사기는 다음 날부터) · 현금 이자는 달이 바뀐 첫 거래일에 · ' +
       (S.mode !== 'sim' ? '분배금은 분배락일(지급일 아님) 아침 보유분에 미국 세금 15%를 떼고 현금으로(다음 거래일부터 1주 단위로 다시 삼) · 1주 단위라 1주 값도 안 되는 돈은 현금으로 남음 · 가격은 주식 분할을 반영한 값이라 초기(예: ' + C.splitEx + ') 1주는 실제 1주보다 작음 — 큰 원금에선 차이 없음 · 환전 수수료 없음 · ' : '시뮬레이터 자료는 분배금을 넣은 수정 종가(분배 세금 없음) · ') +
       (tx ? '양도세는 해마다 결제일 기준 실현 손익(원화) − 250만 원 × 22%, 이듬해 5월 1일(휴장이면 다음 거래일)에 납부 · ' : '') +
-      (R.bot ? '바닥 분할매수 = 시장 밖(' + NM[K.out] + ')인 날 SOX 선행 PER(그날 전까지 나온 값) ' + S.bot.pe + ' 이하이고 SOXX 가 252거래일 고점 대비 −' + S.bot.lv.split(',').join('/−') + '%에 닿으면 단계마다 그때 ' + NM[K.out] + ' 평가금 + 남은 현금(이미 산 바닥 ' + UL + ' 빼고)의 ' + S.bot.tr + '%만큼 ' + NM[K.out] + ' 을 그날 종가에 팔고 그 돈으로 다음 거래일 종가에 ' + UL + ' 를 삼(자동매매의 LOC 매도 → 다음 날 LOC 매수와 같게 · 수수료·SEC·양도세 똑같이) — 지금 자동매매 프로그램에는 없는 규칙 · \'지금 자동매매 규칙\' = 같은 기간·조건에서 이것만 끈 결과(회색 점선) · ' : '') +
+      (R.bot ? '바닥 분할매수 = 시장 밖(' + NM[K.out] + ')인 날 SOX 선행 PER(그날 전까지 나온 값) ' + S.bot.pe + ' 이하이고 SOXX 가 252거래일 고점 대비 −' + S.bot.lv.split(',').join('/−') + '%에 닿으면 단계마다 그때 ' + NM[K.out] + ' 평가금 + 남은 현금(이미 산 바닥 ' + UL + ' 빼고)의 ' + S.bot.tr + '%만큼 ' + NM[K.out] + ' 을 그날 종가에 팔고 그 돈으로 다음 거래일 종가에 ' + UL + ' 를 삼(자동매매의 LOC 매도 → 다음 날 LOC 매수와 같게 · 수수료·SEC·양도세 똑같이) — 단계에 닿은 날 주 전략이 남은 돈으로 ' + NM[K.out] + ' 을 1주 단위로 더 사는 것은 그날 건너뛰고(같은 종목을 같은 날 사고팔지 않게) · 시장 밖으로 옮겨 ' + NM[K.out] + ' 을 처음 사는 날은 단계를 다음 거래일에 봄 · 자동매매 프로그램(SOXL SMA 160)도 같은 규칙 · \'바닥 분할매수 없이\' = 같은 기간·조건에서 이것만 끈 결과(회색 점선) · ' : '') +
       UL + ' 그냥 보유 = 시작일 종가에 원금 전부' + (S.mode !== 'sim' ? '(분배금은 15% 뗀 뒤 분배락일 종가로 다시 삼)' : '') + ' · 그냥 보유 세후 = 사고팔 때 수수료와 끝 날 한 번 팔고 낸 양도세를 뺀 값 · 과거 결과는 미래를 보장하지 않아요.</p></div>';
     $(I + 'out').innerHTML = hd;
     draw(); table();
@@ -36377,7 +36394,7 @@ function S2PAGE(C) {
       { label: '매수', data: sig.map(function (y, i) { return buys[i] ? y : null; }), info: buys, yAxisID: 'p', showLine: false, pointStyle: 'triangle', pointRadius: BTUI.mkR(false), pointHoverRadius: 6, backgroundColor: 'rgba(240,68,82,.8)', borderColor: 'rgba(240,68,82,.8)', borderWidth: 0, order: -1 },
       { label: '매도', data: sig.map(function (y, i) { return sells[i] ? y : null; }), info: sells, yAxisID: 'p', showLine: false, pointStyle: 'triangle', pointRotation: 180, pointRadius: BTUI.mkR(true), pointHoverRadius: 8, backgroundColor: '#3182f6', borderColor: '#3182f6', borderWidth: 0, order: -2 }
     ];
-    if (L.R0) ds.push({ label: '지금 자동매매 규칙', data: L.R0.eq, yAxisID: 'y', borderColor: 'rgba(139,149,161,.95)', borderDash: [2, 3], borderWidth: 1.4, pointRadius: 0 },   /* [BOT] 같은 조건에서 바닥 분할매수만 끈 총자산 · 바닥 분할매수 한 날 */
+    if (L.R0) ds.push({ label: '바닥 분할매수 없이', data: L.R0.eq, yAxisID: 'y', borderColor: 'rgba(139,149,161,.95)', borderDash: [2, 3], borderWidth: 1.4, pointRadius: 0 },   /* [BOT] 같은 조건에서 바닥 분할매수만 끈 총자산 · 바닥 분할매수 한 날 */
       { label: '바닥 분할매수', data: sig.map(function (y, i) { return bots[i] ? y : null; }), info: bots, yAxisID: 'p', showLine: false, pointStyle: 'rectRot', pointRadius: BTUI.mkR(true), pointHoverRadius: 8, backgroundColor: '#a855f7', borderColor: '#a855f7', borderWidth: 0, order: -3 });
     var cfg = { type: 'line', data: { labels: lab, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, interaction: { mode: 'index', intersect: false },
       scales: { x: { type: 'category', ticks: { maxTicksLimit: 8, maxRotation: 0, autoSkipPadding: 16, color: tick }, grid: { color: grid() } },
@@ -36537,7 +36554,7 @@ function S2PAGE(C) {
     R72D.inject();
     var D = L.D, o = L.o, to = L.to, mo = to - L.fv > 6000;   /* 6,000거래일(약 24년) 넘으면 매월 첫 거래일 시작만 (계산 시간) */
     var K0 = L.R.K, BO = L.bo, key = JSON.stringify([S.mode, S.lag, S.p, S.cap, S.fee, S.tax, S.itax, !!o.tax, D.d[L.fv], D.d[to], D.d.length, D.d[D.d.length - 1], D.px[K0.sig][D.d.length - 1], D.px[K0.ul][D.d.length - 1]].concat(BO ? [S.bot, L.P.end, L.P.rows.length] : []));
-    var st = DIST.c.get(key), ob = BO ? Object.assign({}, o, { bot: BO }) : null;   /* [BOT] 켜면 시작일마다 SMBB.one(바닥 분할매수 + 같은 시작일의 지금 자동매매 규칙) */
+    var st = DIST.c.get(key), ob = BO ? Object.assign({}, o, { bot: BO }) : null;   /* [BOT] 켜면 시작일마다 SMBB.one(바닥 분할매수 + 같은 시작일의 바닥 분할매수 없이) */
     if (!st) st = DIST.c.put(key, R72D.job({ plan: SMB.plan(D, L.fv, to, 20, mo), run: function (s) { return BO ? SMBB.one(D, S.p, ob, s, to) : SMB.one(D, S.p, o, s, to); }, paused: paused, update: upd }));
     DIST.st = st;
     DIST.m = { end: D.d[to], first: D.d[L.fv], mo: mo, tax: !!o.tax, ul: NM[L.R.K.ul], bot: !!BO,
@@ -36626,14 +36643,14 @@ function S2PAGE(C) {
       : u.tab === 'line' ? lineH(R, key) : yearH(R72D.years(R, key))) + '</div>';
     return h + cap() + '</div>';
   }
-  /* [BOT] 분포 상자 — 같은 시작일의 '지금 자동매매 규칙'(바닥 분할매수 없이)과 비교 */
+  /* [BOT] 분포 상자 — 같은 시작일의 '바닥 분할매수 없이'과 비교 */
   function botTiles(R, key) {
     if (!DIST.m.bot) return '';
     var k0 = key === 'liq' ? 'l0' : 'c0', C0 = R72D.summ(R, k0), M0 = R72D.summ(R, 'm0'), w = 0, l = 0, n = 0, sd = 0, md = 0, nm = 0, nb = 0;
     R.forEach(function (r) { var a = r[key], b = r[k0]; if (isFinite(a) && isFinite(b)) { n++; sd += a - b; if (a > b + 1e-12) w++; else if (a < b - 1e-12) l++; } if (isFinite(r.mdd) && isFinite(r.m0)) { nm++; md += r.mdd - r.m0; } if (r.nb > 0) nb++; });
     if (!C0 || !n) return '';
     var dp = function (x) { return (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(2) + '%p'; };
-    return tile('지금 자동매매 규칙 (바닥 분할매수 없이)', '평균 ' + pc(C0.mean, 2), '중앙값 ' + pc(C0.med, 2) + ' · MDD 평균 ' + pc(M0 && M0.mean) + ' · 최악 ' + pc(M0 && M0.min), cl(C0.mean)) +
+    return tile('바닥 분할매수 없이', '평균 ' + pc(C0.mean, 2), '중앙값 ' + pc(C0.med, 2) + ' · MDD 평균 ' + pc(M0 && M0.mean) + ' · 최악 ' + pc(M0 && M0.min), cl(C0.mean)) +
       tile('바닥 분할매수로 달라진 시작일', '평균 ' + dp(sd / n), '나음 ' + n0(w) + ' · 못함 ' + n0(l) + ' · 같음 ' + n0(n - w - l) + '곳 · 한 번이라도 산 시작일 ' + n0(nb) + '곳 · MDD 평균 차이 ' + (nm ? dp(md / nm) : '—'), cl(sd));
   }
   function cap() {
@@ -36699,13 +36716,13 @@ if (typeof SMB !== 'undefined') {
     def: { sig: 'soxl', win: '160', ul: 'soxl', eb: '5', xb: '0.8', cb: '5', cs: '5', settle: '1', ohw: '14', oh: '75', coolw: '7', cool: '60', out: 'spy', cr: '0', din: '10', dout: '0', bga: 'soxl', bgw: '250', bg: '75' },
     tk: { sig: ['soxl', 'soxx', 'qqq', 'spy'], ul: ['soxl', 'soxx'], out: ['cash', 'spy', 'qqq', 'soxx'], bga: ['soxl', 'soxx', 'qqq', 'spy'] },
     title: 'SOXL SMA 160 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'SOXL SMA 160\'과 같은 규칙 · SOXL 160일 평균 → SOXL · 수수료·양도세 포함</span>',
-    defTitle: '상장 뒤 실제 일봉 · SOXL 160일 평균 → SOXL(살 때 평균보다 5% 위 · 팔 때 0.8% 아래 · 확인 5거래일 · 과열 RSI(14) 75 · 재진입 RSI(7) 60 · 팔았을 때 IVV · 이자 0% · SOXL 은 10거래일에 나눠 사기 · 버블 보험 SOXL 250일 +75%) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4% · 바닥 분할매수 켬(SOX 선행 PER 18 이하 · SOXX 고점 대비 −37/−40/−44/−49/−55/−63% · IVV+남은 현금의 10%씩 IVV 를 팔고 다음 거래일 SOXL)',
+    defTitle: '상장 뒤 실제 일봉 · SOXL 160일 평균 → SOXL(살 때 평균보다 5% 위 · 팔 때 0.8% 아래 · 확인 5거래일 · 과열 RSI(14) 75 · 재진입 RSI(7) 60 · 팔았을 때 IVV · 이자 0% · SOXL 은 10거래일에 나눠 사기 · 버블 보험 SOXL 250일 +75%) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4% · 바닥 분할매수 켬(SOX 선행 PER 18 이하 · SOXX 고점 대비 −34/−38/−43/−49/−55/−63% · IVV+남은 현금의 10%씩 IVV 를 팔고 다음 거래일 SOXL — 자동매매 프로그램과 같은 규칙)',
     listed: 'SOXL 상장 2010-03 이후', splitEx: '2010년 SOXL 약 $0.4~0.9',
     nm: 'SOXL SMA 160', warn: '160일 · 살 때 +5% · RSI 75/60 · 버블 75% 같은 설정은 1995~2026년 자료(2010년까지는 재현 가격)를 뒤져 고른 값이라 앞으로는 이보다 낮을 수 있어요(같은 방식으로 한쪽 구간만 보고 고른 설정은 다른 쪽에서 연 13~23% 정도)',
-    /* 바닥 분할매수(덧붙이기 · 2026-12-01 사용자 요청 — 이 화면에서 먼저 보고 자동매매 적용 여부를 정함 · [SMA200-BOT] SMBB) — 기본 켬 · SOXX 52주 고점 대비 −37/−40/−44/−49/−55/−63% · IVV+남은 현금의 10%씩(매매법 밖 돈 · 이미 산 바닥 SOXL 빼고 — 같은 날 03:49 사용자 결정) · SOX 선행 PER 18 이하
+    /* 바닥 분할매수(덧붙이기 · 2026-12-01 사용자 요청 — 이 화면에서 먼저 보고 자동매매 적용 여부를 정함 · [SMA200-BOT] SMBB) — 기본 켬 · SOXX 52주 고점 대비 −34/−38/−43/−49/−55/−63%(같은 날 14:41 사용자 결정 — 예전 −37/−40/−44/−49/−55/−63%) · IVV+남은 현금의 10%씩(매매법 밖 돈 · 이미 산 바닥 SOXL 빼고 — 같은 날 03:49 사용자 결정) · SOX 선행 PER 18 이하 · 자동매매 프로그램도 같은 값(같은 날 — 프로그램 시험이 이 기본값과 같은지 확인)
        · SPY 는 그날 종가에 팔고 SOXL 은 다음 거래일 종가에 삼(같은 날 03:36 사용자 결정 — 자동매매 LOC 매도 → 다음 날 LOC 매수처럼 실제로 가능한 방식)
        (단계 = 과거 'SOXL 고점 대비 −80/−85/−90/−95/−99%일 때 SOXX 낙폭' 평균에서 · 프로젝트 문서 'SOXL-SMA160-바닥분할매수-지표-검증') */
-    bot: { on: true, lv: '37,40,44,49,55,63', tr: '10', pe: '18' },
+    bot: { on: true, lv: '34,38,43,49,55,63', tr: '10', pe: '18' }, bv: 2,
     /* 시장 밖 종목 자료 = IVV (2026-12-01 사용자 요청 — 자동매매 프로그램과 같은 종목 · 엔진 열쇠 'spy' 자리에 IVV 일봉·상장 전 재현 · 시뮬레이터 검증용은 시뮬레이터 자료 SPY 그대로) */
     src: { spy: 'IVV' } };
   S2PAGE(S2CFG); S2PAGE(SXCFG);

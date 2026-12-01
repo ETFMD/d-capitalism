@@ -382,7 +382,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
            · 시장 밖인 동안 바닥 분할매수 몫은 신호 매도로 안 팜 · 목표가 바뀌면 합침/같이 팜 · 몫 ≤ 보유
          · 도우미: 낙폭(252거래일 고점 · 상장 전 null) · 선행 PER 이어 붙이기(섹터 기록 끝까지 + 그 뒤 사이트 계산 pe_ntm) · 그날 전까지 나온 값(10일 넘게 묵으면 null) */
     {
-      check('SOXL 화면 바닥 분할매수 기본값 (켬 · SOXX 낙폭 37/40/44/49/55/63% · 총자산 10% · 선행 PER 18)', !!SX.bot && SX.bot.on === true && SX.bot.lv === '37,40,44,49,55,63' && SX.bot.tr === '10' && SX.bot.pe === '18', SX.bot);
+      check('SOXL 화면 바닥 분할매수 기본값 (켬 · SOXX 낙폭 34/38/43/49/55/63% — 2026-12-01 14:41 사용자 결정 · IVV+남은 현금 10% · 선행 PER 18)', !!SX.bot && SX.bot.on === true && SX.bot.lv === '34,38,43,49,55,63' && SX.bot.tr === '10' && SX.bot.pe === '18', SX.bot);
       /* 도우미 */
       const ref = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'semis', 'sox_fwd_ref.json'), 'utf8')), sq = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'semis', 'soxq_pe.json'), 'utf8'));
       const PR = SMBB.peRows(ref, sq), rEnd = ref.r[ref.r.length - 1][0], ci = sq.c.indexOf('pe_ntm');
@@ -417,7 +417,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       const ddS = SMBB.ddArr(Dsim, 'soxx', 252), peS = SMBB.peArr(Dsim, PR.rows, 10), fS = SMB.firstValid(Dsim, PX, 0);
       let wS = 0, nS = 0, nStep = 0, nIn = 0, nAb = 0, nBub = 0, nRel = 0, nNext = 0;
       for (let t = 0; t < (FULL ? 400 : 120); t++) {
-        const lv = [[37, 40, 44, 49, 55, 63], [20, 30, 40], [10, 15, 20, 25, 30, 35, 40], [40, 50], [5]][t % 5].map(x => -x / 100), tr = pick([0.05, 0.1, 0.2, 0.5]), cap = pick([18, 25, 1e9]);
+        const lv = [[34, 38, 43, 49, 55, 63], [20, 30, 40], [10, 15, 20, 25, 30, 35, 40], [40, 50], [5]][t % 5].map(x => -x / 100), tr = pick([0.05, 0.1, 0.2, 0.5]), cap = pick([18, 25, 1e9]);
         const pp = t % 7 === 0 ? Object.assign({}, PX, { bg: pick(['30', '40']) }) : PX;   /* 버블 보험이 자주 걸리는 설정도 */
         const a = fS + Math.floor(rnd() * (Dsim.d.length - fS - 300)), b = Math.min(Dsim.d.length - 1, a + 250 + Math.floor(rnd() * 8000)), fee = pick([0, 0.001, 0.0025]);
         const o = { from: a, to: b, capital: 1e5, mode: 'sim', fee, tax: null, intTax: 0, rows: true };
@@ -425,7 +425,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
         let VB = R0.eq[0], VS = 0, PD = 0, hold = false, k = 0, touched = false; const eq = [VB];   /* PD = SPY 판 돈(다음 거래일 SOXL 몫 · 현금) */
         for (let j = 1; j < R0.rows.length; j++) {
           const r = R0.rows[j], m = r.i; VB *= R0.rows[j].eq / R0.rows[j - 1].eq; if (hold) VS *= sl[m] / sl[m - 1];
-          const w = r.sh[K.ul] * sl[m] / r.eq, out = r.tgt === K.out && w < 1e-12 && r.bg === 'normal' && r.sh[K.out] > 0;   /* 시장 밖 종목을 들고 있는 날만(판 날 현금뿐이면 다음 날) */
+          const w = r.sh[K.ul] * sl[m] / r.eq, out = r.tgt === K.out && w < 1e-12 && r.bg === 'normal' && r.sh[K.out] > 0 && !r.b.some(x => x.k === K.out);   /* 시장 밖 종목을 들고 있는 날만(판 날 현금뿐이면 다음 날) · 주 전략이 그날 시장 밖 종목을 회차로 산 날은 다음 거래일에(2026-12-01 같은 날 같은 종목을 사고팔지 않게) */
           if (PD > 0 && r.tgt !== K.out) { VB += PD; PD = 0; nRel++; }   /* 목표가 바뀐 날: 판 돈은 주 전략 현금(그날 주 전략은 SPY 를 판 현금뿐 — 결제 대기로 다음 날부터 삼) */
           if (hold) {
             if (r.tgt === 'cash') { VB += VS * (1 - fee); VS = 0; hold = false; touched = false; nBub++; }
@@ -445,14 +445,14 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       /* c) 실전·세금 독립 검산 (②) — 바닥 분할매수 거래까지 */
       const peX = SMBB.peArr(DX, PR.rows, 10);
       const ext = { n: 0, run: (DD, p, o) => SMBB.run(DD, p, o),
-        bot: () => ({ lv: pick([[37, 40, 44, 49, 55, 63], [10, 20, 30, 40], [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]]).map(x => -x / 100), tr: pick([0.05, 0.1, 0.3]), cap: pick([18, 30, 1e9]), dd: ddX, pe: peX }) };
+        bot: () => ({ lv: pick([[34, 38, 43, 49, 55, 63], [10, 20, 30, 40], [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]]).map(x => -x / 100), tr: pick([0.05, 0.1, 0.3]), cap: pick([18, 30, 1e9]), dd: ddX, pe: peX }) };
       recheck(DX, fxX, FULL ? 600 : 160, genX(0.7, 4), 'SOXL 바닥 분할매수 ', ext);
       check('실전 검산이 바닥 분할매수를 실제로 지나감 (' + ext.n + '단계)', ext.n > 150, ext.n);
       /* d) 규칙 */
       const fvX = SMB.firstValid(DX, PX, 1); let nst = 0, nEp = 0, nMg = 0; const bad = [];
       for (let t = 0; t < (FULL ? 160 : 50); t++) {
         const a = t === 0 ? fvX : fvX + Math.floor(rnd() * (NX - fvX - 100)), lag = t > 0 && rnd() < 0.3 ? 1 : 0;
-        const bo = { lv: t % 2 ? [-0.37, -0.40, -0.44, -0.49, -0.55, -0.63] : [-0.15, -0.2, -0.25, -0.3, -0.35, -0.4], tr: pick([0.1, 0.25]), cap: pick([18, 1e9]), dd: ddX, pe: peX };
+        const bo = { lv: t % 2 ? [-0.34, -0.38, -0.43, -0.49, -0.55, -0.63] : [-0.15, -0.2, -0.25, -0.3, -0.35, -0.4], tr: pick([0.1, 0.25]), cap: pick([18, 1e9]), dd: ddX, pe: peX };
         const R = SMBB.run(DX, PX, { from: a, to: NX - 1, capital: pick([1e4, 1e5, 1e6]), mode: 'real', fee: 0.0025, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => fxX[i], method: pick(['fifo', 'avg']) }, rows: true, lag, bot: bo }), K = R.K;
         R.rows.forEach((r, j) => {
           const g = r.g == null ? r.i : r.g, pr = j > 0 ? R.rows[j - 1] : null;
@@ -462,7 +462,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
           for (const s of r.bot || []) {
             nst++;
             const pO = DX.px[K.out][r.i], sv = s.s ? s.s.amt : 0;
-            if (!(r.tgt === K.out && r.bg === 'normal' && r.st === 'out' && pr && (pr.sh[K.out] > 0 || r.b.some(x => x.k === K.out && !x.bot)) && s.pe === bo.pe[g] && s.pe <= bo.cap && s.dd === bo.dd[g] && s.dd <= s.lv && s.lv === bo.lv[s.n - 1])) bad.push(['조건', DX.d[r.i], s.n, s.dd, s.pe]);
+            if (!(r.tgt === K.out && r.bg === 'normal' && r.st === 'out' && pr && pr.sh[K.out] > 0 && !r.b.some(x => x.k === K.out && !x.bot) && s.pe === bo.pe[g] && s.pe <= bo.cap && s.dd === bo.dd[g] && s.dd <= s.lv && s.lv === bo.lv[s.n - 1])) bad.push(['조건', DX.d[r.i], s.n, s.dd, s.pe]);
             if (!s.s || !(sv <= s.want + 1e-6 && (sv > s.want - pO - 1e-6 || r.sh[K.out] === 0))) bad.push(['판 금액', DX.d[r.i], sv, s.want]);
             const nx = R.rows[j + 1];   /* 판 돈 → 다음 거래일 종가에 삼(그날 목표가 바뀌었으면 주 전략 현금) · 끝날에 판 것은 아직 */
             if (!nx) { if (s.bi != null || s.b) bad.push(['끝날 판 것', DX.d[r.i]]); }
