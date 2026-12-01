@@ -79,6 +79,34 @@ def eps_check(base):
     return rd, X
 
 
+def behind_check():
+    """빠른 갱신(--quick)이 일별 PER 이 시세 자료보다 늦은 것을 알아보는지 (2026-12-01 — 예약 실행이 빠진 날 전체 갱신으로) · 임시 폴더의 가짜 자료로"""
+    import tempfile
+    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+    import update_semis as U
+    r0, d0 = U.ROOT, U.DIR
+    with tempfile.TemporaryDirectory() as t:
+        os.makedirs(os.path.join(t, 'data', 'semis'))
+        def put(px_last, pe_last):
+            n = (datetime.date.fromisoformat(px_last) - datetime.date(1970, 1, 1)).days
+            with open(os.path.join(t, 'data', 'etfcagr.json'), 'w') as f:
+                json.dump({'series': {'SOXX': {'d0': n - 3, 'dd': [1, 2], 'c': [1, 2, 3]}}}, f)
+            with open(os.path.join(t, 'data', 'semis', 'soxq_pe.json'), 'w') as f:
+                json.dump({'c': ['date', 'pe_ntm'], 'r': [['2026-11-20', 14.0], [pe_last, 14.5]]}, f)
+        try:
+            U.ROOT, U.DIR = t, os.path.join(t, 'data', 'semis')
+            put('2026-11-30', '2026-11-27')
+            ok(U.pe_behind() == ('2026-11-27', '2026-11-30'), '빠른 갱신: 일별 PER(11-27)이 시세(11-30)보다 늦음을 알아봄 %s' % (U.pe_behind(),))
+            put('2026-11-30', '2026-11-30')
+            ok(U.pe_behind() is None, '빠른 갱신: 같은 날이면 늦지 않음')
+            put('2026-11-26', '2026-11-27')
+            ok(U.pe_behind() is None, '빠른 갱신: 시세가 더 앞(휴장 등)이면 늦지 않음')
+            os.remove(os.path.join(t, 'data', 'etfcagr.json'))
+            ok(U.pe_behind() is None, '빠른 갱신: 시세 자료를 못 읽으면 예전처럼(빠른 갱신 그대로)')
+        finally:
+            U.ROOT, U.DIR = r0, d0
+
+
 def main():
     base = load('base.json')
     frozen = base['basis']
@@ -186,6 +214,7 @@ def main():
     ok(0 < len(U) and len(U) + 3 <= 45, f'실시간 종목 수 {len(U)}+3 — Worker /qs 한도(45) 넘음')   # 화면 lvSyms = 두 ETF 합 + SOXX·SOXQ·KRW=X
     ref = load('sox_fwd_ref.json')
     ok(len(ref['r']) > 1000 and ref['r'][0][0] == '2002-01-11', 'sox_fwd_ref 줄')
+    behind_check()
     print(f'semis_test: 검사 {N}개 · 실패 {len(FAIL)}개')
     for m in FAIL[:30]:
         print('  ✗', m)

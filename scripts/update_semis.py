@@ -16,7 +16,7 @@
   · 실적 반영: 실적발표 캘린더(data/earnings.json)에 새 발표가 보이면 → 야후(·나스닥) 실제 EPS 가 기준과 같은 기준인지 확인하고 붙임 → 8-K 보도자료로 분기 재무('발표' 줄) → 정식 공시가 나오면 XBRL 값으로
 
   python3 scripts/update_semis.py                 # 전체(종가 · 모든 종목 EPS 예상·재무 확인) — 평일 아침·토요일
-  python3 scripts/update_semis.py --quick         # 실적발표 캘린더 갱신 뒤: 새로 발표한 종목이 있을 때만(없으면 아무것도 안 함)
+  python3 scripts/update_semis.py --quick         # 실적발표 캘린더 갱신 뒤: 새로 발표한 종목이 있을 때만(없으면 아무것도 안 함) · 단 일별 PER 이 사이트 시세 자료(etfcagr SOXX)보다 늦으면 전체 갱신(예약 실행이 빠진 날 — 2026-12-01)
   python3 scripts/update_semis.py --replay <ws>   # 파이프라인 작업 공간의 저장된 종가로 기준일을 다시 계산해 게시본과 같은지만 확인(쓰지 않음)
 """
 import datetime, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -542,9 +542,31 @@ def status_lists(X, cal, Qrows, syms, BE):
     return sorted(stale, key=lambda x: (x[1], x[0])), sorted(rep, key=lambda x: (x[1], x[0]), reverse=True)
 
 
+def pe_behind():
+    """일별 PER(soxq_pe.json) 마지막 날이 사이트 시세 자료(data/etfcagr.json SOXX — '시세 데이터 갱신'이 매일 받음)의 마지막 날보다 앞이면 그 날짜 둘 (아니면 None)
+    · 2026-12-01: 평일 예약 실행(06:25·08:45 KST)이 GitHub 에서 6시간 넘게 늦거나 빠져 11-30 값이 12-01 16시까지 없었음 — 자동매매 바닥 분할매수가 이 값을 씀
+      → 실적발표 캘린더 뒤 빠른 갱신(30분~1시간마다)이 늦은 것을 보면 전체 갱신으로 이어 계산(휴장일은 시세 자료에도 없어 헛돌지 않음)"""
+    try:
+        with open(os.path.join(ROOT, 'data', 'etfcagr.json'), encoding='utf-8') as f:
+            s = json.load(f)['series']['SOXX']
+        d = s['d0'] + sum(s['dd'])
+        last_px = (datetime.date(1970, 1, 1) + datetime.timedelta(days=d)).isoformat()
+        r = load('soxq_pe.json')['r']
+        last_pe = r[-1][0] if r else ''
+    except Exception as e:
+        log('일별 PER 늦음 확인 못 함(빠른 갱신 그대로):', e)
+        return None
+    return (last_pe, last_px) if last_pe < last_px else None
+
+
 def main():
     global REPLAY, B_BASIS
     quick = '--quick' in sys.argv
+    if quick and '--replay' not in sys.argv:
+        lag = pe_behind()
+        if lag:
+            log('일별 PER 이 %s 까지 — 시세 자료는 %s 까지 (예약 실행이 늦거나 빠짐) → 전체 갱신으로' % lag)
+            quick = False
     if '--replay' in sys.argv:
         REPLAY = os.path.abspath(sys.argv[sys.argv.index('--replay') + 1])
     base = load('base.json')
