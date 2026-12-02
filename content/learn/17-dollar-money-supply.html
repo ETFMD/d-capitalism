@@ -1,0 +1,62 @@
+<!--{"slug":"dollar-money-supply","title":"금본위제 전과 후, 달러는 얼마나 풀렸나 — 시중 현금과 M2 100년","desc":"1917년부터 지금까지 미국 유통 화폐와 M2 통화량을 시대별로 비교합니다. 1971년 금과 분리된 뒤 달러 구매력이 어떻게 줄었는지도 봅니다.","cat":"capital","date":"2026-12-02","tools":["moneyspeed","what-if","fx"],"order":17}-->
+<p class="lead">1971년 8월 달러는 금과의 마지막 연결을 끊었습니다(<a href="/learn/dollar-reserve-currency/">앞의 글</a>). 그 뒤 미국 시중에 풀린 현금은 <b>{{usd.curr.1971}}에서 {{usd.curr.now}}로 {{usd.curr.x.d}}</b>, 넓은 의미의 통화량 M2는 <b>{{usd.m2.x71}}</b>가 되었습니다. 이 글은 금본위제 시대, 브레턴우즈 시대, 금과 분리된 뒤의 달러 통화량을 같은 자로 재어 비교합니다. 숫자는 미국 연준 자료로 매주 확인해 자동으로 바뀌며, 지금 글의 자료 끝은 <b>{{usd.asof}}</b>입니다.</p>
+
+<h2>'시중에 풀린 돈'을 재는 두 가지 자</h2>
+<ul>
+<li><b>유통 화폐</b> — 연준 밖으로 나가 사람과 기업 손에 있는 지폐·동전입니다. 1917년부터 매달 집계되어 금본위제 시대와 지금을 같은 자로 비교할 수 있습니다. 달러가 기축통화라 이 가운데 상당 부분은 해외에서 쓰입니다.</li>
+<li><b>M2 통화량</b> — 현금에 은행 예금(요구불·저축성), 머니마켓펀드 같은 '바로 쓸 수 있는 돈'을 더한 값입니다. 경제 전체에 도는 돈을 더 잘 보여 주지만 1959년부터 집계되었습니다.</li>
+</ul>
+{{usd.chart.money}}
+<p>로그 눈금 그래프에서는 기울기가 곧 증가 속도입니다. 1930년대 후반~2차 세계대전 때 가파르게 오르다가 브레턴우즈 시대에 완만해지고, 1971년 뒤로 다시 일정하게 가팔라지는 모습이 보입니다.</p>
+
+<h2>시대별로 얼마나 늘었나</h2>
+<div class="tbl"><table style="min-width:600px">
+<thead><tr><th>구간</th><th>시작 → 끝</th><th class="n">배율</th><th class="n">연평균</th></tr></thead>
+<tbody>
+<tr><td>금본위제 (1917.8~1933.3)<br>지폐 발행에 금 40% 준비 의무</td><td>{{usd.curr.1917}} → {{usd.curr.1933}}</td><td class="n">{{usd.curr.x.a}}</td><td class="n">{{usd.curr.cagr.a}}</td></tr>
+<tr><td>금 태환 중단·대공황·2차 대전 (1933.3~1944.7)</td><td>{{usd.curr.1933}} → {{usd.curr.1944}}</td><td class="n">{{usd.curr.x.b}}</td><td class="n">{{usd.curr.cagr.b}}</td></tr>
+<tr><td>브레턴우즈 (1944.7~1971.8)<br>금 1온스 = 35달러</td><td>{{usd.curr.1944}} → {{usd.curr.1971}}</td><td class="n">{{usd.curr.x.c}}</td><td class="n">{{usd.curr.cagr.c}}</td></tr>
+<tr><td>금과 분리 (1971.8~{{usd.asof}})</td><td>{{usd.curr.1971}} → {{usd.curr.now}}</td><td class="n">{{usd.curr.x.d}}</td><td class="n">{{usd.curr.cagr.d}}</td></tr>
+</tbody></table></div>
+<p class="note">유통 화폐(FRED CURRCIR, 이 자료가 끝난 뒤의 달은 같은 값인 MBCURRCIR로 이어 붙임) · 각 달 값 기준 · 연평균 = (끝 ÷ 시작)^(1 ÷ 햇수) − 1</p>
+<div class="tbl"><table style="min-width:480px">
+<thead><tr><th>M2 통화량</th><th>시작 → 끝</th><th class="n">연평균</th></tr></thead>
+<tbody>
+<tr><td>브레턴우즈 후반 (1959.1~1971.8)</td><td>{{usd.m2.1959}} → {{usd.m2.1971}}</td><td class="n">{{usd.m2.cagr.bw}}</td></tr>
+<tr><td>금과 분리 (1971.8~{{usd.asof}})</td><td>{{usd.m2.1971}} → {{usd.m2.now}}</td><td class="n">{{usd.m2.cagr.fiat}}</td></tr>
+</tbody></table></div>
+<p class="note">FRED M2SL(계절조정) · 1971년 8월 이후 누적 {{usd.m2.x71}}</p>
+
+<h2>숫자가 말해 주는 세 가지</h2>
+<h3>1) 금본위제에서는 돈의 양이 금에 묶여 있었다</h3>
+<p>1913년 연방준비법은 연준이 지폐를 찍을 때 그 금액의 40%만큼 금을 갖고 있도록 정했습니다. 금이 늘지 않으면 지폐도 크게 늘릴 수 없었습니다. 이 준비 비율은 1945년 25%로 낮아졌고, 1965년 예금, 1968년 지폐에 대한 금 준비 의무가 차례로 없어졌습니다. 1971년의 닉슨 쇼크는 마지막 남은 대외 약속까지 끊은 것입니다.</p>
+
+<h3>2) 브레턴우즈 후반에도 돈은 빠르게 늘었다 — 그래서 무너졌다</h3>
+<p>정직하게 보면 연평균 증가율만으로는 1971년 전후의 차이가 생각만큼 크지 않습니다. M2는 1959~1971년에도 연 {{usd.m2.cagr.bw}}씩 늘었습니다. 금은 그대로인데 달러만 계속 늘었으니 1온스 35달러라는 약속은 지킬 수 없게 되었고, 이것이 브레턴우즈가 무너진 이유입니다.</p>
+<p>1971년 뒤 달라진 것은 속도보다 <b>상한이 없어졌다는 점</b>입니다. 위기가 오면 한 번에 크게 늘릴 수 있습니다. 코로나 위기 때 M2는 {{usd.m2.peak_prev}}부터 {{usd.m2.peak_m}}까지 1년 만에 <b>{{usd.m2.peak_yoy}}</b> 늘었습니다. 반대로 금리를 빠르게 올린 뒤에는 {{usd.m2.low_m}} 전년 대비 {{usd.m2.low_yoy}}로 줄어든 적도 있습니다. 통화량은 '늘 일정하게 느는 것'이 아니라 정책에 따라 크게 출렁입니다.</p>
+
+<h3>3) 늘어난 만큼 1달러의 가치는 줄었다</h3>
+<p>같은 기간 미국 소비자물가는 {{usd.cpi.x71}}가 되었습니다. 그래서 <b>1971년의 1달러로 살 수 있던 물건을 지금은 {{usd.cpi.cent71}}로밖에 살 수 없는</b> 것과 같습니다. 브레턴우즈가 시작된 1944년의 1달러는 지금 {{usd.cpi.cent44}}, 연준이 생기던 1913년의 1달러는 {{usd.cpi.cent13}}의 구매력만 남았습니다.</p>
+<div class="tbl"><table>
+<thead><tr><th>지표 (1971.8 → {{usd.asof}})</th><th class="n">배율</th></tr></thead>
+<tbody>
+<tr><td>유통 화폐</td><td class="n">{{usd.curr.x.d}}</td></tr>
+<tr><td>M2 통화량</td><td class="n">{{usd.m2.x71}}</td></tr>
+<tr><td>소비자물가</td><td class="n">{{usd.cpi.x71}}</td></tr>
+</tbody></table></div>
+<p>돈은 물가보다 훨씬 빨리 늘었습니다. 늘어난 돈이 모두 생필품 값으로 가지 않고, 경제 성장과 함께 <b>주식·부동산·금 같은 자산</b>으로 흘러갔기 때문입니다. 실제로 금과 주식 지수가 얼마나 올랐는지는 <a href="/learn/gold-vs-stocks-cagr/">다음 글</a>에서 시대별로 비교합니다.</p>
+
+<h2>내 돈에는 어떤 의미인가</h2>
+<ol>
+<li><b>현금은 시간이 지날수록 가치가 줄어드는 자산</b>입니다. 금과 분리된 화폐는 통화량이 늘어나는 것이 기본값입니다. 예금 이자가 물가를 이기지 못하면 실제로는 손해입니다(<a href="/learn/inflation-real-return/">인플레이션과 실질수익률</a>).</li>
+<li><b>원화도 같은 흐름</b>입니다. 한국의 통화량·물가·임금·집값이 각각 얼마나 빨리 커졌는지는 <a href="/moneyspeed/">돈·자산·노동의 가치 속도</a>에서, 금·S&amp;P 500·코스피 등에 그때 투자했다면 지금 얼마가 되었을지는 <a href="/what-if/">그때 샀더라면 계산기</a>에서 볼 수 있습니다.</li>
+<li><b>통화량이 크게 출렁일 때 자산 시장도 출렁입니다.</b> 2020~2021년처럼 돈이 한꺼번에 풀리면 자산 가격이 급등하고, 돈이 줄면 급락하기 쉽습니다.</li>
+</ol>
+<div class="box key"><b>한 줄 요약</b><p>금본위제에서는 <b>금이 돈의 상한</b>이었습니다. 1971년 그 상한이 사라진 뒤 달러 현금은 {{usd.curr.x.d}}가 되었고, 1달러의 구매력은 {{usd.cpi.cent71}}로 줄었습니다. 돈이 늘어나는 세상에서는 <b>돈을 쥐고 있기보다 늘어나는 돈이 흘러가는 자산을 가지는 것</b>이 중요합니다.</p></div>
+
+<h2>자료와 참고</h2>
+<ul>
+<li>유통 화폐: <a href="https://fred.stlouisfed.org/series/CURRCIR" target="_blank" rel="noopener">FRED CURRCIR</a> · <a href="https://fred.stlouisfed.org/series/MBCURRCIR" target="_blank" rel="noopener">FRED MBCURRCIR</a></li>
+<li>M2 통화량: <a href="https://fred.stlouisfed.org/series/M2SL" target="_blank" rel="noopener">FRED M2SL</a> · 소비자물가: <a href="https://fred.stlouisfed.org/series/CPIAUCNS" target="_blank" rel="noopener">FRED CPIAUCNS</a></li>
+<li>금 준비 의무 변경: <a href="https://fraser.stlouisfed.org/docs/historical/fr_act/pl84_s510_cong_19450612.pdf" target="_blank" rel="noopener">1945년 6월 12일 법(Public Law 84)</a> · <a href="https://fraser.stlouisfed.org/docs/publications/arfr/1960s/arfr_1968.pdf" target="_blank" rel="noopener">연준 1968년 연차보고서</a></li>
+</ul>

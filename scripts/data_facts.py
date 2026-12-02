@@ -431,6 +431,11 @@ def learn_facts(src_text=None):
         f['idx.kospi_vs_sp500.x30'] = f'{(1 + k30) ** 30:.1f}배'
         f['idx.sp500.x30'] = f'{(1 + s30) ** 30:.1f}배'
     dates = [m['asOf'], ss['pd'], day(min(x['end'] for x in e.values())).isoformat()] + ([day(min(idx_last)).isoformat()] if idx_last else [])
+    # 16~18 달러·금본위제·금과 주식 CAGR — usd.* (scripts/usd_facts.py · data/dollar_hist.json)
+    from usd_facts import usd_facts
+    uf, ud = usd_facts()
+    f.update(uf)
+    dates.append(ud)
     return f, max(dates)
 
 

@@ -4864,8 +4864,16 @@ def main():
                 page.goto(base + 'learn/' + d + '/', wait_until='load'); page.wait_for_timeout(100)
                 r = page.evaluate("({ raw: document.body.innerHTML.includes('{{'), auto: !!document.querySelector('.meta .auto') })")
                 if r['raw']: fail('learn/' + d, '채워지지 않은 자동 값 {{…}} 남음')
-                if d in ('index-investing', 'leveraged-etf', 'reading-earnings', 'market-cap-world') and not r['auto']:
+                if d in ('index-investing', 'leveraged-etf', 'reading-earnings', 'market-cap-world', 'dollar-money-supply', 'gold-vs-stocks-cagr') and not r['auto']:
                     fail('learn/' + d, '자동 갱신 기준일 표시(.meta .auto) 없음')
+                if d in ('dollar-money-supply', 'gold-vs-stocks-cagr'):   # 16~18 달러 글: 그래프(usd_facts.py)·표 숫자
+                    g = page.evaluate("""() => ({ figs: [...document.querySelectorAll('figure.chart')].map(f => ({
+                            paths: [...f.querySelectorAll('svg path')].map(p => p.getAttribute('d') || ''),
+                            w: f.querySelector('svg').getBoundingClientRect().width, leg: f.querySelectorAll('.ch-legend span').length })),
+                        dash: [...document.querySelectorAll('article td')].filter(td => td.textContent.trim() === '—').length })""")
+                    if len(g['figs']) != 1 or any(len(x['paths']) < 2 or x['w'] < 200 or x['leg'] < 2 or any(len(pth) < 200 or 'NaN' in pth for pth in x['paths']) for x in g['figs']):
+                        fail('learn/' + d, '그래프 이상: %s' % [(len(x['paths']), round(x['w']), x['leg']) for x in g['figs']])
+                    if g['dash']: fail('learn/' + d, '표에 빈 값(—) %d칸 — 자동 숫자 자료(data/dollar_hist.json) 확인' % g['dash'])
         if 'books/' in paths:
             print('[2-1b] 자본가 서재', flush=True)
             books_check(page, base, fail, local)

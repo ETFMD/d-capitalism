@@ -151,6 +151,16 @@
   .box.key { border-color:rgba(49,130,246,.4); background:var(--accent-dim); }
   .box.warn { border-color:rgba(245,165,36,.45); background:rgba(245,165,36,.07); }
   .box > b:first-child { display:block; margin-bottom:6px; color:var(--text); }
+  figure.chart { margin:8px 0 20px; max-width:620px; }
+  figure.chart svg { width:100%; height:auto; display:block; color:var(--text); }
+  .ch-grid { stroke:var(--border); stroke-width:1; }
+  .ch-axis { stroke:var(--text3); stroke-width:1; }
+  .ch-mark { stroke:var(--text2); stroke-width:1.2; stroke-dasharray:4 3; }
+  .ch-tick { fill:var(--text3); font-size:14px; }
+  .ch-band { fill:var(--text2); font-size:13px; }
+  .ch-legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--text2); margin:8px 0 2px; }
+  .ch-legend i { display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+  figure.chart figcaption { font-size:12.5px; color:var(--text3); margin-top:4px; line-height:1.6; }
   .formula { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin:6px 0 16px; color:var(--text); overflow-x:auto; white-space:nowrap; }
   .tools { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:10px 0 0; }
   .tool { display:block; background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:12px 14px; text-decoration:none; }

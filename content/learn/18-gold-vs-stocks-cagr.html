@@ -1,0 +1,71 @@
+<!--{"slug":"gold-vs-stocks-cagr","title":"금본위제 시대 vs 법정화폐 시대 — 금과 주식 지수의 CAGR은 어떻게 달라졌나","desc":"1879년부터 지금까지 시대별 금·S&P 500 지수·물가의 연평균 수익률(CAGR)을 같은 방법으로 비교합니다. 자동 갱신.","cat":"capital","date":"2026-12-02","tools":["sp500","what-if","cagr"],"order":18}-->
+<p class="lead">금본위제에서는 금값이 법으로 고정되어 있었습니다. 1971년 달러가 금과 분리된 뒤(<a href="/learn/dollar-reserve-currency/">첫 번째 글</a>), 돈이 크게 늘자(<a href="/learn/dollar-money-supply/">두 번째 글</a>) 금과 주식 지수는 어떻게 움직였을까요. 1971년 8월 금 1온스 월평균 시장가격은 {{usd.gold.1971}}, 지금은 <b>{{usd.gold.now}}</b>로 연평균 <b>{{usd.gold.cagr}}</b> 올랐습니다. 같은 기간 S&P 500 지수는 {{usd.spx.1971}}에서 {{usd.spx.now}}로 연평균 {{usd.e4.spx}}(배당 재투자 시 {{usd.e4.tr}}) 올랐습니다. 이 글은 시대별 연평균 상승률(CAGR)을 같은 방법으로 계산해 비교합니다. 숫자는 매주 새 자료로 자동 계산되며, 지금 글의 자료 끝은 <b>{{usd.asof}}</b>(월평균)입니다.</p>
+
+<h2>비교하는 방법</h2>
+<ul>
+<li><b>네 시대</b>로 나눕니다: ① 고전적 금본위제 {{usd.e1.span}} ② 1차 대전과 대공황 {{usd.e2.span}} ③ 브레턴우즈 {{usd.e3.span}} ④ 금과 분리된 법정화폐 시대 {{usd.e4.span}}.</li>
+<li>값은 모두 <b>월평균</b>이고, 연평균 상승률 = (끝 ÷ 시작)^(1 ÷ 햇수) − 1 입니다(<a href="/cagr/">CAGR 계산기</a>와 같은 식).</li>
+<li><b>S&P 500 지수</b>는 배당을 뺀 가격 지수, <b>총수익</b>은 배당을 다시 투자했다고 본 값입니다. 1957년 S&P 500이 생기기 전은 경제학자 로버트 실러가 같은 방식으로 이어 붙인 자료입니다.</li>
+<li><b>실질 총수익</b>은 총수익에서 미국 소비자물가 상승을 뺀 값으로, 실제로 늘어난 구매력입니다.</li>
+</ul>
+
+<h2>시대별 연평균 상승률</h2>
+<div class="tbl"><table style="min-width:600px">
+<thead><tr><th>시대</th><th class="n">금</th><th class="n">S&amp;P 500 지수</th><th class="n">총수익<br><small>배당 재투자</small></th><th class="n">물가</th><th class="n">실질 총수익</th></tr></thead>
+<tbody>
+<tr><td>① 고전적 금본위제 ({{usd.e1.yrs}})</td><td class="n">0%<br><small>20.67달러 고정</small></td><td class="n">{{usd.e1.spx}}</td><td class="n">{{usd.e1.tr}}</td><td class="n">{{usd.e1.cpi}}</td><td class="n">{{usd.e1.real}}</td></tr>
+<tr><td>② 1차 대전·대공황 ({{usd.e2.yrs}})</td><td class="n">0%<br><small>20.67달러 고정</small></td><td class="n">{{usd.e2.spx}}</td><td class="n">{{usd.e2.tr}}</td><td class="n">{{usd.e2.cpi}}</td><td class="n">{{usd.e2.real}}</td></tr>
+<tr><td>③ 브레턴우즈 ({{usd.e3.yrs}})</td><td class="n">0%<br><small>35달러 고정</small></td><td class="n">{{usd.e3.spx}}</td><td class="n">{{usd.e3.tr}}</td><td class="n">{{usd.e3.cpi}}</td><td class="n">{{usd.e3.real}}</td></tr>
+<tr><td>④ 법정화폐 ({{usd.e4.yrs}})</td><td class="n"><b>{{usd.gold.cagr}}</b><br><small>시장가격</small></td><td class="n"><b>{{usd.e4.spx}}</b></td><td class="n">{{usd.e4.tr}}</td><td class="n">{{usd.e4.cpi}}</td><td class="n">{{usd.e4.real}}</td></tr>
+</tbody></table></div>
+<p class="note">금: 1971년까지는 법으로 정한 공식 가격이라 0%(브레턴우즈 시기 런던 시장가격도 연 1% 안팎) · 1971년 뒤는 시장 월평균. 1971년 8월을 공식 가격 35달러로 잡으면 연 {{usd.gold.cagr35}}입니다. 1913년 전 물가는 실러 자료, 그 뒤는 미국 소비자물가지수(CPI).</p>
+{{usd.chart.assets}}
+
+<h2>무엇이 달라졌나</h2>
+<h3>1) 금: 0%에서 연 {{usd.gold.cagr}}로</h3>
+<p>금본위제에서 금값은 '오르는 자산'이 아니라 <b>돈의 기준</b>이었습니다. 1온스 값이 법으로 정해져 있었으니 연평균 상승률은 0%입니다. 1971년 그 고정이 풀리자, 금값은 늘어난 달러의 양을 반영하기 시작했습니다. 1971년 8월 이후 금은 {{usd.gold.x71}}(공식 가격 35달러 대비 {{usd.gold.x35}})가 되었습니다. 물가를 뺀 실질로는 연 {{usd.gold.real}}입니다.</p>
+
+<h3>2) 주식 지수: 숫자는 커졌지만, 실질 수익은 비슷했다</h3>
+<p>배당을 뺀 S&P 500 지수의 연평균 상승률은 고전적 금본위제 {{usd.e1.spx}} → 법정화폐 시대 {{usd.e4.spx}}로 크게 높아졌습니다. 그러나 물가를 뺀 <b>실질 총수익</b>은 고전적 금본위제 {{usd.e1.real}}, 브레턴우즈 {{usd.e3.real}}, 법정화폐 시대 {{usd.e4.real}}로 시대가 바뀌어도 비슷한 범위에 있습니다(1차 대전과 대공황이 겹친 ②만 {{usd.e2.real}}로 낮았습니다).</p>
+<p>즉 법정화폐 시대에 주가 지수의 '숫자'가 빨리 커진 이유의 상당 부분은 <b>돈의 가치가 떨어져 같은 기업을 더 많은 달러로 표시하게 된 것</b>입니다. 그 위에 기업이 실제로 벌어들인 이익과 배당이 매년 몇 %씩 구매력을 늘려 주었습니다. 금본위제 시대 주식의 수익은 대부분 배당에서 나왔고(지수 {{usd.e1.spx}} vs 총수익 {{usd.e1.tr}}), 법정화폐 시대에는 지수 상승이 수익의 대부분을 차지합니다.</p>
+
+<h3>3) 1971년 이후: 통화량 · 물가 · 금 · 주식</h3>
+<div class="tbl"><table>
+<thead><tr><th>1971.8 → {{usd.asof}}</th><th class="n">연평균</th></tr></thead>
+<tbody>
+<tr><td>미국 소비자물가</td><td class="n">{{usd.e4.cpi}}</td></tr>
+<tr><td>M2 통화량</td><td class="n">{{usd.m2.cagr.fiat}}</td></tr>
+<tr><td>시중 현금(유통 화폐)</td><td class="n">{{usd.curr.cagr.d}}</td></tr>
+<tr><td>S&amp;P 500 지수(배당 제외)</td><td class="n">{{usd.e4.spx}}</td></tr>
+<tr><td>금 1온스</td><td class="n">{{usd.gold.cagr}}</td></tr>
+<tr><td>S&amp;P 500 총수익(배당 재투자)</td><td class="n">{{usd.e4.tr}}</td></tr>
+</tbody></table></div>
+<p>물가는 통화량보다 느리게 올랐고, {{usd.vs_m2}}. {{usd.best}}. 돈이 늘어나는 속도를 이긴 것은 현금·예금이 아니라 <b>실물 자산과 기업의 지분</b>이었습니다.</p>
+
+<h2>금은 언제나 이겼을까? — 시작점에 따라 순위가 바뀐다</h2>
+<p>아닙니다. 금은 1970년대 높은 물가 속에 급등해 {{usd.gold.pk_m}} 월평균 {{usd.gold.pk}}(하루 최고가는 1980년 1월 21일 850달러)까지 올랐다가, {{usd.gold.lo_m}} {{usd.gold.lo}}까지 <b>{{usd.gold.dd}}</b> 떨어졌습니다. 월평균 기준으로 1980년 고점을 다시 넘은 것은 {{usd.gold.rec_m}}, 약 {{usd.gold.rec_y}}이 걸렸고, {{usd.gold.rrec}}.</p>
+<div class="tbl"><table style="min-width:460px">
+<thead><tr><th>투자를 시작한 때 → {{usd.asof}}</th><th class="n">금</th><th class="n">S&amp;P 500 지수</th><th class="n">S&amp;P 500 총수익</th></tr></thead>
+<tbody>
+<tr><td>1971년 8월 (금과 분리)</td><td class="n">{{usd.gold.cagr}}</td><td class="n">{{usd.e4.spx}}</td><td class="n">{{usd.e4.tr}}</td></tr>
+<tr><td>1980년 1월 (금 고점)</td><td class="n">{{usd.gold.cagr80}}</td><td class="n">{{usd.spx.p80}}</td><td class="n">{{usd.spx.tr80}}</td></tr>
+<tr><td>2000년 1월 (주식 거품 고점 무렵)</td><td class="n">{{usd.gold.cagr00}}</td><td class="n">{{usd.spx.p00}}</td><td class="n">{{usd.spx.tr00}}</td></tr>
+</tbody></table></div>
+<p>어느 시점에서 시작했느냐에 따라 금과 주식의 순위가 뒤바뀝니다. 비싸게 산 자산은 오래 쉬고, 싸게 산 자산은 오래 달립니다. 시작점이 결과를 얼마나 바꾸는지는 <a href="/learn/cagr-start-point/">CAGR 시작점 이야기</a>와 <a href="/sp500/">S&amp;P 500 연평균 성장률</a>에서 더 볼 수 있습니다.</p>
+
+<h2>투자자에게 주는 교훈</h2>
+<ol>
+<li><b>법정화폐 시대의 현금은 구조적으로 불리합니다.</b> 통화량이 늘어나는 것이 기본값이라, 현금만 쥐고 있으면 구매력이 계속 줄어듭니다.</li>
+<li><b>주식은 '물가 + 기업의 실질 성장'을 함께 받습니다.</b> 그래서 긴 기간 배당을 재투자한 주식 지수가 가장 높은 수익을 냈습니다. 다만 하락할 때는 크게 떨어지므로, 긴 시간을 버틸 수 있는 돈으로 투자해야 합니다.</li>
+<li><b>금은 '돈의 가치가 떨어질 때를 대비하는 보험'에 가깝습니다.</b> 기업처럼 이익이나 배당을 만들지 않아 장기 실질 수익률은 주식보다 낮았고({{usd.gold.real}}), 20년 넘게 쉬는 구간도 있었습니다. 대신 돈이 크게 풀리거나 위기가 올 때 강했습니다.</li>
+<li><b>시작점과 기간이 결과를 바꿉니다.</b> 한 시점의 숫자만 보고 결론 내리지 말고, 여러 시작점의 결과를 함께 보세요. <a href="/what-if/">그때 샀더라면 계산기</a>에서 금·S&amp;P 500·코스피 등을 같은 시작점으로 비교해 볼 수 있습니다.</li>
+</ol>
+<div class="box key"><b>한 줄 요약</b><p>금본위제에서 금은 0%, 주식 지수는 낮은 숫자였습니다. 1971년 달러가 금과 분리되자 <b>금은 연 {{usd.gold.cagr}}, 주식 지수는 연 {{usd.e4.spx}}</b>로 숫자가 커졌지만, 물가를 뺀 주식의 실질 수익은 시대가 바뀌어도 비슷했습니다. 늘어나는 돈을 이기는 방법은 <b>돈을 쥐는 것이 아니라 실물 자산과 기업을 소유하는 것</b>입니다.</p></div>
+
+<h2>자료와 참고</h2>
+<ul>
+<li>S&amp;P 500 월평균 지수·배당·1913년 전 물가: <a href="https://shillerdata.com/" target="_blank" rel="noopener">로버트 실러 자료</a> (<a href="https://github.com/datasets/s-and-p-500" target="_blank" rel="noopener">datahub core/s-and-p-500</a>로 받음)</li>
+<li>금 월평균 가격: <a href="https://github.com/datasets/gold-prices" target="_blank" rel="noopener">datahub core/gold-prices</a></li>
+<li>미국 소비자물가: <a href="https://fred.stlouisfed.org/series/CPIAUCNS" target="_blank" rel="noopener">FRED CPIAUCNS</a> · M2: <a href="https://fred.stlouisfed.org/series/M2SL" target="_blank" rel="noopener">FRED M2SL</a> · 유통 화폐: <a href="https://fred.stlouisfed.org/series/CURRCIR" target="_blank" rel="noopener">FRED CURRCIR</a></li>
+<li>금 공식 가격: 1900년 금본위법 1온스 20.67달러, 1934년 금준비법 35달러 (<a href="https://www.federalreservehistory.org/essays/gold-reserve-act" target="_blank" rel="noopener">Federal Reserve History</a>)</li>
+</ul>
