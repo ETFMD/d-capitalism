@@ -13,11 +13,11 @@ on:
   # 나스닥 100·S&P 500 지수 분석 갱신 → /nasdaq100-sp500-index/ 자동 요약([AUTOSUM:usidx])이 새 PER·시가총액을 따라감
   # 자본가 서재 책 표지 갱신 → 새 표지(books/cover · content/books/covers.json)를 /books/·투자 공부 글에 반영
   workflow_run:
-    workflows: ['시가총액 순위 갱신', '실적발표 캘린더 갱신', '자본가 서재 책 표지 갱신', '전세계 금리 갱신', '반도체 지수 분석 갱신', '나스닥 100·S&P 500 지수 분석 갱신']
+    workflows: ['시가총액 순위 갱신', '실적발표 캘린더 갱신', '자본가 서재 책 표지 갱신', '전세계 금리 갱신', '반도체 지수 분석 갱신', '나스닥 100·S&P 500 지수 분석 갱신', '달러·금·S&P 500 장기 자료 갱신']
     types: [completed]
   push:
     branches: [main]
-    paths: ['src/index.html', 'src/stratsim/**', 'src/ssfit/**', 'src/ssintra/**', 'scripts/routes.json', 'scripts/build_pages.py', 'scripts/build_learn.py', 'scripts/data_facts.py', 'content/**', 'scripts/joblife_snapshot.js', 'scripts/i18n/**', 'assets/**', 'CNAME', '.github/workflows/build-pages.yml']
+    paths: ['src/index.html', 'src/stratsim/**', 'src/ssfit/**', 'src/ssintra/**', 'scripts/routes.json', 'scripts/build_pages.py', 'scripts/build_learn.py', 'scripts/data_facts.py', 'scripts/usd_facts.py', 'content/**', 'scripts/joblife_snapshot.js', 'scripts/i18n/**', 'assets/**', 'CNAME', '.github/workflows/build-pages.yml']
 
 permissions:
   contents: write

@@ -1,0 +1,38 @@
+name: 달러·금·S&P 500 장기 자료 갱신
+
+# 투자 공부 글 16~18(달러 기축통화 · 금본위제 전후 통화량 · 금과 주식 CAGR)의 자동 숫자·그래프 자료
+#  scripts/update_dollar_hist.py → data/dollar_hist.json (FRED CPI·유통 화폐·M2 + 금 월평균 + 실러 S&P 500)
+#  바뀌면 커밋 → '도구별 주소 페이지 생성'이 workflow_run 으로 이어서 돌아 글의 숫자가 새 자료를 따라감
+#  자료는 한 달에 한 번 바뀌므로 매주 한 번이면 충분 · 받기에 실패한 자료는 직전 값 유지(스크립트)
+on:
+  schedule:
+    - cron: '40 0 * * 3'   # 매주 수요일 KST 09:40 (M2·CPI·금 월자료 발표 뒤 며칠 안에 반영)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/update_dollar_hist.py', '.github/workflows/update-dollar-hist.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dollar-hist
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: 자료 받기 (FRED CPIAUCNS·CURRCIR·MBCURRCIR·M2SL · datahub 금·S&P 500)
+        run: python3 scripts/update_dollar_hist.py
+      - name: 변경된 경우에만 커밋
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
+          git add data/dollar_hist.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "chore: 달러·금·S&P 500 장기 자료 갱신"
+          for i in 1 2 3; do git pull --rebase --autostash && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done
+          exit 1
