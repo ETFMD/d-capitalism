@@ -1,7 +1,8 @@
 /* [MEMORIAL] 워런 버핏 추모 팝업 (2026-12-02 사용자 요청 · 1주일)
    · 2026-12-02 00:00 ~ 2026-12-08 24:00 (한국 시간) 동안 사이트에 들어오면 한 번 뜸 — 기간 밖이면 아무것도 하지 않음
      (기간이 끝난 뒤 이 폴더와 이 파일을 부르는 <script> 두 줄(src/index.html · scripts/build_learn.py)을 지우면 됨)
-   · 같은 탭에서 다른 페이지로 옮기거나 새로고침해도 다시 뜨지 않음(sessionStorage) · '오늘 하루 보지 않기' → 그날 자정(한국 시간)까지 안 뜸(localStorage)
+   · 새로고침·새로 들어올 때마다 뜸 · 같은 탭에서 이미 본 뒤 사이트 안 다른 페이지로 옮길 때만 안 뜸(sessionStorage + 같은 사이트 referrer · 뒤로 가기)
+   · '오늘 하루 보지 않기' → 그날 자정(한국 시간)까지 새로고침·새 접속에도 안 뜸(localStorage)
    · 별세 일시(DIED): 버크셔 해서웨이 공식 발표(2026-12-01, "passed away peacefully today")에 시각이 없어 날짜까지만 —
      시·분·초가 공개되면 h·mi·s 만 채우면 화면에 그 단위까지 나옴 (초 → 분 → 시 → 날짜 순으로 아는 만큼)
    · 그림: assets/memorial/buffett-2026.webp — Aaron Friedman 사진(CC BY 2.0)을 연필화로 바꾼 것 (출처는 CREDITS.txt · 팝업 아래 표시)
@@ -18,9 +19,14 @@
   if (!(now >= START && now < END)) return;
   function get(st, k) { try { return window[st].getItem(k); } catch (e) { return null; } }
   function put(st, k, v) { try { window[st].setItem(k, v); } catch (e) {} }
-  if (get('sessionStorage', KEY_SEEN)) return;
   var hideUntil = +get('localStorage', KEY_HIDE) || 0;
-  if (hideUntil > now) return;
+  if (hideUntil > now) return;   // '오늘 하루 보지 않기' — 이것만 새로고침·새 접속에도 안 뜨게 함
+  /* 새로고침 · 새로 들어옴(주소 입력·검색·외부 링크·새 탭) → 뜸 (2026-12-02 17:43 사용자: 새로고침하면 다시 떠야 함)
+     같은 탭에서 이미 보고 사이트 안 다른 페이지로 옮김(링크·뒤로 가기) → 안 뜸 (도구마다 페이지가 따로라 옮길 때마다 뜨지 않게) */
+  var nav = '', inSite = false;
+  try { var ne = performance.getEntriesByType('navigation')[0]; nav = ne ? ne.type : (performance.navigation && performance.navigation.type === 1 ? 'reload' : performance.navigation && performance.navigation.type === 2 ? 'back_forward' : ''); } catch (e) {}
+  try { inSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+  if (nav !== 'reload' && get('sessionStorage', KEY_SEEN) && (inSite || nav === 'back_forward')) return;
 
   var EN = (document.documentElement.getAttribute('lang') || '').indexOf('en') === 0;
   var SCRIPT = document.currentScript && document.currentScript.src;

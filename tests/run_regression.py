@@ -3599,25 +3599,39 @@ def memorial_check(br, base, fail, en_path, learn_path):
     """[MEMORIAL] 워런 버핏 추모 팝업(assets/memorial/buffett.js) — 2026-12-02 ~ 12-08(한국 시간) 1주일 (시계를 그 기간으로 고정해 언제 돌려도 같은 결과)
     · 기간 안: 홈·도구·영어판·투자 공부 글·자본가 서재에서 뜸 · 그림(600px)·근조 리본·국화·글·출처 링크 · 포커스가 팝업 안 · 스크롤 잠금
     · 화면 폭 4개(320×568 · 390×844 · 768×1024 · 1440×900): 가로 넘침 없이 팝업이 화면 안, 버튼 줄이 보임
-    · 같은 탭 다른 페이지 → 다시 안 뜸 · Esc · 바깥 누름 · 닫기 → 닫히고 잠금 풀림 · Tab 이 팝업 밖으로 안 나감
-    · '오늘 하루 보지 않기' → 그날 자정(한국 시간)까지 새 탭에서도 안 뜨고 다음 날 다시 뜸
+    · 닫아도 새로고침·새로 들어오면 다시 뜸(2026-12-02 17:43 사용자) · 같은 탭에서 사이트 안 다른 페이지로 옮김·뒤로 가기 → 안 뜸
+    · Esc · 바깥 누름 · 닫기 → 닫히고 잠금 풀림 · Tab 이 팝업 밖으로 안 나감
+    · '오늘 하루 보지 않기' → 그날 자정(한국 시간)까지 새로고침·새 탭에서도 안 뜨고 다음 날 다시 뜸
     · 기간 밖(12-01 23:59 · 12-09 00:00) → 안 뜸 · 12-08 23:59 → 뜸 · 다른 검사 브라우저(__dcNoMemorial) → 안 뜸
     · 팝업 스크립트·그림 요청 오류 없음"""
     import datetime as dt
     KST = dt.timezone(dt.timedelta(hours=9))
     at = lambda d, h=17, mi=0: dt.datetime(2026, 12, d, h, mi, tzinfo=KST)
     probs = []
+    def setnow(c, t):   # Date.now 만 고정 — Playwright clock 은 performance 까지 바꿔 새로고침·뒤로 가기 구분(navigation 항목)이 사라짐
+        c.add_init_script('Date.now = () => %d;' % int(t.timestamp() * 1000))   # 나중에 더한 것이 이김
     def mk(t, w=1440, h=900, patched=False):
         c = (br.new_context if patched else (lambda **k: _NEW_CTX0(br, **k)))(viewport={'width': w, 'height': h}, locale='ko-KR')
         c.route(TRACK_RE, lambda r: r.fulfill(status=200, content_type='application/javascript', body=''))
-        c.clock.set_fixed_time(t)
+        setnow(c, t)
         def watch(pg):
             pg.on('pageerror', lambda e: probs.append('스크립트 오류: %s' % e) if 'memorial' in (getattr(e, 'stack', '') or '') else None)
             pg.on('response', lambda r: probs.append('HTTP %d %s' % (r.status, r.url)) if '/assets/memorial/' in r.url and r.status >= 400 else None)
         c.on('page', watch)
         return c
-    def opened(pg, path):
+    def opened(pg, path):   # 주소로 바로 들어옴(새 접속 · referrer 없음)
         pg.goto(base + path, wait_until='load')
+        return settle(pg)
+    def inside(pg, path):   # 사이트 안 링크로 옮김(같은 사이트 referrer)
+        with pg.expect_navigation(wait_until='load'):
+            pg.evaluate("p => { location.href = new URL(p, document.baseURI).href; }", path)
+        return settle(pg)
+    def reloaded(pg):
+        pg.reload(wait_until='load')
+        return settle(pg)
+    def shut(pg):
+        pg.click('.dcmem-ok'); pg.wait_for_timeout(80)
+    def settle(pg):
         try: pg.wait_for_function("() => { const i = document.querySelector('#dc-memorial img'); return document.readyState === 'complete' && (!i || i.complete); }", timeout=8000)
         except Exception: pass
         pg.wait_for_timeout(150)
@@ -3647,8 +3661,20 @@ def memorial_check(br, base, fail, en_path, learn_path):
                     pg.keyboard.press(key)
                     if not pg.evaluate("document.getElementById('dc-memorial').contains(document.activeElement)"): outside.append(k)
                 if outside: fail('memorial', 'Tab 으로 팝업 밖에 포커스가 감 (%s번째)' % outside)
-            if w == 1440:  # 같은 탭에서 다른 페이지 → 다시 안 뜸
-                if opened(pg, 'loan/'): fail('memorial', '같은 탭에서 다른 페이지로 옮겼는데 추모 팝업이 또 뜸')
+            if w == 1440:  # 닫아도 새로고침 → 다시 뜸 · 사이트 안 다른 페이지·뒤로 가기 → 안 뜸 · 새로 들어옴 → 뜸
+                shut(pg)
+                if not reloaded(pg): fail('memorial', '닫은 뒤 새로고침했는데 추모 팝업이 다시 안 뜸')
+                else:
+                    shut(pg)
+                    if inside(pg, 'loan/'): fail('memorial', '같은 탭에서 사이트 안 다른 페이지(링크)로 옮겼는데 추모 팝업이 또 뜸')
+                    if not reloaded(pg): fail('memorial', '사이트 안 링크로 온 페이지(같은 사이트 referrer)에서 새로고침했는데 추모 팝업이 안 뜸')
+                    else: shut(pg)
+                    pg.go_back(wait_until='load')
+                    if settle(pg): fail('memorial', '뒤로 가기로 돌아왔는데 추모 팝업이 또 뜸')
+                    if not reloaded(pg): fail('memorial', '사이트 안을 옮겨 다닌 뒤 새로고침했는데 추모 팝업이 안 뜸')
+                    else:
+                        shut(pg)
+                        if not opened(pg, 'fx/'): fail('memorial', '같은 탭이라도 주소로 새로 들어왔는데 추모 팝업이 안 뜸')
             c.close()
         # 2) 닫기 3가지 — Esc · 바깥 누름 · 닫기 버튼 (잠금 풀림 · '오늘 하루' 기록 안 함)
         for how in ('Esc', '바깥', '닫기'):
@@ -3660,6 +3686,7 @@ def memorial_check(br, base, fail, en_path, learn_path):
             pg.wait_for_timeout(100)
             r = pg.evaluate("() => ({ open: !!document.getElementById('dc-memorial'), lock: document.documentElement.style.overflow, hide: localStorage.getItem('dc-mem-buffett-hide') })")
             if r['open'] or r['lock'] == 'hidden' or r['hide']: fail('memorial', '%s 로 닫기 이상: %s' % (how, r))
+            elif not reloaded(pg): fail('memorial', '%s 로 닫은 뒤 새로고침했는데 다시 안 뜸' % how)
             c.close()
         # 3) 오늘 하루 보지 않기 → 새 탭에서도 그날 자정(한국 시간)까지 안 뜸 · 다음 날 다시 뜸
         c = mk(at(4, 23, 30), 1440, 900); pg = c.new_page()
@@ -3669,8 +3696,9 @@ def memorial_check(br, base, fail, en_path, learn_path):
             hide = pg.evaluate("+localStorage.getItem('dc-mem-buffett-hide')")
             want = int(dt.datetime(2026, 12, 5, 0, 0, tzinfo=KST).timestamp() * 1000)
             if hide != want: fail('memorial', "'오늘 하루 보지 않기' 기록 %s ≠ 그날 자정(한국 시간) %d" % (hide, want))
+            if reloaded(pg): fail('memorial', "'오늘 하루 보지 않기' 뒤 새로고침했는데 또 뜸")
             if opened(c.new_page(), 'fx/'): fail('memorial', "'오늘 하루 보지 않기' 뒤 같은 날 새 탭에서 또 뜸")
-            c.clock.set_fixed_time(at(5, 0, 1))
+            setnow(c, at(5, 0, 1))
             if not opened(c.new_page(), 'fx/'): fail('memorial', "'오늘 하루 보지 않기' 다음 날(12-05 00:01)에 다시 안 뜸")
         c.close()
         # 4) 기간 경계
