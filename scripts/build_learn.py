@@ -220,6 +220,7 @@ def _head(site, title, desc, url, analytics, extra_ld, og='home'):
     theme = ('(function(){try{var m=localStorage.getItem("site-theme")||"dark";var l=m==="light"||(m==="auto"&&window.matchMedia&&'
              'matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.setAttribute("data-theme",l?"light":"dark");}'
              'catch(e){document.documentElement.setAttribute("data-theme","dark");}})();')
+    # /assets/memorial/buffett.js: [MEMORIAL] 워런 버핏 추모 팝업 — 2026-12-02 ~ 12-08(한국 시간)만 뜸 (기간 밖이면 아무것도 안 함 · 끝나면 이 줄과 src/index.html 의 같은 줄을 지움)
     return f'''<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -248,6 +249,7 @@ def _head(site, title, desc, url, analytics, extra_ld, og='home'):
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <script>{theme}</script>
+<script src="/assets/memorial/buffett.js" defer></script>
 {analytics}
 <script type="application/ld+json">{json.dumps(extra_ld, ensure_ascii=False)}</script>
 <style>{CSS}</style>

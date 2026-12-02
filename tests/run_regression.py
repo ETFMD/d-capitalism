@@ -36,6 +36,16 @@
 import re, argparse, hashlib, html, functools, http.server, json, os, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 from playwright.sync_api import sync_playwright
+from playwright.sync_api import Browser as _PWBrowser
+
+# [MEMORIAL] 사이트 공통 추모 팝업(assets/memorial/buffett.js · 2026-12-02 ~ 12-08 한국 시간)이 다른 검사의 누름·화면 밖 요소 검사를 가리지 않게
+#   모든 검사 브라우저에서 끔(window.__dcNoMemorial) — 팝업 자체는 memorial_check 가 원래 함수(_NEW_CTX0)로 연 브라우저에서 켜고 확인
+_NEW_CTX0 = _PWBrowser.new_context
+def _new_ctx_no_memorial(self, *a, **k):
+    c = _NEW_CTX0(self, *a, **k)
+    c.add_init_script('window.__dcNoMemorial = 1;')
+    return c
+_PWBrowser.new_context = _new_ctx_no_memorial
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIDTHS = [320, 360, 375, 390, 412, 414, 430, 480, 600, 768, 820, 1024, 1280, 1366, 1440, 1920]
@@ -3577,6 +3587,116 @@ def stratsim_check(br, base, fail, ignorable):
     ctx.close()
 
 
+MEM_STATE = """() => { const o = document.getElementById('dc-memorial'); if (!o) return null;
+  const b = o.querySelector('.dcmem-box'), r = b.getBoundingClientRect(), img = o.querySelector('img'), act = o.querySelector('.dcmem-act').getBoundingClientRect();
+  return { txt: b.innerText, img: img && img.complete ? img.naturalWidth : -1, inBox: b.contains(document.activeElement), lock: document.documentElement.style.overflow,
+    box: [r.left, r.top, r.right, r.bottom], act: [act.top, act.bottom], vw: document.documentElement.clientWidth, vh: innerHeight,
+    sw: document.documentElement.scrollWidth, bsw: b.scrollWidth, bcw: b.clientWidth, links: [...o.querySelectorAll('.dcmem-src a')].map(a => a.href),
+    rib: o.querySelectorAll('.dcmem-rb').length, fl: !!o.querySelector('.dcmem-fl'), role: b.getAttribute('role'), modal: b.getAttribute('aria-modal') }; }"""
+
+
+def memorial_check(br, base, fail, en_path, learn_path):
+    """[MEMORIAL] 워런 버핏 추모 팝업(assets/memorial/buffett.js) — 2026-12-02 ~ 12-08(한국 시간) 1주일 (시계를 그 기간으로 고정해 언제 돌려도 같은 결과)
+    · 기간 안: 홈·도구·영어판·투자 공부 글·자본가 서재에서 뜸 · 그림(600px)·근조 리본·국화·글·출처 링크 · 포커스가 팝업 안 · 스크롤 잠금
+    · 화면 폭 4개(320×568 · 390×844 · 768×1024 · 1440×900): 가로 넘침 없이 팝업이 화면 안, 버튼 줄이 보임
+    · 같은 탭 다른 페이지 → 다시 안 뜸 · Esc · 바깥 누름 · 닫기 → 닫히고 잠금 풀림 · Tab 이 팝업 밖으로 안 나감
+    · '오늘 하루 보지 않기' → 그날 자정(한국 시간)까지 새 탭에서도 안 뜨고 다음 날 다시 뜸
+    · 기간 밖(12-01 23:59 · 12-09 00:00) → 안 뜸 · 12-08 23:59 → 뜸 · 다른 검사 브라우저(__dcNoMemorial) → 안 뜸
+    · 팝업 스크립트·그림 요청 오류 없음"""
+    import datetime as dt
+    KST = dt.timezone(dt.timedelta(hours=9))
+    at = lambda d, h=17, mi=0: dt.datetime(2026, 12, d, h, mi, tzinfo=KST)
+    probs = []
+    def mk(t, w=1440, h=900, patched=False):
+        c = (br.new_context if patched else (lambda **k: _NEW_CTX0(br, **k)))(viewport={'width': w, 'height': h}, locale='ko-KR')
+        c.route(TRACK_RE, lambda r: r.fulfill(status=200, content_type='application/javascript', body=''))
+        c.clock.set_fixed_time(t)
+        def watch(pg):
+            pg.on('pageerror', lambda e: probs.append('스크립트 오류: %s' % e) if 'memorial' in (getattr(e, 'stack', '') or '') else None)
+            pg.on('response', lambda r: probs.append('HTTP %d %s' % (r.status, r.url)) if '/assets/memorial/' in r.url and r.status >= 400 else None)
+        c.on('page', watch)
+        return c
+    def opened(pg, path):
+        pg.goto(base + path, wait_until='load')
+        try: pg.wait_for_function("() => { const i = document.querySelector('#dc-memorial img'); return document.readyState === 'complete' && (!i || i.complete); }", timeout=8000)
+        except Exception: pass
+        pg.wait_for_timeout(150)
+        return pg.evaluate(MEM_STATE)
+    try:
+        # 1) 기간 안 · 화면 폭 4개 — 모양·글·출처·포커스·넘침
+        for w, h in ((320, 568), (390, 844), (768, 1024), (1440, 900)):
+            c = mk(at(2), w, h); pg = c.new_page(); s = opened(pg, '')
+            if not s: fail('memorial', '%dpx: 기간 안(12-02 17:00)인데 홈에서 추모 팝업이 안 뜸' % w); c.close(); continue
+            need = ['워런 버핏을 추모합니다', '1930. 8. 30 – 2026. 12. 1', '미국 현지시간 · 향년 96세', '버크셔 해서웨이', '19.9%', '10.4%', '삼가 고인의 명복을 빕니다', '오늘 하루 보지 않기', '닫기']
+            miss = [x for x in need if x not in s['txt']]
+            if miss: fail('memorial', '%dpx: 팝업 글에 없음 %s' % (w, miss))
+            if s['img'] != 600: fail('memorial', '%dpx: 추모 그림이 안 불러와짐 (naturalWidth %s)' % (w, s['img']))
+            if s['rib'] != 2 or not s['fl']: fail('memorial', '%dpx: 근조 리본 2개·국화 그림이 없음 (%s · %s)' % (w, s['rib'], s['fl']))
+            if s['role'] != 'dialog' or s['modal'] != 'true' or not s['inBox']: fail('memorial', '%dpx: 대화상자 표시·포커스 이상 (role %s · aria-modal %s · 포커스 안 %s)' % (w, s['role'], s['modal'], s['inBox']))
+            if s['lock'] != 'hidden': fail('memorial', '%dpx: 팝업이 열렸는데 뒤 화면 스크롤이 잠기지 않음' % w)
+            L, T, R, B = s['box']
+            if L < 0 or T < 0 or R > s['vw'] + 0.5 or B > s['vh'] + 0.5 or s['sw'] > s['vw'] + 1 or s['bsw'] > s['bcw'] + 1:
+                fail('memorial', '%dpx: 팝업이 화면 밖으로 나가거나 가로로 넘침 (상자 %s · 화면 %d×%d · 문서 폭 %d · 상자 안 폭 %d/%d)' % (w, [round(x) for x in s['box']], s['vw'], s['vh'], s['sw'], s['bsw'], s['bcw']))
+            if s['act'][1] > s['vh'] + 0.5 or s['act'][0] < T:
+                fail('memorial', '%dpx: 닫기 버튼 줄이 화면에 안 보임 (%s · 화면 높이 %d)' % (w, [round(x) for x in s['act']], s['vh']))
+            for want in ('berkshirehathaway.com/dec0126.pdf', 'flickr.com/photos/9887729@N03/4395161160', 'creativecommons.org/licenses/by/2.0'):
+                if not any(want in u for u in s['links']): fail('memorial', '%dpx: 출처 링크 없음 %s' % (w, want))
+            if w == 390:   # Tab 이 팝업 밖으로 안 나감 (처음 포커스는 상자 자체 → 첫 키가 Shift+Tab 이어도 안쪽)
+                outside = []
+                for k, key in enumerate(['Shift+Tab'] + ['Tab'] * 7 + ['Shift+Tab'] * 3):
+                    pg.keyboard.press(key)
+                    if not pg.evaluate("document.getElementById('dc-memorial').contains(document.activeElement)"): outside.append(k)
+                if outside: fail('memorial', 'Tab 으로 팝업 밖에 포커스가 감 (%s번째)' % outside)
+            if w == 1440:  # 같은 탭에서 다른 페이지 → 다시 안 뜸
+                if opened(pg, 'loan/'): fail('memorial', '같은 탭에서 다른 페이지로 옮겼는데 추모 팝업이 또 뜸')
+            c.close()
+        # 2) 닫기 3가지 — Esc · 바깥 누름 · 닫기 버튼 (잠금 풀림 · '오늘 하루' 기록 안 함)
+        for how in ('Esc', '바깥', '닫기'):
+            c = mk(at(3, 10), 390, 844); pg = c.new_page()
+            if not opened(pg, 'loan/'): fail('memorial', '%s 검사: 도구 페이지(loan/)에서 팝업이 안 뜸' % how); c.close(); continue
+            if how == 'Esc': pg.keyboard.press('Escape')
+            elif how == '바깥': pg.mouse.click(6, 6)
+            else: pg.click('.dcmem-ok')
+            pg.wait_for_timeout(100)
+            r = pg.evaluate("() => ({ open: !!document.getElementById('dc-memorial'), lock: document.documentElement.style.overflow, hide: localStorage.getItem('dc-mem-buffett-hide') })")
+            if r['open'] or r['lock'] == 'hidden' or r['hide']: fail('memorial', '%s 로 닫기 이상: %s' % (how, r))
+            c.close()
+        # 3) 오늘 하루 보지 않기 → 새 탭에서도 그날 자정(한국 시간)까지 안 뜸 · 다음 날 다시 뜸
+        c = mk(at(4, 23, 30), 1440, 900); pg = c.new_page()
+        if not opened(pg, ''): fail('memorial', "'오늘 하루' 검사: 팝업이 안 뜸")
+        else:
+            pg.click('.dcmem-today'); pg.wait_for_timeout(100)
+            hide = pg.evaluate("+localStorage.getItem('dc-mem-buffett-hide')")
+            want = int(dt.datetime(2026, 12, 5, 0, 0, tzinfo=KST).timestamp() * 1000)
+            if hide != want: fail('memorial', "'오늘 하루 보지 않기' 기록 %s ≠ 그날 자정(한국 시간) %d" % (hide, want))
+            if opened(c.new_page(), 'fx/'): fail('memorial', "'오늘 하루 보지 않기' 뒤 같은 날 새 탭에서 또 뜸")
+            c.clock.set_fixed_time(at(5, 0, 1))
+            if not opened(c.new_page(), 'fx/'): fail('memorial', "'오늘 하루 보지 않기' 다음 날(12-05 00:01)에 다시 안 뜸")
+        c.close()
+        # 4) 기간 경계
+        for t, want, name in ((at(1, 23, 59), False, '12-01 23:59'), (at(2, 0, 0), True, '12-02 00:00'), (at(8, 23, 59), True, '12-08 23:59'), (at(9, 0, 0), False, '12-09 00:00')):
+            c = mk(t); got = bool(opened(c.new_page(), ''))
+            if got != want: fail('memorial', '%s(한국 시간): 팝업 %s (기대 %s)' % (name, '뜸' if got else '안 뜸', '뜸' if want else '안 뜸'))
+            c.close()
+        # 5) 영어판 · 투자 공부 글 · 자본가 서재
+        for path, en in ((en_path, True), (learn_path, False), ('books/', False)):
+            if not path: continue
+            c = mk(at(6), 390, 844); s = opened(c.new_page(), path)
+            if not s: fail(path, '추모 팝업이 안 뜸')
+            elif s['img'] != 600: fail(path, '추모 그림이 안 불러와짐 (%s)' % s['img'])
+            elif en and ('Remembering Warren Buffett' not in s['txt'] or 'Dec 1, 2026' not in s['txt'] or re.search('[가-힣]', s['txt'])):
+                fail(path, '영어판 추모 팝업 글 이상(영문·날짜·한글 섞임): ' + s['txt'][:160])
+            c.close()
+        # 6) 다른 검사 브라우저(br.new_context = __dcNoMemorial)에서는 안 뜸
+        c = mk(at(2), patched=True)
+        if opened(c.new_page(), ''): fail('memorial', '다른 검사용 브라우저(__dcNoMemorial)에서도 팝업이 떠 다른 검사를 가림')
+        c.close()
+    except Exception as e:
+        fail('memorial', '검사 중 예외: %s' % str(e)[:300])
+    for p in sorted(set(probs))[:5]:
+        fail('memorial', p)
+
+
 def serve(root):
     handler = functools.partial(Quiet, directory=root)
     httpd = socketserver.ThreadingTCPServer(('127.0.0.1', 0), handler)
@@ -4792,6 +4912,8 @@ def main():
         share_hash_check(br, base, local, fail)
         print('[2-7] 모든 화면 공유 — 설정값(버튼 묶음·화면별 상태·검색어)·결과 카드 · ETF 로그 눈금', flush=True)
         share_all_check(br, base, local, fail)
+        print('[2-8] 워런 버핏 추모 팝업 — 기간(12-02~12-08)·모양·닫기·오늘 하루 보지 않기·영어판·투자 공부 글', flush=True)
+        memorial_check(br, base, fail, ('en/' + en[0] + '/') if en else None, ('learn/' + learn[0] + '/') if learn else None)
         for pth in ['compound/', 'earnings-calendar/', 'fire/']:
             page.goto(base + pth, wait_until='load'); page.wait_for_timeout(300)
             k = page.evaluate("[...document.querySelectorAll('.learn-rel .lr-card')].filter(a => a.offsetParent).length")

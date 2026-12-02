@@ -1,0 +1,12 @@
+워런 버핏 추모 팝업 (assets/memorial/buffett.js · 2026-12-02 ~ 2026-12-08 한국 시간)
+
+buffett-2026.webp — 연필화로 바꾼 초상
+  원본 사진: Aaron Friedman, "Warren Buffett with Fisher College of Business Student" (2010-02-26, Omaha, NE)
+             https://www.flickr.com/photos/9887729@N03/4395161160/
+             Wikimedia Commons: File:Warren Buffett with Fisher College of Business Student - 4395161160 (cropped).jpg
+  라이선스:  CC BY 2.0 — https://creativecommons.org/licenses/by/2.0/
+  바꾼 점:   4:5로 자름 · 인물만 남기고 배경을 지움 · 플래시 반사를 줄임 · 흑백 연필화(선·사선 해칭)와 종이 질감으로 바꿈 · 600×750 WebP
+  팝업 아래에 원작자·원본 링크·라이선스를 표시함
+
+별세 사실·일시 출처: Berkshire Hathaway 공식 발표 "Berkshire Hathaway Announces the Passing of Warren E. Buffett" (2026-12-01)
+  https://www.berkshirehathaway.com/dec0126.pdf — 시각은 공개되지 않아 날짜까지만 표시
