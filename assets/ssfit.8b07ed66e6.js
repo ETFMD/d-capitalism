@@ -27,10 +27,21 @@ const ssfTick = (a) => (a === 'cash' ? '현금' : String(a).toUpperCase());
 const ssfPill = (a) => '<span class="ssf-pill t' + (SSF_ASSET_TIER[a] != null ? SSF_ASSET_TIER[a] : 0) + '">' + ssfEsc(ssfTick(a)) + '</span>';
 const ssfSign = (v) => (v == null ? '' : v > 0 ? ' ssf-up' : v < 0 ? ' ssf-dn' : '');
 // 모든 후보에 같이 쓰는 조건 — 자료(D.fixed · scripts/stratsim_fit_seed.json)에서 읽음 → 표를 다시 계산하면 글도 저절로 맞음
-//  (2026-11-28: SMA = 현금 이자 0% · 거래 비용 0.1% · 양도세 22% · 분배금 원천징수 15% · 9sig = 현금 이자 4% · 0.02% · 세금 없음)
+//  (2026-11-28: SMA = 현금 이자 0% · 거래 비용 0.1% · 양도세 22% · 분배금 원천징수 15% · 9sig = 현금 이자 4% · 0.02% · 세금 없음
+//   · 2026-12-04: 9sig 거래 비용도 0.1% — 수수료 기본값 통일)
 function ssfCond(D) {
   const f = D.fixed || {}, tax = +f.tax || 0, wht = +f.wht || 0;
   return { cr: f.cr != null ? +f.cr : D.kind === '9sig' ? 4 : 0, cost: f.cost != null ? +f.cost : 0.02, tax, wht, on: tax > 0 || wht > 0 };
+}
+// 모든 후보에 넣은 돈 — 자료(D.money · scripts/stratsim_fit.cjs MONEY)에서 읽음 (2026-12-04 부터 시작 $100,000 한 번 · 매달 $0 · 없으면 예전 표 = $10,000 + 매달 $500)
+//  · i = 시뮬레이터 시작 금액 슬라이더 위치(열기 링크)
+function ssfMoneyOf(D) {
+  const m = D && D.money;
+  return m && Number.isFinite(+m.initial) && Number.isFinite(+m.monthly) && Number.isFinite(+m.i) ? { initial: +m.initial, monthly: +m.monthly, i: +m.i } : { initial: 10000, monthly: 500, i: 333 };
+}
+function ssfMoneyText(D) {
+  const m = ssfMoneyOf(D), f = (v) => '$' + Math.round(v).toLocaleString('en-US');
+  return m.monthly > 0 ? '시작 ' + f(m.initial) + ' + 매달 ' + f(m.monthly) : '시작 ' + f(m.initial) + ' 한 번(매달 적립 없음)';
 }
 function ssfCondText(D, long) {
   const c = ssfCond(D), tx = [];
@@ -52,10 +63,11 @@ function ssfCols(D) {
     { id: 'open', h: '', cls: 'ssf-open l', get: (r) => '<a class="ssf-go" target="_blank" rel="noopener" href="' + ssfLink(D, r, P) + '" title="투자전략 시뮬레이터에서 이 설정으로 열기 (새 탭)">열기 ↗</a>' },
     { id: 'rank', h: '#', cls: 'ssf-rank l', get: (r, i) => i + 1, tip: '지금 정렬 순서의 순위입니다. 열 이름을 누르면 그 열로 다시 정렬합니다 — 수익 최대 탭은 연평균 높은 순, 낙폭 최소 탭은 낙폭 작은 순으로 열립니다.' },
     { id: 'cagr', h: '연평균', v: (r) => M(r, 'cagr'), get: (r) => '<b class="' + (M(r, 'cagr') < 0 ? 'ssf-dn' : 'ssf-up') + '">' + ssfPct(M(r, 'cagr'), 1, true) + '</b>',
-      tip: '맞춘 구간(시작 연도~2025년 말)의 돈 가중 연수익률(IRR) — 시작 금액과 매달 적립금이 들어온 날짜를 모두 반영한 연평균입니다. 시뮬레이터에서 같은 설정으로 열었을 때 범례의 연평균과 같습니다.'
+      tip: (ssfMoneyOf(D).monthly > 0 ? '맞춘 구간(시작 연도~2025년 말)의 돈 가중 연수익률(IRR) — 시작 금액과 매달 적립금이 들어온 날짜를 모두 반영한 연평균입니다.'
+          : '맞춘 구간(시작 연도~2025년 말)의 연평균 수익률(CAGR) — ' + ssfMoneyText(D) + '이라 보통의 연평균과 같습니다.') + ' 시뮬레이터에서 같은 설정으로 열었을 때 범례의 연평균과 같습니다.'
         + (TX ? '\n\n거래 비용과 세금(낸 양도세·분배금 원천징수)을 뺀 뒤의 값입니다.' : '') },
     { id: 'final', h: '끝 금액', v: (r) => M(r, 'final'), get: (r) => '<b>' + ssfMoney(M(r, 'final')) + '</b>',
-      tip: '2025년 12월 31일 평가액 — 시작 $10,000 + 매달 $500 를 모든 후보에 똑같이 넣었으므로 그대로 비교할 수 있습니다. 시작 연도가 이를수록 오래 불어나 금액이 큽니다.'
+      tip: '2025년 12월 31일 평가액 — ' + ssfMoneyText(D) + ' 을 모든 후보에 똑같이 넣었으므로 그대로 비교할 수 있습니다. 시작 연도가 이를수록 오래 불어나 금액이 큽니다.'
         + (TX ? '\n\n세금: 해마다 이듬해 5월에 낸 양도세와 분배금 원천징수를 뺀 평가액입니다. 2025년에 판 이익의 양도세는 2026년 5월에 내므로 아직 빠지지 않았고, 이날 전부 판다면 남은 이익의 양도세가 더 빠집니다(시뮬레이터 \'세금\' 칸의 끝에 다 팔면).\n\n마이너스 = 크게 벌어 판 다음 해 5월 전에 폭락해, 팔 것이 없어 못 낸 양도세(빚)가 남은 돈보다 많은 것 — 그때 연평균은 −100%, 샤프·소르티노·쏠림·강건성은 뜻이 없어 \'—\' 로 둡니다.' : '') },
     { id: 'dd', h: '최대 낙폭', v: (r) => M(r, 'dd'), get: (r) => '<span class="' + ddCls(M(r, 'dd')) + '">−' + (+M(r, 'dd')).toFixed(0) + '%</span>',
       tip: '맞춘 구간 동안 고점에서 저점까지 가장 크게 떨어진 비율 — 날마다 종가로 다시 평가합니다(리밸런스 사이에는 보유 그대로). −55% 는 평가액이 한때 직전 고점보다 55% 낮았다는 뜻입니다.' },
@@ -68,7 +80,7 @@ function ssfCols(D) {
     { id: 'conc', h: '쏠림', m: 1, v: (r) => M(r, 'conc'), get: (r) => (M(r, 'conc') == null ? '—' : M(r, 'conc') + '%'),
       tip: '전체 복리 수익 가운데 가장 좋았던 상위 1% 달이 만든 몫 — 결과가 몇몇 특별한 달에 얼마나 기대는지.\n\n15% 미만 고르게 벌어 되풀이되기 쉬움 · 15~40% 보통 · 40% 넘음 몇 달에 기댐(다른 기간에서 잘 안 통함)' },
     { id: 'vsbh', h: '보유 대비', m: 1, v: (r) => M(r, 'vsbh'), get: (r) => (M(r, 'vsbh') == null ? '—' : '<span class="' + ssfSign(M(r, 'vsbh')) + '">' + (M(r, 'vsbh') > 0 ? '+' : M(r, 'vsbh') < 0 ? '−' : '') + Math.abs(M(r, 'vsbh')).toFixed(1) + '%p</span>'),
-      tip: '이 전략의 연평균 − 같은 ' + (is9 ? '종목' : '주 종목') + '을 그냥 사서 들고 있었을 때의 연평균(같은 $10,000 + 매달 $500). 신호와 타이밍이 그냥 보유보다 무엇을 더했는지 보여 줍니다.\n\n0 보다 크면 보유를 이김 · 작으면 수익을 내줌\n\n낙폭 최소 탭은 덜 흔들리는 것이 목표라 마이너스가 흔합니다.'
+      tip: '이 전략의 연평균 − 같은 ' + (is9 ? '종목' : '주 종목') + '을 그냥 사서 들고 있었을 때의 연평균(같은 ' + ssfMoneyText(D) + '). 신호와 타이밍이 그냥 보유보다 무엇을 더했는지 보여 줍니다.\n\n0 보다 크면 보유를 이김 · 작으면 수익을 내줌\n\n낙폭 최소 탭은 덜 흔들리는 것이 목표라 마이너스가 흔합니다.'
         + (TX ? '\n\n그냥 보유도 같은 분배금 원천징수를 뗍니다. 그냥 보유는 팔지 않아 양도세를 끝에 팔 때 한 번 내므로(이 값에는 없음), 사고팔 때마다 해마다 양도세를 내는 전략보다 유리하게 나옵니다.' : '') },
     { id: 'active', h: '작동 규칙', m: 1, v: (r) => M(r, 'active'),
       get: (r) => { const l = String(M(r, 'live') || '').split('+').filter(Boolean).map((x) => SSF_RULE_KO[x] || x).join(' · ') || '없음'; return '<span class="ssf-tipc" data-tip="결과를 바꾸는 규칙: ' + ssfEsc(l) + '">' + M(r, 'active') + '/' + nRules + '</span>'; },
@@ -124,7 +136,8 @@ function ssfLink(D, r, P) {
   D.keys.forEach((k) => { p[k] = String(P(r, k)); });
   const name = D.kind === '9sig' ? '9sig ' + ssfTick(p.ul) + ' · ' + (SSF_PER_KO[p.per] || p.per) + ' · ' + ssfTick(p.park)
     : 'SMA ' + [p.ul, p.sig, p.out, p.bga].map(ssfTick).join('/');
-  const o = { v: 1, i: 333, m: 500, a: '0', r: 4, e: SSF.cur ? SSF.cur.e : 0, hd: ['bh', 'invested'], sc: [{ t: D.kind, n: name, p, c: D.kind === '9sig' ? '#22d3ee' : '#a3e635' }] };
+  const mo = ssfMoneyOf(D);   // v 2 = 거래 비용 기본 0.1% 판 링크(2026-12-04 — 시뮬레이터 99-init 이 판 1 링크의 기본 선 비용을 0.02% 로 옮기므로 2 로)
+  const o = { v: 2, i: mo.i, m: mo.monthly, a: '0', r: 4, e: SSF.cur ? SSF.cur.e : 0, hd: ['bh', 'invested'], sc: [{ t: D.kind, n: name, p, c: D.kind === '9sig' ? '#22d3ee' : '#a3e635' }] };
   if (D.q0) o.q0 = D.q0;   // e 를 센 첫 분기말 (자료가 1971 부터 — 없으면 시뮬레이터가 예전 1953 기준으로 읽음)
   const bytes = new TextEncoder().encode(JSON.stringify(o));
   let s = '';
@@ -137,7 +150,7 @@ const INF = Infinity;
 function ssfFilters(kind) {
   const R = (id, lbl, b) => ({ id, lbl, kind: 'range', b });
   if (kind === '9sig') return [
-    R('final', '끝 금액', [['$25만 미만', 0, 25e4], ['$25만~100만', 25e4, 1e6], ['$100만~500만', 1e6, 5e6], ['$500만~2천만', 5e6, 2e7], ['$2천만 이상', 2e7, INF]]),
+    R('final', '끝 금액', [['$200만 미만', -INF, 2e6], ['$200만~1천만', 2e6, 1e7], ['$1천만~5천만', 1e7, 5e7], ['$5천만~2억', 5e7, 2e8], ['$2억 이상', 2e8, INF]]),   // 시작 $100,000 한 번 기준 (2026-12-04 — 예전 $10,000 + 매달 $500 기준 $25만~$2천만)
     R('cagr', '연평균', [['15% 미만', -INF, 15], ['15~25%', 15, 25], ['25~35%', 25, 35], ['35~45%', 35, 45], ['45% 이상', 45, INF]]),
     R('dd', '최대 낙폭', [['30% 미만', 0, 30], ['30~45%', 30, 45], ['45~60%', 45, 60], ['60~75%', 60, 75], ['75% 이상', 75, INF]]),
     { id: 'ul', lbl: '종목', kind: 'cat' }, { id: 'park', lbl: '현금 둘 곳', kind: 'cat' }, { id: 'per', lbl: '주기', kind: 'cat' },
@@ -163,8 +176,9 @@ function ssfFilters(kind) {
     R('era', '1990–최신', [['15% 미만', -INF, 15], ['15~25%', 15, 25], ['25% 이상', 25, INF]]),
   ];
   return [
-    R('final', '끝 금액', [['$2,500만 미만', 0, 25e6], ['$2,500만~7,500만', 25e6, 75e6], ['$7,500만~1.5억', 75e6, 150e6], ['$1.5억 이상', 150e6, INF]]),
-    R('cagr', '연평균', [['40% 미만', -INF, 40], ['40~55%', 40, 55], ['55~65%', 55, 65], ['65~72%', 65, 72], ['72% 이상', 72, INF]]),
+    // 시작 $100,000 한 번 · 세후 기준 (2026-12-04 — 예전 $10,000 + 매달 $500 기준 끝 금액 $2,500만~1.5억 · 연평균 40~72%) · 끝 금액 마이너스(못 낸 양도세 빚)는 첫 칸
+    R('final', '끝 금액', [['$1천만 미만', -INF, 1e7], ['$1천만~5천만', 1e7, 5e7], ['$5천만~2억', 5e7, 2e8], ['$2억~10억', 2e8, 1e9], ['$10억 이상', 1e9, INF]]),
+    R('cagr', '연평균', [['20% 미만', -INF, 20], ['20~30%', 20, 30], ['30~40%', 30, 40], ['40~50%', 40, 50], ['50% 이상', 50, INF]]),
     R('dd', '최대 낙폭', [['40% 미만', 0, 40], ['40~55%', 40, 55], ['55~70%', 55, 70], ['70% 이상', 70, INF]]),
     { id: 'ul', lbl: '주 종목', kind: 'cat' }, { id: 'sig', lbl: '신호', kind: 'cat' }, { id: 'out', lbl: '대기', kind: 'cat' }, { id: 'bga', lbl: '버블 감시', kind: 'cat' },
     R('win', '이평 기간', [['10~50', 10, 51], ['60~120', 60, 121], ['130~200', 130, 201], ['210~300', 210, 301]]),
@@ -261,7 +275,7 @@ function ssfFoot(t) {
   // 1971 탭 후보는 원래 1953~2025년으로 찾은 것 — 이 사이트 자료는 1971년부터(그 전 나스닥 값은 검증할 수 없는 가상값이라 뺌)라 1971~2025년으로 다시 잼
   const span = t.from === '1971' ? '원래 1953~2025년 구간에 맞춰 찾은(이 사이트 자료는 1971년부터라 1971~2025년으로 다시 잰)' : t.from + '~2025년 구간에 맞춰 찾은';
   const tx = ssfCond(D).on;
-  const fresh = '자료: ' + D.dataTo.replace(/-/g, '.') + '까지 · 맞춘 구간 끝 ' + D.fitEnd.replace(/-/g, '.') + ' · 모든 후보에 시작 $10,000 + 매달 $500 (같은 돈이라 끝 금액을 그대로 비교) · ' + ssfCondText(D, true)
+  const fresh = '자료: ' + D.dataTo.replace(/-/g, '.') + '까지 · 맞춘 구간 끝 ' + D.fitEnd.replace(/-/g, '.') + ' · 모든 후보에 ' + ssfMoneyText(D) + ' (같은 돈이라 끝 금액을 그대로 비교) · ' + ssfCondText(D, true)
     + (tx ? ' — 후보는 한국 세금 없이 찾은 설정이라, 세금·거래 비용을 넣은 이 표에서는 순위가 바뀝니다. 세금 없이 보려면 열기로 연 시뮬레이터에서 그 전략의 세금 손잡이를 끄면 됩니다' : '');
   if (t.goal === 'dd') {
     // 세금을 켠 표 = 세후 하한(cagrMinNet · 2026-11-29 사용자 결정 — 세금 없이 원래 하한 근처이던 후보들의 세후 연평균 중앙값)으로 셈
@@ -270,7 +284,7 @@ function ssfFoot(t) {
     if (net != null) return '<b>세금 없이 연평균 ' + t.cagrMin + '% 이상</b>을 지키면서 <b>최대 낙폭이 가장 작도록</b> ' + span + ' 설정 ' + n + '개(후보 ' + t.total + '개 가운데 조건을 만족했던 것)입니다. 세금·거래 비용을 넣은 이 표의 하한은 <b>세후 연평균 ' + net + '%</b>입니다 — 세금 없이 ' + t.cagrMin + '% 근처이던 후보들이 세금·비용을 넣으면 보통 ' + net + '% 안팎이 되므로 같은 수준입니다. 지금 계산으로 이 하한을 넘는 것은 ' + ok + '개입니다. 낙폭 작은 순으로 열립니다. ' + fresh + '.';
     return '<b>연평균 ' + t.cagrMin + '% 이상</b>을 지키면서 <b>최대 낙폭이 가장 작도록</b> ' + span + ' 설정 ' + n + '개(후보 ' + t.total + '개 가운데 조건을 만족했던 것)입니다. ' + (tx ? '세금·거래 비용을 넣어 ' : '') + '이 사이트 계산으로 다시 돌린 지금 조건을 만족하는 것은 ' + ok + '개입니다. 낙폭 작은 순으로 열립니다. ' + fresh + '.';
   }
-  return '<b>끝 금액이 가장 크도록</b>(= 돈 가중 연평균 최대) ' + span + ' 설정 ' + n + '개입니다. 연평균 높은 순으로 열립니다. 2026년부터는 어떤 설정도 맞추는 데 쓰지 않은 구간이라 \'26년 이후\' 열이 진짜 시험입니다. ' + fresh + '.';
+  return '<b>끝 금액이 가장 크도록</b>(= ' + (ssfMoneyOf(D).monthly > 0 ? '돈 가중 ' : '') + '연평균 최대) ' + span + ' 설정 ' + n + '개입니다. 연평균 높은 순으로 열립니다. 2026년부터는 어떤 설정도 맞추는 데 쓰지 않은 구간이라 \'26년 이후\' 열이 진짜 시험입니다. ' + fresh + '.';
 }
 function ssfDrawTable(t, cols) {
   const st = SSF.st[t.key], el = document.getElementById('ssf-tbl');

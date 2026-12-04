@@ -15179,10 +15179,16 @@ function mhApp(P) {
   }
   /* 세션의 백테스트 계산 조건 (세금·수수료) — 기록 화면 '이 설정으로 백테스트' 카드와 '자세히 보기' 주소에만 씀 (기록의 잔금 계산은 적은 체결 그대로) */
   var BT_FEE_DEF = P.feeDef != null ? P.feeDef : 0.25, FEE_CUSTOM = P.feeCustom != null ? P.feeCustom : 0.1;   /* 기본 수수료 · '직접 입력'을 처음 고를 때 넣어 두는 값 */
+  /* P.feeOld: 이 화면의 예전 기본 수수료(72루틴 0.25% — 2026-12-04 사용자 결정으로 기본 0.1%) · 그 전에 만든 세션은 만들 때 기본값을 btFee 로 적어 두었으므로(btFv 없음)
+     예전 기본값 그대로면 새 기본값으로 읽음 — 그 뒤에 만들거나 직접 고친 값은 btFv 2 를 함께 적어 그대로 (무한매수법 화면은 P.feeOld 없음 — 예전과 같음) */
+  var FEE_OLD = P.feeOld != null ? P.feeOld : null, FEE_V = 2;
+  function feePatch(v) { var o = { btFee: v }; if (FEE_OLD != null) o.btFv = FEE_V; return o; }
   /* 일부분 복리 비율 (0~1) — 번 돈 중 다음 사이클 1회 매수금에 넣는 몫 (잃은 돈은 전부 반영 — 엔진 begin) */
   function mixOf(s) { var m = s ? +s.mix : NaN; return isFinite(m) ? Math.max(0, Math.min(1, m)) : (P.mixDef != null ? P.mixDef : 0.5); }
   function btOpts(s) {
-    var f = s && s.btFee != null && isFinite(+s.btFee) ? Math.min(2, Math.max(0, +s.btFee)) : BT_FEE_DEF, tax = !(s && s.btTax === false);
+    var raw = s && s.btFee != null && isFinite(+s.btFee) ? +s.btFee : null;
+    if (raw != null && FEE_OLD != null && raw === FEE_OLD && !(+s.btFv >= FEE_V)) raw = null;   /* 예전 기본 수수료로 적어 둔 세션 → 새 기본값 */
+    var f = raw != null ? Math.min(2, Math.max(0, raw)) : BT_FEE_DEF, tax = !(s && s.btTax === false);
     return { fee: f, tax: tax, method: tax && s && s.btMethod === 'avg' ? 'avg' : 'fifo', harvest: tax && !!(s && s.btHarvest === true), divs: !(s && s.btDivs === false) };
   }
   /* 기본값과 다른 세부 규칙 (주문표·계산에 쓰이는 것만) — 카드 부제·안내에 */
@@ -16508,7 +16514,7 @@ function mhApp(P) {
     var st = { ticker: LK.ticker, splits: LK.splits, targetProfit: LK.targetProfit, bigNumPercent: LK.bigNumPercent, lowerLocShares: 1, lowerLocLines: 0, version: LK.version, exhaust: LK.exhaust };
     if (u.money === 'part') { st.money = 'part'; st.mix = Math.max(0, Math.min(100, Number(u.mix))) / 100; }
     if (u.restart === 'rsi') st.restart = 'rsi';
-    st.btFee = Math.round(feeOfU(u) * 1e4) / 1e4; if (!u.tax) st.btTax = false; else { if (u.method === 'avg') st.btMethod = 'avg'; if (u.harvest) st.btHarvest = true; } if (!u.divs) st.btDivs = false;
+    st.btFee = Math.round(feeOfU(u) * 1e4) / 1e4; if (FEE_OLD != null) st.btFv = FEE_V; if (!u.tax) st.btTax = false; else { if (u.method === 'avg') st.btMethod = 'avg'; if (u.harvest) st.btHarvest = true; } if (!u.divs) st.btDivs = false;
     st.cycleNo = 1;
     mut(function () { var ses = active();
       if (u.mid) { st.totalCapital = c.total; ses.midEntry = { tValue: c.T, avgPrice: Number(u.avg), totalQuantity: Number(u.qty), remainingCapital: Number(u.cash), one: r2(c.one), xc: 1 }; } else st.totalCapital = c.cap;
@@ -17604,13 +17610,13 @@ function mhApp(P) {
       case 'ap-avgoff': var xa = numIn('mh-m-avgoff'); if (!isFinite(xa) || xa < -20 || xa > 20) { alert('−20 ~ 20 사이의 값을 입력하세요'); return; } upd({ avgOff: xa ? r2(xa) : undefined }); break;
       case 'm-money': if (LK) { upd({ money: v === 'part' ? 'part' : undefined, mix: v === 'part' ? mixOf(s) : undefined }); break; } upd({ money: v === 'simple' ? 'simple' : undefined }); break;
       case 'ap-mix': var xm = numIn('mh-m-mix'); if (!isFinite(xm) || xm < 0 || xm > 100) { alert('0 ~ 100 사이의 값을 입력하세요 (%)'); return; } upd({ mix: Math.round(xm * 100) / 10000 }); break;
-      case 'm-feemode': if (v === 'custom') { if (Math.abs(btOpts(s).fee - BT_FEE_DEF) > 1e-12) return; upd({ btFee: FEE_CUSTOM }); } else upd({ btFee: BT_FEE_DEF }); break;
+      case 'm-feemode': if (v === 'custom') { if (Math.abs(btOpts(s).fee - BT_FEE_DEF) > 1e-12) return; upd(feePatch(FEE_CUSTOM)); } else upd(feePatch(BT_FEE_DEF)); break;
       case 'm-restart': upd({ restart: v === 'rsi' ? 'rsi' : undefined }); break;
       case 'tg-rebase': upd({ rebase: s.rebase === true ? undefined : true }); break;
       case 'm-ideal': upd({ ideal: v === '1' ? true : undefined }); break;
       case 'm-tround': upd({ tround: v === 'c1' ? 'c1' : undefined }); break;
-      case 'm-btfee': upd({ btFee: Number(v) }); break;
-      case 'ap-btfee': var xf = numIn('mh-m-btfee'); if (!isFinite(xf) || xf < 0 || xf > 2) { alert('0 ~ 2 사이의 값을 입력하세요 (%)'); return; } upd({ btFee: Math.round(xf * 1e4) / 1e4 }); break;
+      case 'm-btfee': upd(feePatch(Number(v))); break;
+      case 'ap-btfee': var xf = numIn('mh-m-btfee'); if (!isFinite(xf) || xf < 0 || xf > 2) { alert('0 ~ 2 사이의 값을 입력하세요 (%)'); return; } upd(feePatch(Math.round(xf * 1e4) / 1e4)); break;
       case 'tg-bttax': upd({ btTax: btOpts(s).tax ? false : undefined }); break;
       case 'm-btmethod': upd({ btMethod: v === 'avg' ? 'avg' : undefined }); break;
       case 'tg-btharv': upd({ btHarvest: btOpts(s).harvest ? undefined : true }); break;
@@ -17800,7 +17806,7 @@ function mhApp(P) {
       if (u.ver === '3.0' && u.rebase) st.rebase = true;
       if (u.ideal) st.ideal = true; }
     else if (u.noBig) st.disableBigNum = true;
-    st.btFee = Math.round(Number(u.fee) * 1e4) / 1e4; if (!u.tax) st.btTax = false; else { if (u.method === 'avg') st.btMethod = 'avg'; if (u.harvest) st.btHarvest = true; } if (!u.divs) st.btDivs = false;
+    st.btFee = Math.round(Number(u.fee) * 1e4) / 1e4; if (FEE_OLD != null) st.btFv = FEE_V; if (!u.tax) st.btTax = false; else { if (u.method === 'avg') st.btMethod = 'avg'; if (u.harvest) st.btHarvest = true; } if (!u.divs) st.btDivs = false;
     st.cycleNo = 1;
     if (u.custom) { st.isCustom = true; st.currency = u.currency; if (Number(u.close) > 0) st.manualClose = Number(u.close); if (!old && Number(u.tick) > 0) st.tickSize = Number(u.tick); }
     mut(function () { var ses = active();
@@ -20417,7 +20423,7 @@ window.dcAdmin = (function () {
     tags: { first: '처음 매수', avg: '평단 매수선', big: '상단 매수선', cap: '상단 매수선 (1회 전부)', tp: '목표 +52.5% 지정가 (전량)', xrec: '평단 −10% LOC (전량)', man: '직접 입력' },
     rules: [['종목', 'SOXL'], ['분할 수', '72번'], ['목표 수익률', '평단 +52.5%에 전량 매도'], ['평단 매수선', '내 평단 그대로 (+0%)'], ['상단 매수선', '어제 종가 +13%'],
             ['원금 소진 대응', '원금을 다 쓰면 매수를 멈추고, 종가가 평단 −10% 안으로 오면 전량 매도'], ['주문 수량', '실제 주문 (1주 단위)']],
-    feeDef: 0.25, feeCustom: 0.1, mixDef: 0.5, btPre: true, btZoom: true, btPer: 'all', live: true,
+    feeDef: 0.1, feeCustom: 0.25, feeOld: 0.25, mixDef: 0.5, btPre: true, btZoom: true, btPer: 'all', live: true,   /* 백테스트 수수료 기본 0.1%(2026-12-04 사용자 결정 — 수수료 기본값 통일 · 예전 0.25% · 직접 입력 처음 값 0.25%) */
     capDef: 100000, indBottom: true, fold: true, grad: true, ordHl: true, rsiDef: 'wilder', btRange: true,   /* ㉜ 시작 원금 기본 · 시장 지표 카드 맨 아래 · 접기 · 그라데이션 · 오늘의 주문 강조 · RSI 와일더 · 백테스트 기간설정 */
     btDist: true,   /* ㊿ 백테스트 카드 '총자산·그냥 보유' 그래프 아래 시작일별 연평균 수익률·최대 낙폭 분포([T72-DIST]) */
     rejWarn: true, btRej: true, btFill: true, recheck: { min: 30, lo: 1.7, up: 10, band: 15 },   /* ㉟ 오늘의 주문: 주문이 거부됐다면 마감 30분 전 다시 걸기(전일 종가 −1.7% ~ +13% · +13% 넘음 → 원래 가격 · −1.7% 아래 → 지금 가격 +10%) · ㊱ 경계 −2% → −1.7%: 한도가 +15%인 증권사(토스증권)도 거부되지 않게(1.13 ÷ 1.15 = 0.9826) · 다시 걸 가격이 지금 가격 × 1.15 를 넘으면 지금 가격 +10% · ㉞ 백테스트: 주문 넣는 때 3가지 비교 · ㉝ 오늘의 주문: 매수 지정가가 지금 한도(기준가 × 1.2)를 넘으면 경고 + 한도로 낮춘 입력 가격 · 백테스트: 증권사 주문 거부 처리 3가지 비교 */
@@ -20448,10 +20454,10 @@ var SMB = (function () {
   /* 종목 = 시뮬레이터 SS_ASSETS 와 같은 순서 (팔기·평가 순서가 같아야 소수점까지 같음)
      · SOXL·SOXX(EXT)는 2026-11-05 맨 뒤에 붙임 · TECL·XLK 는 2026-11-27 그 뒤에(투자전략 시뮬레이터 선택지 추가 — 이 엔진은 시뮬레이터 자료 'sim' 검증용으로 받기만 · 화면 종목은 C.tk 그대로) — 처음엔 실제 일봉만('SOXL SMA 200 백테스트' — 같은 날 'SOXL SMA 160 백테스트' /soxl-sma160/ 로 이름 바꿈), 같은 날 투자전략 시뮬레이터에도 추가(prices.csv 열 · 선택지)
      · 앞 7개만 쓰는 설정(TQQQ 화면)은 예전과 소수점까지 같은 값 (쓰지 않는 종목은 늘 보유 0 이라 팔기·평가·양도세·분배금 순서에 끼지 않음 — tests/sma200_test.cjs 가 확인) */
-  var EXT = ['soxl', 'soxx', 'tecl', 'xlk'];
+  var EXT = ['soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];   /* ROM·IVV·VOO 2026-12-04 맨 뒤에(시뮬레이터 선택지 추가 — 앞 11개 계산 그대로) */
   var ASSETS = ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq'].concat(EXT);
   var SIM = ASSETS.slice();          /* 시뮬레이터 자료(prices.csv)에 있는 종목 = 전부 */
-  var UNLEV = { tqqq: 'qqq', qld: 'qqq', sso: 'spy', spxl: 'spy', qqq: 'qqq', spy: 'spy', sqqq: 'qqq', soxl: 'soxx', soxx: 'soxx', tecl: 'xlk', xlk: 'xlk' };
+  var UNLEV = { tqqq: 'qqq', qld: 'qqq', sso: 'spy', spxl: 'spy', qqq: 'qqq', spy: 'spy', sqqq: 'qqq', soxl: 'soxx', soxx: 'soxx', tecl: 'xlk', xlk: 'xlk', rom: 'xlk', ivv: 'ivv', voo: 'voo' };
   var DED = 2500000, RATE = 0.22, Y = 365.25;
   /* 투자전략 시뮬레이터 라이브러리 #43 'SMA 200' 프리셋 (src/stratsim/30-library.js) */
   var PRESET = { sig: 'qqq', win: '200', ul: 'tqqq', cr: '4', eb: '0', xb: '0', oh: '90', cool: '80', ohw: '9', coolw: '7', cb: '0', cs: '0', settle: '1', out: 'cash', din: '15', dout: '15', bg: '40', bga: 'tqqq', bgw: '200', cost: '0.02' };
@@ -20464,22 +20470,22 @@ var SMB = (function () {
   var WIN = opts(rng(10, 300, 10));
   var CONF = [['0', '0 (바로)'], ['2', '2'], ['3', '3'], ['5', '5'], ['10', '10']];
   var OPTS = {
-    sig: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].map(function (v) { return [v, tk(v)]; }),
+    sig: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(function (v) { return [v, tk(v)]; }),
     win: WIN,
-    ul: ['tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'qqq', 'spy', 'soxl', 'soxx', 'tecl', 'xlk'].map(function (v) { return [v, tk(v)]; }),
+    ul: ['tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'qqq', 'spy', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(function (v) { return [v, tk(v)]; }),
     eb: BUF, xb: BUF, cb: CONF, cs: CONF,
     settle: [['0', '0 (바로)'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']],
     ohw: opts(rng(2, 30, 1)), oh: opts(rng(10, 90, 5), function (v) { return v + ' 이상'; }).concat([['0', '끔 — 강제 매도 안 함']]),
     coolw: opts(rng(2, 30, 1)), cool: opts(rng(10, 90, 5), function (v) { return v + ' 미만'; }).concat([['0', '수준 상관없이 (끔)']]),
-    out: ['cash', 'qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].map(function (v) { return [v, tk(v)]; }),
+    out: ['cash', 'qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(function (v) { return [v, tk(v)]; }),
     cr: opts(rng(0, 13, 0.5).concat([14, 15, 16, 18, 20]), function (v) { return (+v).toFixed(1) + '%'; }),
     din: DAYS, dout: DAYS,
     cost: opts([0, 0.01, 0.02, 0.03, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.75, 1], function (v) { return v + '%'; }),
-    bga: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].map(function (v) { return [v, tk(v)]; }),
+    bga: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(function (v) { return [v, tk(v)]; }),
     bg: opts(rng(5, 100, 5), function (v) { return '+' + v + '%'; }).concat([['0', '끔']]),
     bgw: WIN
   };
-  /* 받을 수 있는 값 = 시뮬레이터 선택지(OPTS — 2026-11-05 부터 SOXL·SOXX · 2026-11-27 부터 TECL·XLK 포함) — 화면마다 보일 종목은 화면이 고름(C.tk) · XOPTS 는 예전 이름(같은 것) */
+  /* 받을 수 있는 값 = 시뮬레이터 선택지(OPTS — 2026-11-05 부터 SOXL·SOXX · 2026-11-27 부터 TECL·XLK · 2026-12-04 부터 ROM·IVV·VOO 포함) — 화면마다 보일 종목은 화면이 고름(C.tk) · XOPTS 는 예전 이름(같은 것) */
   var XOPTS = OPTS;
   /* 받을 수 없는 값은 프리셋 값으로 (시뮬레이터 ssCleanParams 와 같은 규칙) · base = 빈 칸을 채울 프리셋(없으면 라이브러리 'SMA 200' — SOXL 화면은 자기 기본값) */
   function clean(raw, base) {
@@ -20770,9 +20776,9 @@ var SMB = (function () {
   }
 
   /* ── 자료 만들기 ── */
-  /* 시뮬레이터 자료 data/stratsim/prices.csv (날짜,qqq,tqqq,spy,qld,sso,spxl,sqqq,soxl,soxx,tecl,xlk) — 시뮬레이터 ssParsePrices 와 같은 규칙(tqqq 칸이 빈 날은 뺌 · 다른 빈칸은 0 · 7·9열 예전 파일이면 없는 열 0) */
+  /* 시뮬레이터 자료 data/stratsim/prices.csv (날짜,qqq,tqqq,spy,qld,sso,spxl,sqqq,soxl,soxx,tecl,xlk,rom,ivv,voo) — 시뮬레이터 ssParsePrices 와 같은 규칙(tqqq 칸이 빈 날은 뺌 · 다른 빈칸은 0 · 7·9·11열 예전 파일이면 없는 열 0) */
   function fromCsv(text) {
-    var d = [], px = { tqqq: [], qqq: [], spy: [], qld: [], sso: [], spxl: [], sqqq: [], soxl: [], soxx: [], tecl: [], xlk: [] }, REST = ['spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'];
+    var d = [], px = { tqqq: [], qqq: [], spy: [], qld: [], sso: [], spxl: [], sqqq: [], soxl: [], soxx: [], tecl: [], xlk: [], rom: [], ivv: [], voo: [] }, REST = ['spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];
     String(text).split(/\r?\n/).forEach(function (ln) {
       var c0 = ln.charCodeAt(0); if (!(c0 >= 48 && c0 <= 57)) return;
       var c = ln.split(','); if (c[2] == null || c[2] === '') return;
@@ -21202,7 +21208,7 @@ window.BTUI = (function () {
    · 모양: 자동매매 프로그램(aisma-auto) '백테스트' 탭과 같은 양식 — 조건 카드(기간·원금·조건·수수료·세금 · [계산]) → 결과 카드(요약 칸 · 그래프 · 시작일별 분포 · 연도별/보유 구간별/일자별 표 · CSV)
    · 조건 = 투자전략 시뮬레이터 라이브러리 'TQQQ SMA 200'(예전 이름 'SMA 200') 편집 창의 손잡이 전부(선택지도 같음) + 72루틴 백테스트처럼 수수료·양도세(선입선출/이동평균/미포함) + 현금 이자 세금
    · 계산 방식(자료 칸): 실전(실제 일봉 data/etfcagr.json · 1주 단위 · 수수료 = 체결 금액 × 수수료율 · 매도 SEC · 분배금 원천징수 15%) / 상장 전 포함(상장 전 재현 + 실제 일봉 · 계산은 실전)
-     / 투자전략 시뮬레이터 검증용(data/stratsim/prices.csv · 소수 주 — 라이브러리 조건(현금 · 4%) · 수수료 0.02% · 세금 미포함이면 시뮬레이터 TQQQ SMA 200 과 같은 숫자)
+     / 투자전략 시뮬레이터 검증용(data/stratsim/prices.csv · 소수 주 — 손잡이·수수료를 시뮬레이터와 같게 하고 세금 미포함이면 시뮬레이터와 같은 숫자)
    · 기본값 = 라이브러리 'TQQQ SMA 200' 조건 + 팔았을 때 SPY · 그 현금 이자 0% (2026-10-22) + 나눠 사기 5 · 5거래일 (2026-10-25) + 팔 때 평균보다 0.8% 아래 (2026-10-27) · 단추는 [계산]·[기본값 (실전)]만 ('상장 전 포함' 단추는 2026-10-22 뺌 — 자료 칸에서 고름)
    · 맨 아래 규칙 설명서(#g-sma200 — 기본 설정 기준, 정적 글)
    · 자료는 시세 봇이 날마다 갱신하는 파일을 열 때마다 받음(새 자료 자동 반영) · 설정은 이 브라우저에만 저장(localStorage 's2-set' · SOXL 화면 'sx-set')
@@ -21216,25 +21222,27 @@ function S2PAGE(C) {
   var PRE_ASSETS = REAL_ASSETS;   /* 상장 전 포함 = 이 종목들의 실제 일봉 앞에 상장 전 재현을 이어 붙임 (SQQQ 는 실제 일봉이 없어 뺌) */
   var TKN = { sig: 1, ul: 1, out: 1, bga: 1 };   /* 종목 칸 — 이 화면이 보일 종목(C.tk)만 · 나머지 칸은 시뮬레이터 선택지 그대로 */
   var PRE_HINT = '상장 전은 재현 가격(ETF 차트 비교·72루틴 화면 \'상장 전 포함\'과 같은 식 — 지수나 같은 지수의 다른 ETF × 배수 · 현금 금리 · 상장 뒤 실제와 맞춘 비용) + 상장 뒤 실제 일봉 · 계산은 실전과 같음(1주 단위 · 수수료 · SEC · 분배금 원천징수) · 재현 구간은 분배금을 가격에 넣어 따로 없음';
-  var NM = { tqqq: 'TQQQ', qqq: 'QQQ', spy: 'SPY', qld: 'QLD', sso: 'SSO', spxl: 'SPXL', sqqq: 'SQQQ', soxl: 'SOXL', soxx: 'SOXX', tecl: 'TECL', xlk: 'XLK', cash: '현금' };
+  var NM = { tqqq: 'TQQQ', qqq: 'QQQ', spy: 'SPY', qld: 'QLD', sso: 'SSO', spxl: 'SPXL', sqqq: 'SQQQ', soxl: 'SOXL', soxx: 'SOXX', tecl: 'TECL', xlk: 'XLK', rom: 'ROM', ivv: 'IVV', voo: 'VOO', cash: '현금' };
   /* 자료 종목 바꾸기(C.src — SOXL 화면: 엔진 열쇠 'spy' 자리에 IVV · 2026-12-01 사용자 요청 '자동매매와 같은 IVV 종목으로') — 엔진·저장값의 열쇠는 그대로 'spy'
      · 실전·상장 전 포함 = 그 종목(IVV)의 실제 일봉·상장 전 재현(getData · preFor 가 NM 이름으로 받음) · 시뮬레이터 검증용(sim) = 시뮬레이터 자료(prices.csv SPY) 그대로
      · 화면에 보이는 이름도 지금 고른 자료를 따라감(S.mode) */
   if (C.src) Object.keys(C.src).forEach(function (k) { var n0 = NM[k]; Object.defineProperty(NM, k, { enumerable: true, get: function () { return S && S.mode === 'sim' ? n0 : C.src[k]; } }); });
   /* 기본값 — 라이브러리 'TQQQ SMA 200' 조건에서 '팔았을 때 들고 있을 것'만 SPY · 그 현금 이자 0% (사용자 지시 2026-10-22 · SMB.PRESET 은 라이브러리 그대로 — 시뮬레이터 검증용)
      · '상장 전 포함'(상장 전 재현 + 실제 일봉)·'sim'(투자전략 시뮬레이터 검증용)은 자료 칸에서만 고름 — 고를 때 다른 조건은 그대로
-       ('상장 전 포함' 단추는 사용자 지시로 뺌 2026-10-22 · 시뮬레이터와 같은 숫자를 보려면 수수료 0.02% · 세금 미포함 · 현금 · 4%)
+       ('상장 전 포함' 단추는 사용자 지시로 뺌 2026-10-22 · 시뮬레이터와 같은 숫자를 보려면 손잡이·수수료를 시뮬레이터와 같게 · 세금 미포함)
      · 나눠 사기(din · dout)는 5거래일 (사용자 지시 2026-10-25 — 15→5 백테스트: 실제 일봉 세후 연평균 33.3%→37.9% · 시작일별 179곳 모두 5가 위 · MDD 비슷)
      · 팔 때 완충(xb) 0.8% (사용자 결정 2026-10-27 — 이동평균 160~200일 × 팔 때 0~1% 55가지 시작일별 세후 비교에서 종합 1등: 실제 일봉 2010-11~ 세후 연 38.1%→40.8% · MDD −50.3%→−47.7% · 5·10년 보유 모든 시작일에서 위 · 1972~ 재현 자료에서도 나쁜 경우가 나빠지지 않음 · 평균 바로 아래 휩쏘 매도를 거름 — 이동평균 200일·살 때 0%·버블 보험 TQQQ 200일은 그대로)
      · v: 저장값 판 — 2 = SPY · 0% 기본값부터 (그 전 저장값 중 예전 기본값(현금 · 4%) 그대로였던 것은 한 번 새 기본값으로)
             3 = 나눠 사기 5거래일부터 (그 전 저장값 중 예전 기본값(15 · 15) 그대로였던 것은 한 번 5 · 5로 — 직접 바꾼 값은 그대로)
-            4 = 팔 때 완충 0.8%부터 (그 전 저장값 중 예전 기본값(0%) 그대로였던 것은 한 번 0.8%로 — 직접 바꾼 값은 그대로) */
-  var SET_V = 4, DEF_OUT = 'spy', DEF_CR = '0', DEF_DAYS = '5', DEF_XB = '0.8';
+            4 = 팔 때 완충 0.8%부터 (그 전 저장값 중 예전 기본값(0%) 그대로였던 것은 한 번 0.8%로 — 직접 바꾼 값은 그대로)
+            5 = 수수료 기본 0.1%부터 (2026-12-04 사용자 결정 — 시뮬레이터·탐색기·자동매매·관리자 백테스트 수수료 기본값 통일 · 그 전 저장값 중 예전 기본값(0.25%) 그대로였던 것은 한 번 0.1%로 — TQQQ·SOXL 화면 모두) */
+  var SET_V = 5, DEF_OUT = 'spy', DEF_CR = '0', DEF_DAYS = '5', DEF_XB = '0.8';
+  var DEF_FEE = 0.1, OLD_FEE = 0.25;   /* 수수료 기본 · 예전 기본 (판 5 — 따로 둔 줄: 자동매매 시험(sma-parity)이 위 줄 모양으로 화면 기본값을 읽음) */
   function base(mode) {
     var p = {}, k; for (k in SMB.PRESET) p[k] = SMB.PRESET[k];
     p.out = DEF_OUT; p.cr = DEF_CR; p.din = DEF_DAYS; p.dout = DEF_DAYS; p.xb = DEF_XB;
     for (k in C.def) p[k] = C.def[k];   /* 화면 기본값 (SOXL: 'SOXL SMA 160' 손잡이 전부 — SXCFG.def) */
-    var s0 = { v: SET_V, per: 'all', from: '', to: '', cap: CAP_DEF, mode: (mode === 'pre' || mode === 'sim') && C.modes.indexOf(mode) >= 0 ? mode : 'real', lag: 0, fee: 0.25, tax: 'fifo', itax: 'on', p: p };
+    var s0 = { v: SET_V, per: 'all', from: '', to: '', cap: CAP_DEF, mode: (mode === 'pre' || mode === 'sim') && C.modes.indexOf(mode) >= 0 ? mode : 'real', lag: 0, fee: DEF_FEE, tax: 'fifo', itax: 'on', p: p };
     if (C.pv) s0.pv = C.pv;   /* 화면 기본값 판(SOXL 화면만 — TQQQ 화면 저장값은 예전과 한 글자도 같음) */
     if (C.bot) { s0.bot = botClean(null); s0.bv = C.bv; }   /* [BOT] 바닥 분할매수 (SOXL 화면만 · 기본 켬) · bv = 바닥 분할매수 기본값 판 */
     return s0;
@@ -21260,6 +21268,7 @@ function S2PAGE(C) {
       ['per', 'from', 'to', 'mode', 'tax', 'itax'].forEach(function (k) { if (typeof j[k] === 'string') s[k] = j[k]; });
       if (j.lag === 1) s.lag = 1;
       if (typeof j.cap === 'number' && j.cap >= 100) s.cap = j.cap; if (typeof j.fee === 'number' && j.fee >= 0 && j.fee <= 5) s.fee = j.fee; if (j.p && typeof j.p === 'object') s.p = C.mig ? SMB.clean(j.p) : SMB.clean(j.p, PB);
+      if (!(j.v >= 5) && s.fee === OLD_FEE) s.fee = DEF_FEE;   /* 판 5(2026-12-04): 예전 기본 수수료(0.25%) 그대로였던 저장값 → 0.1% (직접 바꾼 값은 그대로 · TQQQ·SOXL 화면 모두) */
       if (C.bot) { s.bot = botClean(j.bot); if (j.bv !== C.bv && s.bot.lv === '37,40,44,49,55,63') s.bot.lv = C.bot.lv; }   /* [BOT] 없거나 틀리면 기본값 · 판 2(2026-12-01 단계 −34/−38/−43/−49/−55/−63%) 전 저장값 중 예전 기본 단계 그대로였던 것은 한 번 새 기본 단계로(직접 바꾼 값은 그대로) */
       if (C.pv && j.pv !== C.pv) s.p = SMB.clean({}, PB);   /* 기본값 판이 바뀐 화면(SOXL: 판 2 = 'SOXL SMA 160' 2026-11-05) — 예전 판에서 저장한 손잡이는 버리고 새 기본값으로 · 기간·원금·자료 칸·체결·수수료·세금은 그대로 */
       if (C.mig) {   /* TQQQ 화면만 — 예전 저장값 옮기기 */
@@ -21379,7 +21388,7 @@ function S2PAGE(C) {
         '<span class="hint">필라델피아 반도체 지수(SOX) 12개월 선행 PER — 2002-01~2026-08-05 섹터 선행 PER(주간 · historyofmarket.com) + 그 뒤 SOX 구성 종목으로 이 사이트가 날마다 계산한 값 · 그날 전까지 나온 값만 씀(10일 넘게 묵으면 사지 않음) · 2002년 전은 자료가 없어 사지 않음 · 불황형 폭락(2002 · 2008)에선 이익 전망이 무너져 선행 PER 이 22배를 넘었음</span></div>' +
       '<p class="s2-small">산 SOXL 은 시장 밖인 동안 팔지 않고(5월 양도세 현금이 모자랄 때만 다른 보유처럼 팜), 신호가 SOXL 로 바뀌면 그대로 주 종목 보유가 돼요(합침 · 나머지 현금은 평소대로 나눠 삼). 버블 보험으로 현금이 되면 같이 팔아요. 시장 밖 종목을 판 다음 날 신호가 바뀌면 그 돈은 SOXL 을 사지 않고 주 전략 현금이 돼요.</p>');
     h += BTUI.sec(SK, 'cost', '거래 비용 · 세금', sumOf('cost', S.p, x0),
-      '<div class="f"><label for="' + I + 'fee">매매 수수료·슬리피지 (%)</label><input id="' + I + 'fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 · 체결 금액 × 수수료율(+ 팔 때 SEC 0.00206%) · 기본 0.25%(국내 증권사 미국 주식 온라인 기본 수준)</span></div>' +
+      '<div class="f"><label for="' + I + 'fee">매매 수수료·슬리피지 (%)</label><input id="' + I + 'fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 · 체결 금액 × 수수료율(+ 팔 때 SEC 0.00206%) · 기본 0.1%(토스증권 미국 주식 수수료 · 한투 온라인 기본은 0.25%)</span></div>' +
       '<div class="f"><label for="' + I + 'tax">양도세</label><select id="' + I + 'tax"><option value="fifo"' + (S.tax === 'fifo' ? ' selected' : '') + '>포함 — 선입선출</option><option value="avg"' + (S.tax === 'avg' ? ' selected' : '') + '>포함 — 이동평균</option><option value="none"' + (S.tax === 'none' ? ' selected' : '') + '>미포함</option></select>' +
         '<span class="hint">해외주식: 1~12월(결제일 기준)에 판 이익을 원화로 더해 250만 원을 빼고 22% · 다음 해 5월 1일(휴장이면 다음 거래일)에 이 계좌 현금으로 냄(모자라면 그날 종가에 보유를 팔아서)</span></div>' +
       '<div class="f"><label for="' + I + 'itax">현금 이자 세금</label><select id="' + I + 'itax"><option value="on"' + (S.itax === 'on' ? ' selected' : '') + '>이자소득세 15.4% 뗌</option><option value="off"' + (S.itax === 'off' ? ' selected' : '') + '>미포함</option></select></div>');
@@ -21392,7 +21401,7 @@ function S2PAGE(C) {
   }
   function modeHint() {
     var e = $(I + 'mode-h'); if (!e) return;
-    e.textContent = S.mode === 'sim' ? '투자전략 시뮬레이터 자료(data/stratsim/prices.csv — 상장 전 구간도 \'상장 전 포함\'과 같은 재현 식) · 소수 주 · 수수료는 매수 금액 안에서 — 수수료 0.02% · 세금 미포함이면 투자전략 시뮬레이터와 같은 숫자(검증용)'
+    e.textContent = S.mode === 'sim' ? '투자전략 시뮬레이터 자료(data/stratsim/prices.csv — 상장 전 구간도 \'상장 전 포함\'과 같은 재현 식) · 소수 주 · 수수료는 매수 금액 안에서 — 손잡이·수수료를 시뮬레이터와 같게 하고 세금 미포함이면 투자전략 시뮬레이터와 같은 숫자(검증용)'
       : S.mode === 'pre' ? PRE_HINT
       : '실제 일봉(data/etfcagr.json — 주식 분할만 반영한 종가 · 분배금은 분배락일에 현금으로, 미국 세금 15% 뗌) · ' + C.listed + ' · 1주 단위 · 수수료 = 체결 금액 × 수수료율';
   }
@@ -21401,7 +21410,7 @@ function S2PAGE(C) {
     var num = function (id) { var t = String($(id).value).trim(); return t === '' ? NaN : +t; };
     var c = num(I + 'cap'); S.cap = c >= 100 && c <= 1e12 ? Math.round(c * 100) / 100 : CAP_DEF; $(I + 'cap').value = S.cap;
     var md = $(I + 'mode').value; S.mode = (md === 'pre' || md === 'sim') && C.modes.indexOf(md) >= 0 ? md : 'real';
-    var f = num(I + 'fee'); S.fee = f >= 0 && f <= 5 ? f : 0.25; $(I + 'fee').value = S.fee;
+    var f = num(I + 'fee'); S.fee = f >= 0 && f <= 5 ? f : DEF_FEE; $(I + 'fee').value = S.fee;
     S.tax = $(I + 'tax').value; S.itax = $(I + 'itax').value;
     S.p = SMB.clean(uiP(), PB);   /* 칸에 없는 손잡이(cost)는 이 화면 기본값 = 라이브러리 값 */
     var ok = avail(S.mode);
@@ -21910,13 +21919,13 @@ if (typeof SMB !== 'undefined') {
     modes: ['real', 'pre', 'sim'], sim: T7, real: ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl'], need: ['qqq', 'tqqq'], def: {},
     tk: { sig: only7('sig'), ul: only7('ul'), out: only7('out'), bga: only7('bga') },
     title: 'TQQQ SMA 200 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'TQQQ SMA 200\'과 같은 규칙 · 수수료·양도세 포함</span>',
-    defTitle: '상장 뒤 실제 일봉 · 라이브러리 TQQQ SMA 200 조건(팔 때 평균보다 0.8% 아래 · 팔았을 때 SPY · 이자 0% · 나눠 사기 5거래일) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4%',
+    defTitle: '상장 뒤 실제 일봉 · 라이브러리 TQQQ SMA 200 조건(팔 때 평균보다 0.8% 아래 · 팔았을 때 SPY · 이자 0% · 나눠 사기 5거래일) · 수수료 0.1% · 양도세 선입선출 · 이자세 15.4%',
     listed: 'TQQQ 상장 2010-02 이후', splitEx: '2010년 TQQQ 약 $0.2',
     nm: 'TQQQ SMA 200', warn: '200일 · RSI 90/80 · 버블 40% 같은 설정은 과거 자료를 보고 정한 값이라 앞으로는 이보다 낮을 수 있어요' };
   /* SOXL 화면 'SOXL SMA 160 백테스트' (사용자 요청 2026-11-05 — 'SMA 200'과 같은 양식으로 TQQQ 대신 SOXL · 처음 이름 'SOXL SMA 200'(SOXX 200일 · TQQQ 화면 값 그대로)
      → 같은 날 사용자 결정: 기본값 = SOXL 설정 탐색 후보 C · 이름 'SOXL SMA 160' · 주소 /soxl-sma160/(예전 /soxl-sma200/ 은 404 에서 옮겨 줌 — routes.json moved))
      · 기본값 = 투자전략 시뮬레이터 라이브러리 'SOXL SMA 160'(src/stratsim/30-library.js #45)과 같은 손잡이 — 신호 SOXL 자기 종가 160일 평균 · 살 때 평균보다 +5% · 팔 때 −0.8% · 확인 살 5일/팔 5일 · 결제 대기 1
-       · 과열 매도 RSI(14) 75 이상 · 재진입 RSI(7) 60 미만 · 시장 밖 SPY · 이자 0% · 나눠 사기 SOXL 10거래일 / SPY 한 번에 · 버블 보험 SOXL 250일 평균 +75% (수수료 0.25% · 선입선출 · 이자세는 TQQQ 화면과 같음)
+       · 과열 매도 RSI(14) 75 이상 · 재진입 RSI(7) 60 미만 · 시장 밖 SPY · 이자 0% · 나눠 사기 SOXL 10거래일 / SPY 한 번에 · 버블 보험 SOXL 250일 평균 +75% (수수료 0.1% · 선입선출 · 이자세는 TQQQ 화면과 같음)
        (탐색: 실전 세후 1995-08~2026-11 재현+실제 연 33.5% · MDD −65.5% · 실제 일봉만 2011-06~ 40.4% / −59.6% — 프로젝트 문서 'SOXL-SMA-최적설정-탐색'
         · QQQ → TQQQ 처럼 1배 SOXX 로 신호를 보는 쪽은 처음 보는 폭락장 시험에서 크게 약해(변동성 끌림이 TQQQ 의 약 2배) 뺌)
      · pv 2 = 이 기본값 판 — 예전 판(pv 없음 = 'SOXL SMA 200' 시절) 저장 손잡이는 한 번 새 기본값으로(기간·원금·자료 칸·수수료·세금은 그대로)
@@ -21927,7 +21936,7 @@ if (typeof SMB !== 'undefined') {
     def: { sig: 'soxl', win: '160', ul: 'soxl', eb: '5', xb: '0.8', cb: '5', cs: '5', settle: '1', ohw: '14', oh: '75', coolw: '7', cool: '60', out: 'spy', cr: '0', din: '10', dout: '0', bga: 'soxl', bgw: '250', bg: '75' },
     tk: { sig: ['soxl', 'soxx', 'qqq', 'spy'], ul: ['soxl', 'soxx'], out: ['cash', 'spy', 'qqq', 'soxx'], bga: ['soxl', 'soxx', 'qqq', 'spy'] },
     title: 'SOXL SMA 160 백테스트 <span class="s2-sub">투자전략 시뮬레이터 \'SOXL SMA 160\'과 같은 규칙 · SOXL 160일 평균 → SOXL · 수수료·양도세 포함</span>',
-    defTitle: '상장 뒤 실제 일봉 · SOXL 160일 평균 → SOXL(살 때 평균보다 5% 위 · 팔 때 0.8% 아래 · 확인 5거래일 · 과열 RSI(14) 75 · 재진입 RSI(7) 60 · 팔았을 때 IVV · 이자 0% · SOXL 은 10거래일에 나눠 사기 · 버블 보험 SOXL 250일 +75%) · 수수료 0.25% · 양도세 선입선출 · 이자세 15.4% · 바닥 분할매수 켬(SOX 선행 PER 18 이하 · SOXX 고점 대비 −34/−38/−43/−49/−55/−63% · IVV+남은 현금의 10%씩 IVV 를 팔고 다음 거래일 SOXL — 자동매매 프로그램과 같은 규칙)',
+    defTitle: '상장 뒤 실제 일봉 · SOXL 160일 평균 → SOXL(살 때 평균보다 5% 위 · 팔 때 0.8% 아래 · 확인 5거래일 · 과열 RSI(14) 75 · 재진입 RSI(7) 60 · 팔았을 때 IVV · 이자 0% · SOXL 은 10거래일에 나눠 사기 · 버블 보험 SOXL 250일 +75%) · 수수료 0.1% · 양도세 선입선출 · 이자세 15.4% · 바닥 분할매수 켬(SOX 선행 PER 18 이하 · SOXX 고점 대비 −34/−38/−43/−49/−55/−63% · IVV+남은 현금의 10%씩 IVV 를 팔고 다음 거래일 SOXL — 자동매매 프로그램과 같은 규칙)',
     listed: 'SOXL 상장 2010-03 이후', splitEx: '2010년 SOXL 약 $0.4~0.9',
     nm: 'SOXL SMA 160', warn: '160일 · 살 때 +5% · RSI 75/60 · 버블 75% 같은 설정은 1995~2026년 자료(2010년까지는 재현 가격)를 뒤져 고른 값이라 앞으로는 이보다 낮을 수 있어요(같은 방식으로 한쪽 구간만 보고 고른 설정은 다른 쪽에서 연 13~23% 정도)',
     /* 바닥 분할매수(덧붙이기 · 2026-12-01 사용자 요청 — 이 화면에서 먼저 보고 자동매매 적용 여부를 정함 · [SMA200-BOT] SMBB) — 기본 켬 · SOXX 52주 고점 대비 −34/−38/−43/−49/−55/−63%(같은 날 14:41 사용자 결정 — 예전 −37/−40/−44/−49/−55/−63%) · IVV+남은 현금의 10%씩(매매법 밖 돈 · 이미 산 바닥 SOXL 빼고 — 같은 날 03:49 사용자 결정) · SOX 선행 PER 18 이하 · 자동매매 프로그램도 같은 값(같은 날 — 프로그램 시험이 이 기본값과 같은지 확인)
@@ -21953,14 +21962,18 @@ if (typeof SMB !== 'undefined') {
   'use strict';
   var root = document.getElementById('tb-root'); if (!root || typeof MHV === 'undefined' || !window.MBT) return;
   var LSK = 'tb-set', SK = 'tb-open', CAP_DEF = 100000, SEC = 0.0000206, PER = 50;
+  /* 수수료 기본 0.1% (2026-12-04 사용자 결정 — 시뮬레이터·탐색기·자동매매·관리자 백테스트 수수료 기본값 통일 · 예전 0.25%)
+     · fv 2 = 이 기본값 판 — 그 전 저장값 중 예전 기본값(0.25%) 그대로였던 것은 한 번 0.1%로 (직접 바꾼 값은 그대로) */
+  var FEE_DEF = 0.1, FEE_OLD = 0.25, FEE_V = 2;
   var FL_M = [['none', '기존 계산 — 그날 고가가 지정가에 닿으면 지정가'], ['open', '정규장 시작 전 — 갭 상승이면 그날 시가'], ['pre', '프리장 시작(한국 17~18시) — 전날 종가가 이미 넘으면 전날 종가']];
   var RJ_M = [['none', '반영 안 함'], ['clamp', '한도로 낮춰 넣기'], ['skip', '그날 건너뛰기']];
-  function base(mode) { return { per: 'all', from: '', to: '', cap: CAP_DEF, mode: mode === 'pre' ? 'pre' : 'real', money: 'compound', mix: 50, rs: 'next', fl: 'none', rj: 'none', fee: 0.25, tax: 'fifo', hv: 'off', dv: 'on' }; }
+  function base(mode) { return { per: 'all', from: '', to: '', cap: CAP_DEF, mode: mode === 'pre' ? 'pre' : 'real', money: 'compound', mix: 50, rs: 'next', fl: 'none', rj: 'none', fee: FEE_DEF, tax: 'fifo', hv: 'off', dv: 'on', fv: FEE_V }; }
   function load() {
     var s = base('real');
     try { var j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (j && typeof j === 'object') {
       ['per', 'from', 'to', 'mode', 'money', 'rs', 'fl', 'rj', 'tax', 'hv', 'dv'].forEach(function (k) { if (typeof j[k] === 'string') s[k] = j[k]; });
       if (typeof j.cap === 'number' && j.cap >= 100) s.cap = j.cap; if (typeof j.fee === 'number' && j.fee >= 0 && j.fee <= 5) s.fee = j.fee; if (typeof j.mix === 'number' && j.mix >= 0 && j.mix <= 100) s.mix = j.mix;
+      if (!(j.fv >= FEE_V) && s.fee === FEE_OLD) s.fee = FEE_DEF;   /* 예전 기본 수수료(0.25%) 그대로였던 저장값 → 0.1% (한 번만) */
     } } catch (e) {}
     if (s.mode !== 'pre') s.mode = 'real'; if (s.money !== 'part') s.money = 'compound'; if (s.rs !== 'rsi') s.rs = 'next';
     if (!FL_M.some(function (m) { return m[0] === s.fl; })) s.fl = 'none'; if (!RJ_M.some(function (m) { return m[0] === s.rj; })) s.rj = 'none';
@@ -22019,11 +22032,11 @@ if (typeof SMB !== 'undefined') {
       '<div class="f s2-wf"><label for="tb-fl">주문 넣는 때</label>' + sel('tb-fl', FL_M, S.fl) + '<span class="hint">LOC 매수는 셋 다 종가 · 지정가 매도가 체결되는 값만 다름 · 프리장 고가는 몰라 갭 상승도 지정가로</span></div>' +
       '<div class="f"><label for="tb-rj">증권사 주문 거부</label>' + sel('tb-rj', RJ_M, S.rj) + '<span class="hint">매수 지정가가 주문 넣는 때 가격(그날 시가 · 프리장이면 전날 종가)의 120%(1센트 버림)를 넘으면 증권사가 받지 않는다고 봄 · 한도로 낮춰 넣기 = 수량 그대로 한도 가격에 · 그날 건너뛰기 = 그날 매수 없음</span></div>');
     h += BTUI.sec(SK, 'cost', '거래 비용 · 세금', sumOf('cost', S),
-      '<div class="f"><label for="tb-fee">매매 수수료 (%)</label><input id="tb-fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 거래 금액 × 수수료율 + 팔 때 SEC 0.00206% · 기본 0.25%</span></div>' +
+      '<div class="f"><label for="tb-fee">매매 수수료 (%)</label><input id="tb-fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 거래 금액 × 수수료율 + 팔 때 SEC 0.00206% · 기본 0.1%(토스증권 미국 주식 수수료 · 한투 온라인 기본은 0.25%)</span></div>' +
       '<div class="f"><label for="tb-tax">양도세</label>' + sel('tb-tax', [['fifo', '포함 — 선입선출'], ['avg', '포함 — 이동평균'], ['none', '미포함']], S.tax) + '<span class="hint">해외주식: 1~12월(결제일 기준) 실현 손익 원화 − 250만 원 × 22% · 이듬해 5월 1일(휴장이면 다음 거래일)에 계좌 현금으로(모자라면 보유를 팔아서)</span></div>' +
       '<div class="f s2-wf"><label for="tb-hv">연말 절세</label>' + sel('tb-hv', [['off', '안 함'], ['on', '함 — 그해 이익이 250만 원을 넘고 손해 중인 주식이 있으면 연말에 팔고 같은 값에 다시 사서 손실 확정']], S.hv) + '</div>' +
       '<div class="f"><label for="tb-dv">분배금</label>' + sel('tb-dv', [['on', '받음 — 분배락일 보유분 × (1 − 15%) 현금'], ['off', '끔']], S.dv) + '</div>');
-    h += '<div class="s2-row" style="margin-top:12px"><button type="button" class="s2-btn pri" id="tb-run">계산</button><button type="button" class="s2-btn" id="tb-def" title="SOXL 상장 뒤 실제 일봉 · 복리 · 다음 날 · 기존 계산 · 수수료 0.25% · 양도세 선입선출 · 분배금 받음">기본값 (실전)</button>' +
+    h += '<div class="s2-row" style="margin-top:12px"><button type="button" class="s2-btn pri" id="tb-run">계산</button><button type="button" class="s2-btn" id="tb-def" title="SOXL 상장 뒤 실제 일봉 · 복리 · 다음 날 · 기존 계산 · 수수료 0.1% · 양도세 선입선출 · 분배금 받음">기본값 (실전)</button>' +
       '<button type="button" class="s2-btn" id="tb-pre" title="기본값 (실전)과 같은 조건 · 자료만 상장 전 재현 가격 + 실제 일봉">상장 전 포함</button><span class="s2-msg" id="tb-msg"></span></div></div>' +
       '<div id="tb-out"></div>';
     root.innerHTML = h;
@@ -22042,7 +22055,7 @@ if (typeof SMB !== 'undefined') {
     S.money = $('tb-money').value === 'part' ? 'part' : 'compound';
     var m = num('tb-mix'); S.mix = m >= 0 && m <= 100 ? m : 50; $('tb-mix').value = S.mix;
     S.rs = $('tb-rs').value === 'rsi' ? 'rsi' : 'next'; S.fl = $('tb-fl').value; S.rj = $('tb-rj').value;
-    var f = num('tb-fee'); S.fee = f >= 0 && f <= 5 ? f : 0.25; $('tb-fee').value = S.fee;
+    var f = num('tb-fee'); S.fee = f >= 0 && f <= 5 ? f : FEE_DEF; $('tb-fee').value = S.fee;
     S.tax = $('tb-tax').value; S.hv = $('tb-hv').value === 'on' ? 'on' : 'off'; S.dv = $('tb-dv').value === 'off' ? 'off' : 'on';
     S.from = $('tb-from').value; S.to = $('tb-to').value;
   }
