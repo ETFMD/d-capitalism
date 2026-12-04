@@ -185,6 +185,12 @@ for (const kind of ['9sig', 'sma']) {
     const tx = all.filter((e) => e.name === 'TECL SMA 250'), TXP = { sig: 'xlk', win: '250', ul: 'tecl', cr: '0', eb: '0', xb: '3', oh: '90', cool: '60', ohw: '7', coolw: '14', cb: '0', cs: '10', settle: '2', out: 'cash', din: '0', dout: '15', bg: '75', bga: 'tecl', bgw: '250', cost: '0.1', tax: '22', wht: '15' };
     n++;
     if (tx.length !== 1 || !tx[0].preset || tx[0].preset.type !== 'sma' || JSON.stringify(tx[0].preset.params) !== JSON.stringify(TXP)) fail("라이브러리 'TECL SMA 250' 프리셋 없음·이상: " + JSON.stringify(tx));
+    // SPXL 판 (2026-12-05 사용자 결정 — 셋째 전략 후보 L1 · 프로젝트 문서 '셋째-전략-후보군별-탐색' 의 설정 키 그대로 · #47 · 직접 고름)
+    const sp = all.filter((e) => e.name === 'SPXL SMA 200'), SPP = { sig: 'qqq', win: '200', ul: 'spxl', cr: '0', eb: '1.4', xb: '10', oh: '70', cool: '80', ohw: '19', coolw: '5', cb: '10', cs: '10', settle: '5', out: 'cash', din: '15', dout: '30', bg: '30', bga: 'qqq', bgw: '300', cost: '0.1', tax: '22', wht: '15' };
+    n++;
+    if (sp.length !== 1 || sp[0].n !== 47 || sp[0].tag !== 'picked' || !sp[0].preset || sp[0].preset.type !== 'sma' || JSON.stringify(sp[0].preset.params) !== JSON.stringify(SPP)) fail("라이브러리 'SPXL SMA 200' 프리셋 없음·이상: " + JSON.stringify(sp));
+    n++;
+    if (all.findIndex((e) => e.n === 47) !== all.findIndex((e) => e.n === 46) + 1) fail("라이브러리 'SPXL SMA 200'(#47)은 'TECL SMA 250'(#46) 바로 뒤(첫 쪽)");
     // 과최적화 탐색기 1위 프리셋 (2026-11-29 사용자 결정): SMA #33~38 = SMA 탐색기 표와 같은 조건(현금 이자·거래 비용·양도세·원천징수) ·
     //  9sig #27~32 = 9sig 탐색기와 같은 조건 · 같은 설정이 탐색기 표에 있으면 써 보기 숫자 = 표 (연평균 소수 넷째 자리까지)
     const FD = { sma: JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'stratsim', 'fit-sma.json'), 'utf8')), '9sig': JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'stratsim', 'fit-9sig.json'), 'utf8')) };
@@ -496,9 +502,10 @@ for (const kind of ['9sig', 'sma']) {
   const lib = lx.__L.lib, on = lib.filter((e) => e.preset && e.preset.params && (+e.preset.params.tax > 0 || +e.preset.params.wht > 0)).map((e) => e.name).sort();
   n++;
   // 2026-11-29: SMA 과최적화 탐색기 1위 프리셋 6개(#33~38)도 켬 — 탐색기 표와 같은 조건(0.1% · 22 · 15 — 위 '과최적화 탐색기 1위 프리셋' 검사)
-  const ON = ['SMA · 최고 수익 1953–2025', 'SMA · 최고 수익 1990–2025', 'SMA · 최고 수익 2010–2025', 'SMA · 최저 낙폭 1953–2025', 'SMA · 최저 낙폭 1990–2025', 'SMA · 최저 낙폭 2010–2025', 'SOXL SMA 160', 'TECL SMA 250', 'TQQQ SMA 200'];
-  if (JSON.stringify(on) !== JSON.stringify(ON)) fail('라이브러리 세금 켠 전략 = TQQQ SMA 200 · SOXL SMA 160 · TECL SMA 250 · SMA 과최적화 1위 6개만: ' + JSON.stringify(on));
-  for (const nm of ['TQQQ SMA 200', 'SOXL SMA 160', 'TECL SMA 250']) {
+  //  2026-12-05: SPXL SMA 200(#47)도 켬
+  const ON = ['SMA · 최고 수익 1953–2025', 'SMA · 최고 수익 1990–2025', 'SMA · 최고 수익 2010–2025', 'SMA · 최저 낙폭 1953–2025', 'SMA · 최저 낙폭 1990–2025', 'SMA · 최저 낙폭 2010–2025', 'SOXL SMA 160', 'SPXL SMA 200', 'TECL SMA 250', 'TQQQ SMA 200'];
+  if (JSON.stringify(on) !== JSON.stringify(ON)) fail('라이브러리 세금 켠 전략 = TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 · TECL SMA 250 · SMA 과최적화 1위 6개만: ' + JSON.stringify(on));
+  for (const nm of ['TQQQ SMA 200', 'SOXL SMA 160', 'SPXL SMA 200', 'TECL SMA 250']) {
     const e = lib.find((x) => x.name === nm), pp = e && e.preset.params;
     n++;
     if (!pp || pp.tax !== '22' || pp.wht !== '15' || pp.cost !== '0.1') fail("라이브러리 '" + nm + "' 세금·비용: " + JSON.stringify(pp));
