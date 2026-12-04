@@ -54,6 +54,8 @@ async function ssBoot() {
     if (shared.bu && SS_COL[shared.bu]) S.base.bh.ul = shared.bu;
     if (shared.b9) S.base['9sig'] = ssCleanParams('9sig', shared.b9);
     if (shared.bs) S.base.sma = ssCleanParams('sma', shared.bs);
+    // 판 1 링크(2026-12-04 전 — 거래 비용 기본 0.02%): 기본 9sig·SMA 선은 기본값과 다른 손잡이만 담겨 비용이 빠져 있음 → 예전 기본 0.02% 로 (보낸 화면 그대로)
+    if (!(+shared.v >= 2)) for (const [k, t] of [['b9', '9sig'], ['bs', 'sma']]) { const p = Object.assign({}, shared[k] || {}); if (p.cost == null) { p.cost = SS_COST_V1; S.base[t] = ssCleanParams(t, p); } }
     if (Array.isArray(shared.sc)) mapped = ssImportShared(shared.sc);
     ssApplySharedBhTax(shared);
     if (Array.isArray(shared.tx) && shared.tx.length) ssTxFromShared(shared.tx);

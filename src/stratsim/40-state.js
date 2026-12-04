@@ -9,7 +9,7 @@ const SS_CFG_COLORS = ['#e879f9', '#f59e0b', '#34d399', '#fb7185', '#60a5fa', '#
 const SS_TYPE_NAMES = { '9sig': '9sig', sma: 'SMA', bh: '그냥 보유', invested: '현금 복리', custom: '사용자 전략' };
 
 const S = {
-  iPos: 333, mPos: 233, raise: '0',            // 초기 투자 · 매달 적립(슬라이더 위치) · 연 증가율(%)
+  iPos: 500, mPos: 0, raise: '0',              // 초기 투자 · 매달 적립(슬라이더 위치) · 연 증가율(%) — 기본 $100,000 한 번 · 매달 $0 (2026-12-04 · 예전 $10,000 + 매달 $500)
   e: 0, x: 0, ed: '', xd: '',                  // 진입·청산 분기 위치 + 정확한 날짜(있으면)
   log: false, infl: false,                     // 로그 축 · 물가 반영
   hide: { bh: false, invested: false },        // 기본 선 숨김
@@ -74,7 +74,7 @@ const ssQ0 = () => (DS.q && DS.q.length ? DS.q[0][0] : SS_Q0_OLD);
 // ── 입력·보기 저장 ───────────────────────────────────────────────────
 function ssPersistMain() {
   const o = { i: S.iPos, m: ssPosToMonthly(S.mPos), a: S.raise, r: ssPosToRate(+S.base.invested.r), e: S.e, x: S.x, q0: ssQ0(), ed: S.ed, xd: S.xd,
-    l: S.log, f: S.infl, hd: Object.keys(S.hide).filter((k) => S.hide[k]) };
+    l: S.log, f: S.infl, hd: Object.keys(S.hide).filter((k) => S.hide[k]), dv: 2 };
   try { localStorage.setItem(SS_LS.main, JSON.stringify(o)); } catch (e) {}
 }
 function ssApplyMain(o, fromLink) {
@@ -120,7 +120,12 @@ function ssApplySharedBhTax(shared) {
 const SS_RAISE_OPTS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '12', '15', '20', '25'];
 
 function ssLoadStorage() {
-  try { const o = JSON.parse(localStorage.getItem(SS_LS.main) || 'null'); if (o) ssApplyMain(o, false); } catch (e) {}
+  try {
+    const o = JSON.parse(localStorage.getItem(SS_LS.main) || 'null');
+    // 기본값이 바뀌기 전(dv 없음)에 저장된 '예전 기본 돈'($10,000 + 매달 $500 · 해마다 0%)은 손대지 않은 것으로 보고 새 기본($100,000 · 매달 $0)으로
+    if (o && typeof o === 'object' && !o.dv && +o.i === 333 && +o.m === 500 && String(o.a == null ? '0' : o.a) === '0') { o.i = 500; o.m = 0; }
+    if (o) ssApplyMain(o, false);
+  } catch (e) {}
   try {
     const arr = JSON.parse(localStorage.getItem(SS_LS.saved) || '[]');
     if (Array.isArray(arr)) S.saved = arr.map(ssCleanCfg).filter(Boolean);
@@ -153,7 +158,7 @@ async function ssUnpack(tok) {
 
 // 지금 화면 상태 → 공유용 묶음 (원본 공유 링크와 같은 범위: 보이는 저장 전략·거래내역·분석 창·고정 구간 포함)
 function ssShareState() {
-  const o = { v: 1, i: S.iPos, m: ssPosToMonthly(S.mPos), a: S.raise, r: ssPosToRate(+S.base.invested.r), e: S.e, x: S.x, q0: ssQ0() };
+  const o = { v: 2, i: S.iPos, m: ssPosToMonthly(S.mPos), a: S.raise, r: ssPosToRate(+S.base.invested.r), e: S.e, x: S.x, q0: ssQ0() };   // v 2 = 거래 비용 기본 0.1% 판(2026-12-04 · 1 = 0.02% — 99-init 이 기본 선 비용을 옮김)
   if (S.ed) o.ed = S.ed;
   if (S.xd) o.xd = S.xd;
   if (S.base.bh.ul !== 'tqqq') o.bu = S.base.bh.ul;
@@ -197,9 +202,10 @@ function ssDiffParams(type, p) {
   return n ? out : null;
 }
 function ssIsDefaultState(o) {
-  return o.i === 333 && o.m === 500 && o.a === '0' && o.r === 4 && !o.ed && !o.xd && !o.bu && !o.b9 && !o.bs && !o.l && !o.f && !o.hd.length && !o.sc && !o.sp && !o.tx && !o.am && !o.as && !o.ab && !o.rf
+  return o.i === 500 && o.m === 0 && o.a === '0' && o.r === 4 && !o.ed && !o.xd && !o.bu && !o.b9 && !o.bs && !o.l && !o.f && !o.hd.length && !o.sc && !o.sp && !o.tx && !o.am && !o.as && !o.ab && !o.rf
     && o.e === ssDefaultEntry() && o.x === DS.q.length - 1;
 }
+const SS_COST_V1 = '0.02';   // 판 1 링크의 거래 비용 기본값 (2026-12-04 전)
 const ssDefaultEntry = () => { const i = DS.q.findIndex((r) => r[0] >= '2010-01-01'); return i < 0 ? 0 : i; };
 
 // 상태 → 주소 # (조용히 · 기록 안 쌓음). 기본 상태면 # 를 비움

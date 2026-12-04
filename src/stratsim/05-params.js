@@ -6,8 +6,8 @@ const SS_TICK = (v) => (v === 'cash' ? '현금' : String(v).toUpperCase());
 const ssRange = (a, b, s) => { const o = []; for (let v = a; v <= b + 1e-9; v += s) o.push(+v.toFixed(4)); return o; };
 const ssOpts = (vals, lab) => vals.map((v) => [String(v), lab ? lab(v) : String(v)]);
 
-const SS_ASSET_OPTS9 = ['tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'qqq', 'spy', 'soxl', 'soxx', 'tecl', 'xlk'];   // soxl·soxx 2026-11-05 · tecl·xlk 2026-11-27 맨 뒤에 추가(종목 칸 모두 같음 · 앞 순서 그대로)
-const SS_PARK_OPTS = ['cash', 'qqq', 'spy', 'qld', 'tqqq', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'];
+const SS_ASSET_OPTS9 = ['tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'qqq', 'spy', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];   // soxl·soxx 2026-11-05 · tecl·xlk 2026-11-27 · rom·ivv·voo 2026-12-04 맨 뒤에 추가(종목 칸 모두 같음 · 앞 순서 그대로)
+const SS_PARK_OPTS = ['cash', 'qqq', 'spy', 'qld', 'tqqq', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];
 const SS_RATE_OPTS = ssOpts([...ssRange(0, 13, 0.5), 14, 15, 16, 18, 20], (v) => (+v).toFixed(1) + '%');
 const SS_COST_OPTS = ssOpts([0, 0.01, 0.02, 0.03, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.75, 1], (v) => v + '%');
 const SS_WIN_OPTS = ssOpts(ssRange(10, 300, 10));
@@ -31,7 +31,7 @@ const SS_P9 = [
   { k: 'st', def: '60', opts: ssOpts([0, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100], (v) => v + '%') },
   { k: 'sp', def: '100', opts: ssOpts([0, 25, 50, 60, 70, 75, 80, 90, ...ssRange(100, 200, 10), 225, 250, 275, 300, 350, 400, 500], (v) => (v === 0 ? '끔' : v + '%')) },
   { k: 'bp', def: '90', opts: ssOpts([50, 60, 70, 75, 80, 85, 90, 95, 100], (v) => v + '%') },
-  { k: 'cost', def: '0.02', opts: SS_COST_OPTS },
+  { k: 'cost', def: '0.1', opts: SS_COST_OPTS },    // 기본 0.1% (2026-12-04 사용자 결정 — 시뮬레이터·탐색기·자동매매·관리자 백테스트 수수료 기본값 통일 · 예전 0.02%)
   { k: 'dep', def: '0', opts: ssOpts([0, 10, 25, 50, 75, 100], (v) => v + '%') },
   { k: 'rp', def: '0', opts: ssOpts(ssRange(0, 100, 5), (v) => v + '%') },
   { k: 'tc', def: 'holding', opts: [['holding', '직전 보유액'], ['target', '직전 목표액']] },
@@ -40,7 +40,7 @@ const SS_P9 = [
 // SMA (이동평균 추세)
 const SS_PSMA = [
   { k: 'ul', def: 'tqqq', opts: SS_ASSET_OPTS9.map((v) => [v, SS_TICK(v)]) },
-  { k: 'sig', def: 'qqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'sig', def: 'qqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
   { k: 'win', def: '200', opts: SS_WIN_OPTS },
   { k: 'eb', def: '0', opts: SS_BUF_OPTS },
   { k: 'xb', def: '0', opts: SS_BUF_OPTS },
@@ -51,12 +51,12 @@ const SS_PSMA = [
   { k: 'oh', def: '90', opts: [...ssOpts(ssRange(10, 90, 5), (v) => v + ' 이상'), ['0', '끔 — 강제 매도 안 함']] },
   { k: 'coolw', def: '7', opts: ssOpts(ssRange(2, 30, 1)) },
   { k: 'cool', def: '80', opts: [...ssOpts(ssRange(10, 90, 5), (v) => v + ' 미만'), ['0', '수준 상관없이 (끔)']] },
-  { k: 'out', def: 'cash', opts: ['cash', 'qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'out', def: 'cash', opts: ['cash', 'qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
   { k: 'cr', def: '4', opts: SS_RATE_OPTS },
   { k: 'din', def: '15', opts: SS_DAYS_OPTS },
   { k: 'dout', def: '15', opts: SS_DAYS_OPTS },
-  { k: 'cost', def: '0.02', opts: SS_COST_OPTS },
-  { k: 'bga', def: 'tqqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'cost', def: '0.1', opts: SS_COST_OPTS },    // 기본 0.1% (2026-12-04 사용자 결정 — 시뮬레이터·탐색기·자동매매·관리자 백테스트 수수료 기본값 통일 · 예전 0.02%)
+  { k: 'bga', def: 'tqqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
   { k: 'bg', def: '40', opts: [...ssOpts(ssRange(5, 100, 5), (v) => '+' + v + '%'), ['0', '끔']] },
   { k: 'bgw', def: '200', opts: SS_WIN_OPTS },
   { k: 'tax', def: '0', opts: SS_TAX_OPTS },
@@ -64,7 +64,7 @@ const SS_PSMA = [
 ];
 
 const SS_PBH = [
-  { k: 'ul', def: 'tqqq', opts: ['tqqq', 'qld', 'qqq', 'spy', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'ul', def: 'tqqq', opts: ['tqqq', 'qld', 'qqq', 'spy', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
   { k: 'tax', def: '0', opts: SS_TAX_OPTS },
   { k: 'wht', def: '0', opts: SS_WHT_OPTS },
 ];

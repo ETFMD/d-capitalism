@@ -37,7 +37,8 @@ let n = 0, bad = 0;
 const fail = (m) => { bad++; console.log('FAIL ' + m); };
 const close = (a, b, tol) => (a == null || b == null ? a === b : Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b)));
 for (const g of GOLD) {
-  SG.saved = g.cfgs.map(([t, p], k) => ({ id: 'g' + k, type: t, name: t + k, params: MG.ssCleanParams(t, Object.assign(MG.ssDefaults(t), p)), color: '#ffffff', hidden: false }));
+  // 기준값은 거래 비용 기본값이 0.02% 이던 때 계산 — 2026-12-04 기본값이 0.1% 로 바뀌어(사용자 결정 · 엔진은 그대로) 9sig·SMA 는 비용을 적지 않은 조건도 0.02% 로 고정
+  SG.saved = g.cfgs.map(([t, p], k) => ({ id: 'g' + k, type: t, name: t + k, params: MG.ssCleanParams(t, Object.assign(MG.ssDefaults(t), t === '9sig' || t === 'sma' ? { cost: '0.02' } : {}, p)), color: '#ffffff', hidden: false }));
   SG.e = g.e; SG.x = g.x; SG.iPos = g.i; SG.mPos = MG.ssMonthlyToPos(g.m); SG.raise = g.a; SG.ed = ''; SG.xd = ''; SG.editing = null; SG.panel = null; SG.infl = false; SG.log = false; SG.tx = null;
   MG.ssRender();
   const R = MG.R;
@@ -80,9 +81,9 @@ for (const kind of ['9sig', 'sma']) {
   }
 }
 // 탐색기 계산 조건 (2026-11-28 사용자 결정): SMA = 현금 이자 0% · 거래 비용(수수료·슬리피지) 0.1% · 양도세 22% · 분배금 원천징수 15%
-//  · 9sig = 현금 이자 4% · 0.02% · 세금 없음(9sig 엔진에 세금 계산 없음) — 후보 자료와 저장된 표가 같은 조건
+//  · 9sig = 현금 이자 4% · 0.1%(2026-12-04 수수료 기본값 통일 · 예전 0.02%) · 세금 없음(9sig 엔진에 세금 계산 없음) — 후보 자료와 저장된 표가 같은 조건
 {
-  const want = { sma: { cr: '0', cost: '0.1', tax: '22', wht: '15' }, '9sig': { cr: '4', cost: '0.02' } };
+  const want = { sma: { cr: '0', cost: '0.1', tax: '22', wht: '15' }, '9sig': { cr: '4', cost: '0.1' } };
   const rd = (kind) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'stratsim', 'fit-' + kind + '.json'), 'utf8')); } catch (e) { return null; } };
   for (const kind of ['9sig', 'sma']) {
     n++;
@@ -112,7 +113,8 @@ for (const kind of ['9sig', 'sma']) {
     let hit = null;
     for (const t of D.tabs) { const r = t.rows.find(pick); if (r) { hit = [t, r]; break; } }
     n++;
-    if (!hit) { fail('탐색기 SMA: ' + nm + ' 행이 없음 (세금 빚 처리 검사를 못 함)'); continue; }
+    // '한때 0 아래'(끝은 0 위)는 2026-12-04 돈을 시작 $100,000 한 번으로 바꾼 뒤 지금 표에 없음 — 있으면 검사 · '끝 금액 0 아래'는 늘 있어야 함
+    if (!hit) { if (nm !== '한때 0 아래') fail('탐색기 SMA: ' + nm + ' 행이 없음 (세금 빚 처리 검사를 못 함)'); continue; }
     const [t, r] = hit, p = Object.assign({}, D.fixed);
     D.keys.forEach((k, j) => { p[k] = String(r[D.cols.length + j]); });
     const st = F.staticMetrics('sma', M.ssCleanParams('sma', p), t.e, t.from);
@@ -151,7 +153,7 @@ for (const kind of ['9sig', 'sma']) {
     });
   }
   n++;
-  if (JSON.stringify(seed.sma.tabs.filter((t) => t.goal === 'dd').map((t) => [t.cagrMin, t.cagrMinNet])) !== '[[60,50],[30,24],[18,14]]') fail('SMA 낙폭 최소 탭 하한 ' + JSON.stringify(seed.sma.tabs.filter((t) => t.goal === 'dd').map((t) => [t.cagrMin, t.cagrMinNet])) + ' ≠ 세전 60·30·18 → 세후 50·24·14');
+  if (JSON.stringify(seed.sma.tabs.filter((t) => t.goal === 'dd').map((t) => [t.cagrMin, t.cagrMinNet])) !== '[[60,48],[30,22],[18,13]]') fail('SMA 낙폭 최소 탭 하한 ' + JSON.stringify(seed.sma.tabs.filter((t) => t.goal === 'dd').map((t) => [t.cagrMin, t.cagrMinNet])) + ' ≠ 세전 60·30·18 → 세후 50·24·14');
   n++;
   if (F.seedHashOf(seed.sma) !== F.seedHashOf(JSON.parse(JSON.stringify(seed.sma, (k, v) => (k === 'cagrMinNet' ? undefined : v))))) fail('후보 해시에 세후 하한이 들어감 — 하한만 바꿔도 표 전체를 다시 계산하게 됨');
   n++;
@@ -179,8 +181,8 @@ for (const kind of ['9sig', 'sma']) {
     n++;
     if (sx.length !== 1 || !sx[0].preset || sx[0].preset.params.ul !== 'soxl' || sx[0].preset.params.sig !== 'soxl' || sx[0].preset.params.win !== '160') fail("라이브러리 'SOXL SMA 160' 프리셋 없음·이상: " + JSON.stringify(sx));
     // TECL 판 (2026-11-28 — TECL 설정 탐색 후보 A · 프로젝트 문서 'TECL-SMA-최적설정-탐색' 의 손잡이 그대로
-    //  · 같은 날 사용자 결정: 거래 비용 0.02 → 0.25% · 양도세 22% · 원천징수 15% 켬)
-    const tx = all.filter((e) => e.name === 'TECL SMA 250'), TXP = { sig: 'xlk', win: '250', ul: 'tecl', cr: '0', eb: '0', xb: '3', oh: '90', cool: '60', ohw: '7', coolw: '14', cb: '0', cs: '10', settle: '2', out: 'cash', din: '0', dout: '15', bg: '75', bga: 'tecl', bgw: '250', cost: '0.25', tax: '22', wht: '15' };
+    //  · 같은 날 사용자 결정: 거래 비용 0.02 → 0.25% · 양도세 22% · 원천징수 15% 켬 · 2026-12-04 수수료 기본값 통일: 0.25 → 0.1%)
+    const tx = all.filter((e) => e.name === 'TECL SMA 250'), TXP = { sig: 'xlk', win: '250', ul: 'tecl', cr: '0', eb: '0', xb: '3', oh: '90', cool: '60', ohw: '7', coolw: '14', cb: '0', cs: '10', settle: '2', out: 'cash', din: '0', dout: '15', bg: '75', bga: 'tecl', bgw: '250', cost: '0.1', tax: '22', wht: '15' };
     n++;
     if (tx.length !== 1 || !tx[0].preset || tx[0].preset.type !== 'sma' || JSON.stringify(tx[0].preset.params) !== JSON.stringify(TXP)) fail("라이브러리 'TECL SMA 250' 프리셋 없음·이상: " + JSON.stringify(tx));
     // 과최적화 탐색기 1위 프리셋 (2026-11-29 사용자 결정): SMA #33~38 = SMA 탐색기 표와 같은 조건(현금 이자·거래 비용·양도세·원천징수) ·
@@ -499,7 +501,7 @@ for (const kind of ['9sig', 'sma']) {
   for (const nm of ['TQQQ SMA 200', 'SOXL SMA 160', 'TECL SMA 250']) {
     const e = lib.find((x) => x.name === nm), pp = e && e.preset.params;
     n++;
-    if (!pp || pp.tax !== '22' || pp.wht !== '15' || pp.cost !== '0.25') fail("라이브러리 '" + nm + "' 세금·비용: " + JSON.stringify(pp));
+    if (!pp || pp.tax !== '22' || pp.wht !== '15' || pp.cost !== '0.1') fail("라이브러리 '" + nm + "' 세금·비용: " + JSON.stringify(pp));
   }
   const d0 = M.ssDefaults('sma'), b0 = M.ssDefaults('bh');
   n++;

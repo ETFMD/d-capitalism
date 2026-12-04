@@ -35,12 +35,12 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   /* ── ① 시뮬레이터와 같게 ── */
   const Dsim = SMB.fromCsv(fs.readFileSync(path.join(ROOT, 'data', 'stratsim', 'prices.csv'), 'utf8'));
   check('시뮬레이터 자료 달력 = 시뮬레이터', Dsim.d.length === DS.days.length && Dsim.d.every((x, i) => x === DS.days[i].date));
-  check('시뮬레이터 자료 종목 = SMB.SIM = 시뮬레이터 SS_ASSETS (SOXL·SOXX 2026-11-05 · TECL·XLK 2026-11-27 맨 뒤 추가)', JSON.stringify(Object.keys(Dsim.px).sort()) === JSON.stringify(SMB.SIM.slice().sort()) && JSON.stringify(SMB.ASSETS) === JSON.stringify(SMB.SIM) &&
-    JSON.stringify(SMB.ASSETS) === JSON.stringify(M.SS_ASSETS) && JSON.stringify(SMB.EXT) === '["soxl","soxx","tecl","xlk"]' && SMB.ASSETS.slice(-4).join() === 'soxl,soxx,tecl,xlk', [Object.keys(Dsim.px), SMB.ASSETS, M.SS_ASSETS]);
+  check('시뮬레이터 자료 종목 = SMB.SIM = 시뮬레이터 SS_ASSETS (SOXL·SOXX 2026-11-05 · TECL·XLK 2026-11-27 · ROM·IVV·VOO 2026-12-04 맨 뒤 추가)', JSON.stringify(Object.keys(Dsim.px).sort()) === JSON.stringify(SMB.SIM.slice().sort()) && JSON.stringify(SMB.ASSETS) === JSON.stringify(SMB.SIM) &&
+    JSON.stringify(SMB.ASSETS) === JSON.stringify(M.SS_ASSETS) && JSON.stringify(SMB.EXT) === '["soxl","soxx","tecl","xlk","rom","ivv","voo"]' && SMB.ASSETS.slice(-7).join() === 'soxl,soxx,tecl,xlk,rom,ivv,voo' && SMB.ASSETS.slice(0, 7).join() === 'tqqq,qqq,spy,qld,sso,spxl,sqqq', [Object.keys(Dsim.px), SMB.ASSETS, M.SS_ASSETS]);
   {   /* SOXL·SOXX 열: 1994-05-04(필라델피아 반도체 지수 첫날)부터 값 · XLK: 1971-02-05(자료 첫날 — 상장 전 재현) · 그 전은 0 · 빈 날 없음
        TECL: XLK 재현을 이어 붙여 자료 첫날부터(2026-11-27 파마-프렌치 업종 재료 — XLK 식 오차가 이어 붙이기 한도 5% 안 · 처음엔 1998-12-22 부터) */
-    const f = k => Dsim.px[k].findIndex(v => v > 0), F0 = { soxl: ['1994-05-04'], soxx: ['1994-05-04'], tecl: [Dsim.d[0]], xlk: [Dsim.d[0]] };
-    check('시뮬레이터 자료 SOXL·SOXX 1994-05-04 · TECL·XLK 자료 첫날부터 · 그 뒤 빈 날 없음', Object.keys(F0).every(k => F0[k].indexOf(Dsim.d[f(k)]) >= 0 && Dsim.px[k].slice(f(k)).every(v => v > 0)) && Dsim.d[0] === '1971-02-05', Object.keys(F0).map(k => Dsim.d[f(k)]));
+    const f = k => Dsim.px[k].findIndex(v => v > 0), F0 = { soxl: ['1994-05-04'], soxx: ['1994-05-04'], tecl: [Dsim.d[0]], xlk: [Dsim.d[0]], rom: [Dsim.d[0]], ivv: [Dsim.d[0]], voo: [Dsim.d[0]] };
+    check('시뮬레이터 자료 SOXL·SOXX 1994-05-04 · TECL·XLK·ROM·IVV·VOO 자료 첫날부터 · 그 뒤 빈 날 없음', Object.keys(F0).every(k => F0[k].indexOf(Dsim.d[f(k)]) >= 0 && Dsim.px[k].slice(f(k)).every(v => v > 0)) && Dsim.d[0] === '1971-02-05', Object.keys(F0).map(k => Dsim.d[f(k)]));
   }
   for (const k of SMB.SIM) check('시뮬레이터 자료 가격 ' + k, Dsim.px[k].every((v, i) => v === DS.days[i][k] || (Number.isNaN(v) && Number.isNaN(DS.days[i][k]))));
   const NP = FULL ? 3000 : 700;
@@ -184,7 +184,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   };
   const runs = recheck(D, fx, FULL ? 1200 : 250, t => {
     const p = {}; for (const k in SMB.OPTS) p[k] = rnd() < 0.6 ? SMB.PRESET[k] : pick(SMB.OPTS[k])[0];
-    for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
+    for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
     if (t % 4 === 0) Object.assign(p, SMB.PRESET);
     return p;
   }, '');
@@ -196,9 +196,12 @@ const pick = a => a[Math.floor(rnd() * a.length)];
        · 선택지 = 시뮬레이터 편집 창(SS_PSMA) — 시뮬레이터에만 있는 세금 손잡이(tax · wht)는 이 엔진에선 run 의 tax · divTax 로 */
     const lib = fs.readFileSync(path.join(ROOT, 'src', 'stratsim', '30-library.js'), 'utf8'), i0 = lib.indexOf("name: 'TQQQ SMA 200'"), m = i0 < 0 ? null : /preset:\s*\{\s*type:\s*'sma',\s*params:\s*(\{[^}]*\})/.exec(lib.slice(i0, i0 + 4000));
     const lp = m ? new Function('return ' + m[1])() : null;
-    const want = Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8', cost: '0.25', tax: '22', wht: '15' });
+    /* 비용 = 이 화면 기본 수수료(DEF_FEE — 2026-12-04 사용자 결정 0.1% · 예전 0.25%) */
+    const dfm = /\bDEF_FEE = ([0-9.]+)/.exec(src), DEF_FEE = dfm ? +dfm[1] : NaN;
+    check('관리자 SMA 백테스트 화면 기본 수수료 = 0.1% (2026-12-04 수수료 기본값 통일)', DEF_FEE === 0.1, dfm && dfm[0]);
+    const want = Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8', cost: String(DEF_FEE), tax: '22', wht: '15' });
     const sj = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
-    check('라이브러리 SMA 200 = 이 화면 기본값(실전) + 비용 0.25% · 양도세 22% · 원천징수 15%', !!lp && sj(lp) === sj(want), [lp, want]);
+    check('라이브러리 SMA 200 = 이 화면 기본값(실전) + 비용(이 화면 기본 수수료 0.1%) · 양도세 22% · 원천징수 15%', !!lp && sj(lp) === sj(want), [lp, want]);
     const bi = src.indexOf('function base(mode) {'), bs = bi < 0 ? '' : src.slice(bi, bi + 1500);
     const dv = k => { const r = new RegExp('\\b' + k + " = '([^']*)'").exec(src); return r ? r[1] : null; };
     check('이 화면 기본값(실전) 손잡이 = 라이브러리 SMA 200 (팔았을 때 · 이자 · 나눠 사기 · 팔 때 완충)', bi > 0 && /SMB\.PRESET/.test(bs) && dv('DEF_OUT') === 'spy' && dv('DEF_CR') === '0' && dv('DEF_DAYS') === '5' && dv('DEF_XB') === '0.8', [dv('DEF_OUT'), dv('DEF_CR'), dv('DEF_DAYS'), dv('DEF_XB')]);
@@ -272,7 +275,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     };
     simDates(D, fx, FULL ? 800 : 200, SMB.PRESET, t => {
       const p = {}; for (const k in SMB.OPTS) p[k] = rnd() < 0.5 ? SMB.PRESET[k] : pick(SMB.OPTS[k])[0];
-      for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
+      for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
       if (t % 3 === 0) p.settle = pick(['2', '3', '4', '5']);
       return p;
     }, '');
@@ -321,7 +324,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     const L = lc.__L.filter(e => e.name === 'SOXL SMA 160'), pr = L[0] && L[0].preset, pp = pr ? Object.assign({}, pr.params) : {};
     const cost = pp.cost, tx2 = pp.tax, wh2 = pp.wht; delete pp.cost; delete pp.tax; delete pp.wht;
     const pe = Object.assign({}, pr ? pr.params : {}); delete pe.tax; delete pe.wht;
-    check("라이브러리 'SOXL SMA 160' 프리셋 = SOXL 화면 기본값 (손잡이 전부 · 비용 0.25% · 양도세 22% · 원천징수 15% — 2026-11-28 · 번호 하나뿐 · 선택지 안)", L.length === 1 && pr.type === 'sma' && cost === '0.25' && tx2 === '22' && wh2 === '15' && sortJ(pp) === sortJ(C160) &&
+    check("라이브러리 'SOXL SMA 160' 프리셋 = SOXL 화면 기본값 (손잡이 전부 · 비용 0.1%(2026-12-04 · 예전 0.25%) · 양도세 22% · 원천징수 15% — 2026-11-28 · 번호 하나뿐 · 선택지 안)", L.length === 1 && pr.type === 'sma' && cost === '0.1' && tx2 === '22' && wh2 === '15' && sortJ(pp) === sortJ(C160) &&
       lc.__L.filter(e => e.n === L[0].n).length === 1 && sortJ(SMB.clean(pe)) === sortJ(Object.assign({}, SMB.PRESET, pe)), [L.length, pr]);
   }
   if (SX) {
@@ -662,7 +665,8 @@ const pick = a => a[Math.floor(rnd() * a.length)];
         const dp = Dsim.d[i - 1]; if (!m[d] || !m[dp]) continue;
         const pk = M.DS.days[i][k], pk0 = M.DS.days[i - 1][k]; if (!(pk > 0 && pk0 > 0)) continue;
         const yy = 1 - (pk0 / m[dp]) / (pk / m[d]), y = +dvs / +pcs; nn++;
-        if (Math.abs(yy - y) > Math.max(2e-4, 0.05 * y)) { bb++; if (bb < 4) check('분배금 ' + k + ' ' + d, false, [y, yy]); }
+        /* 대조 일봉(etfcagr.json)은 소수 넷째 자리까지라, 분할을 거꾸로 반영해 1달러 아래가 된 옛 가격(ROM 2009년 $0.31 등)은 반올림만으로 계수 변화가 1e-4 ÷ 가격까지 흔들림 — 그만큼 더 봐줌 (2026-12-04) */
+        if (Math.abs(yy - y) > Math.max(2e-4, 0.05 * y) + 1e-4 / Math.min(m[d], m[dp])) { bb++; if (bb < 4) check('분배금 ' + k + ' ' + d, false, [y, yy]); }
         if (nn >= 600) break;
       }
       check('분배금 자료 = 수정주가의 분배락일 계수 변화 (5% 안 · ' + nn + '건)', nn >= 300 && bb === 0, [nn, bb]);

@@ -2,8 +2,9 @@
 /* [STRATSIM-FIT] 과최적화 탐색기 자료 — data/stratsim/fit-9sig.json · data/stratsim/fit-sma.json
    · 후보 설정: scripts/stratsim_fit_seed.json (기간·목표별 최적화 후보 — 설정만 있고 수치는 없음)
    · 계산: 투자전략 시뮬레이터 화면 코드(src/stratsim/*.js)를 그대로 불러와 화면과 똑같이 계산
-     (시작 $10,000 + 매달 $500 · 맞춘 구간 끝 = 2025년 12월 31일 · 모든 후보에 같이 쓰는 손잡이 = 후보 자료의 fixed:
-      9sig 현금 이자 4% · 거래 비용 0.02% · 세금 없음(9sig 엔진에 세금 계산 없음)
+     (시작 $100,000 한 번 · 매달 적립 없음(2026-12-04 사용자 결정 — 예전 $10,000 + 매달 $500) · 맞춘 구간 끝 = 2025년 12월 31일 ·
+      모든 후보에 같이 쓰는 손잡이 = 후보 자료의 fixed:
+      9sig 현금 이자 4% · 거래 비용 0.1%(2026-12-04 — 예전 0.02%) · 세금 없음(9sig 엔진에 세금 계산 없음)
       SMA 현금 이자 0% · 거래 비용(수수료·슬리피지) 0.1% · 양도세 22% · 분배금 미국 원천징수 15% (2026-11-28 사용자 결정 — 예전 0.02% · 세금 없음)
       · 세금을 켠 종류는 '보유 대비'의 그냥 보유도 같은 세금 손잡이(선 = 원천징수 뗀 주식 · 양도세는 팔 때 내므로 선에 없음 — 시뮬레이터 선과 같음))
    · 맞춘 구간 지표(연평균·끝 금액·낙폭·샤프·소르티노·칼마·쏠림·보유 대비·작동 규칙·강건성·1990~2010)는
@@ -52,7 +53,7 @@ function loadEngine(pricesText) {
 }
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 // 맞춘 구간(고정) 지표의 정의가 바뀌면 이 숫자를 올림 → 다음 실행이 전체를 다시 계산
-const STATIC_VER = 3;   // 2: 연평균·낙폭을 소수 넷째 자리까지 (화면에서 한 번만 반올림되게) · 3: 연평균을 엔진이 실제로 넣은 돈의 날짜(달이 바뀐 첫 거래일)와 끝 값이 나온 날로 · 50년 넘는 기간 IRR · 리밸런스 시점 옮긴 9sig 의 달 중간 마지막 행 적립
+const STATIC_VER = 4;   // 4: 돈 = 시작 $100,000 한 번 · 매달 $0 (2026-12-04 · 예전 $10,000 + 매달 $500) · 2: 연평균·낙폭을 소수 넷째 자리까지 (화면에서 한 번만 반올림되게) · 3: 연평균을 엔진이 실제로 넣은 돈의 날짜(달이 바뀐 첫 거래일)와 끝 값이 나온 날로 · 50년 넘는 기간 IRR · 리밸런스 시점 옮긴 9sig 의 달 중간 마지막 행 적립
 // 상장 전 구간(data/stratsim/prelist.csv — 재현 식이 바뀌는 매주 scripts/stratsim_prelist.py 가 다시 만듦)이 바뀌어도 맞춘 구간 지표가 바뀜 → 해시에 넣음
 //  (워크플로는 update_stratsim.py 가 그 값을 prices.csv 에 반영한 뒤에만 이 스크립트를 돌림 — 실패하면 다음 단계가 돌지 않음)
 const PRELIST = path.join(ROOT, 'data', 'stratsim', 'prelist.csv');
@@ -82,13 +83,15 @@ const LAST_DAY = DS.days[DS.days.length - 1].date;
 const DEC_DAY = DS.days.filter((d) => d.date <= FIT_END).pop().date;
 
 // ── 한 구간의 화면 조건(ctx) — 화면과 같은 방식으로 한 번 그려서 얻음 ──
+// 모든 후보에 넣는 돈 (시뮬레이터 기본값과 같음 — src/stratsim/40-state.js S.iPos·S.mPos · 표 파일 money 에 적어 탐색기 글·열기 링크가 이 값을 씀)
+const MONEY = { initial: 100000, monthly: 0 };
 const ctxCache = new Map();
 function ctxFor(e, x) {
   const k = e + ':' + x;
   if (ctxCache.has(k)) return ctxCache.get(k);
-  S.saved = []; S.e = e; S.x = x; S.iPos = 333; S.mPos = M.ssMonthlyToPos(500); S.raise = '0'; S.ed = ''; S.xd = ''; S.editing = null; S.panel = null; S.infl = false; S.tx = null;
+  S.saved = []; S.e = e; S.x = x; S.iPos = M.ssInitialToPos(MONEY.initial); S.mPos = M.ssMonthlyToPos(MONEY.monthly); S.raise = '0'; S.ed = ''; S.xd = ''; S.editing = null; S.panel = null; S.infl = false; S.tx = null;
   M.ssRender();
-  if (M.ssPosToInitial(S.iPos) !== 10000 || M.ssPosToMonthly(S.mPos) !== 500) throw new Error('시작 금액·적립금이 $10,000·$500 이 아님');
+  if (M.ssPosToInitial(S.iPos) !== MONEY.initial || M.ssPosToMonthly(S.mPos) !== MONEY.monthly) throw new Error('시작 금액·적립금이 $' + MONEY.initial + '·$' + MONEY.monthly + ' 이 아님');
   const c = Object.assign({}, M.R.ctx);
   ctxCache.set(k, c);
   return c;
@@ -292,7 +295,7 @@ for (const kind of ['9sig', 'sma']) {
     tabs.push(tab);
   }
   const out = { v: 1, kind, updated: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), engine: hash, seed: seedHash, q0: Q[0][0], dataTo: LAST_DAY, fitEnd: FIT_END, fwdFrom: DEC_DAY,
-    keys, fixed, cols: COLS, tabs };
+    keys, fixed, cols: COLS, tabs, money: { initial: MONEY.initial, monthly: MONEY.monthly, i: M.ssInitialToPos(MONEY.initial) } };   // money: 탐색기 글·열기 링크(i = 시뮬레이터 시작 금액 슬라이더 위치)
   // 검사: 행 수·숫자
   for (const t of tabs) for (const r of t.rows) {
     // 끝 금액은 0 이하일 수 있음(SMA 세금: 못 낸 양도세 빚이 남은 돈보다 많음 — 그때 연평균 −100%) · 0 은 계산이 안 된 것

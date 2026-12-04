@@ -3,22 +3,24 @@
    · 돈 가중 수익률(IRR) · 일별 최대 낙폭.  (빌드가 src/stratsim/*.js 를 한 IIFE 로 묶음)
    계산 규칙은 원본 Strategies Simulator(tqqq.networthcast.com)와 같게 맞춤 — 코드는 새로 씀 */
 
-// 종목 열 순서: 행 = [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk]
+// 종목 열 순서: 행 = [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo]
 //   SOXL(반도체 지수 3배)·SOXX(반도체 지수 1배)는 2026-11-05 맨 뒤에 추가 — 앞 7종목의 순서·계산은 그대로(쓰지 않는 종목은 보유 0)
 //   SOXL·SOXX 자료는 1994-05-04(필라델피아 반도체 지수 첫날)부터 · 그 전은 0(자료 없음)
 //   TECL(기술주 섹터 지수 3배)·XLK(Technology Select Sector Index 1배)는 2026-11-27 맨 뒤에 추가 — 앞 9종목 그대로
 //   XLK 상장(1998-12-22) 전 = 미국 IT·전자 장비 업종 총수익(파마-프렌치 BusEq × 0.94 · ETF 차트 비교 재현 식 · 2026-11-27 저녁 — 처음엔 나스닥 100) 1971-02-05 부터
 //   · TECL = 그 XLK 재현 × 3(이어 붙이기 한도 안) 이라 TECL 도 1971-02-05 부터 (처음엔 1998-12-22 부터)
-const SS_ASSETS = ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'];
-const SS_COL = { tqqq: 1, qqq: 2, spy: 3, qld: 4, sso: 5, spxl: 6, sqqq: 7, soxl: 8, soxx: 9, tecl: 10, xlk: 11 };
-const SS_KEY_OF = ['date', 'tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'];
+//   ROM(미국 기술주 지수 2배)·IVV·VOO(S&P 500 1배)는 2026-12-04 맨 뒤에 추가 — 앞 11종목 그대로 · 셋 다 1971-02-05 부터
+//   (상장 전 = ROM ← IYW × 2 · IVV ← SPY · VOO ← S&P 500 배당 재투자 — ETF 차트 비교 재현 식 · ROM 상장 2007-02-01 · IVV 2000-05-19 · VOO 2010-09-09)
+const SS_ASSETS = ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];
+const SS_COL = { tqqq: 1, qqq: 2, spy: 3, qld: 4, sso: 5, spxl: 6, sqqq: 7, soxl: 8, soxx: 9, tecl: 10, xlk: 11, rom: 12, ivv: 13, voo: 14 };
+const SS_KEY_OF = ['date', 'tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];
 // 레버리지 종목의 기초(비레버리지) 짝 — 버블 보험 기본 측정 종목
-const SS_UNLEV = { tqqq: 'qqq', qld: 'qqq', sso: 'spy', spxl: 'spy', qqq: 'qqq', spy: 'spy', sqqq: 'qqq', soxl: 'soxx', soxx: 'soxx', tecl: 'xlk', xlk: 'xlk' };
+const SS_UNLEV = { tqqq: 'qqq', qld: 'qqq', sso: 'spy', spxl: 'spy', qqq: 'qqq', spy: 'spy', sqqq: 'qqq', soxl: 'soxx', soxx: 'soxx', tecl: 'xlk', xlk: 'xlk', rom: 'xlk', ivv: 'ivv', voo: 'voo' };   // ROM 의 1배 짝은 이 자료에 없어 가장 가까운 기술주 1배 XLK
 const SS_PERIOD_DAYS = { weekly: 5, monthly: 21, quarterly: 63, yearly: 252 };
 
 // 전체 자료 (initData 가 채움)
 const DS = {
-  days: null,      // [{date, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk}]
+  days: null,      // [{date, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo}]
   rows: null,      // 같은 날들을 행 모양으로
   idx: null,       // Map 날짜 → days 위치
   q: null, m: null, w: null, y: null,  // 기간 마지막 거래일 행
@@ -33,9 +35,9 @@ const DS = {
 
 const ssDash = (d8) => d8.slice(0, 4) + '-' + d8.slice(4, 6) + '-' + d8.slice(6, 8);
 
-// data/stratsim/prices.csv (날짜,qqq,tqqq,spy,qld,sso,spxl,sqqq,soxl,soxx,tecl,xlk) → days
+// data/stratsim/prices.csv (날짜,qqq,tqqq,spy,qld,sso,spxl,sqqq,soxl,soxx,tecl,xlk,rom,ivv,voo) → days
 // tqqq 칸이 빈 날은 뺌 · 다른 종목 빈칸·읽을 수 없는 값은 0 (7·9열 예전 파일이면 없는 열은 0)
-const SS_CSV_REST = ['spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk'];   // 4~12번째 칸
+const SS_CSV_REST = ['spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];   // 4~15번째 칸
 function ssParsePrices(text) {
   const out = [];
   for (const ln of String(text).split(/\r?\n/)) {
@@ -60,7 +62,7 @@ function ssParseNfci(text) {
   return out;
 }
 
-const ssRowOf = (d) => SS_KEY_OF.map((k) => d[k]);   // [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk]
+const ssRowOf = (d) => SS_KEY_OF.map((k) => d[k]);   // [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo]
 
 // 같은 기간(키)의 마지막 거래일만 남김 — 날짜 순서 그대로
 function ssLastPer(days, keyOf) {

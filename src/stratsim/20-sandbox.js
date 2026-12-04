@@ -18,6 +18,7 @@ function ssCustomData() {
     qld: d.map((r) => r.qld), sso: d.map((r) => r.sso), spxl: d.map((r) => r.spxl), sqqq: col('sqqq'),
     soxl: col('soxl'), soxx: col('soxx'),   // 2026-11-05 — 1994-05 전은 0(자료 없음)
     tecl: col('tecl'), xlk: col('xlk'),     // 2026-11-27 — 둘 다 1971 부터(상장 전 = 파마-프렌치 IT 업종 재현 · TECL = 그 3배)
+    rom: col('rom'), ivv: col('ivv'), voo: col('voo'),   // 2026-12-04 — 셋 다 1971 부터(상장 전 재현)
     nfci: DS.nfci ? DS.nfci.slice() : d.map(() => NaN),
   };
   return _ssCustomData;

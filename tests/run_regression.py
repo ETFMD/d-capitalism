@@ -1718,22 +1718,22 @@ def sma200_check(page, base, fail, local):
             return { ok: JSON.stringify(Object.keys(ui).sort().map(k => [k, ui[k]])) === JSON.stringify(Object.keys(pre).sort().map(k => [k, pre[k]])),
                      v: [document.getElementById('s2-cap').value, document.getElementById('s2-mode').value, document.getElementById('s2-fee').value, document.getElementById('s2-tax').value, document.getElementById('s2-itax').value,
                          [...document.querySelectorAll('#s2-per button.on')].map(b => b.dataset.p).join()] }; }""")
-        if not d['ok'] or d['v'] != ['100000', 'real', '0.25', 'fifo', 'on', 'all']:
-            fail('sma200', '처음 기본값 이상 (기대: 라이브러리 SMA 200 조건 + 팔 때 평균보다 0.8%% 아래 · 팔았을 때 SPY · 이자 0%% · 나눠 사기 5 · 5거래일 · 원금 100000 · 실전 · 0.25%% · 선입선출 · 이자세 · 전체): %s' % d)
+        if not d['ok'] or d['v'] != ['100000', 'real', '0.1', 'fifo', 'on', 'all']:
+            fail('sma200', '처음 기본값 이상 (기대: 라이브러리 SMA 200 조건 + 팔 때 평균보다 0.8%% 아래 · 팔았을 때 SPY · 이자 0%% · 나눠 사기 5 · 5거래일 · 원금 100000 · 실전 · 0.1%% · 선입선출 · 이자세 · 전체): %s' % d)
         u = page.evaluate("""() => ({ secs: [...document.querySelectorAll('#s2-set details.s2-sec')].map(x => x.dataset.sec + (x.open ? '+' : '')).join(),
             btn: [...document.querySelectorAll('#s2-set .s2-btn')].map(x => x.innerText).join('|'), modes: [...document.querySelectorAll('#s2-mode option')].map(o => o.value).join() })""")
         if u != {'secs': 'sig,rsi,out,ease,bub,cost', 'btn': '계산|기본값 (실전)', 'modes': 'real,pre,sim'}:
             fail('sma200', '설정 묶음·단추·자료 칸 이상 (기대: 접힌 묶음 6개 · 계산|기본값 (실전) · real,pre,sim): %s' % u)
         # 맨 아래 규칙 설명서 — 기본 설정과 같은 값 · 양도세 5월 1일
         g = page.evaluate("() => { const e = document.getElementById('g-sma200'); if (!e) return null; const r = e.getBoundingClientRect(), x = document.getElementById('s2-root').getBoundingClientRect(); return { t: e.innerText, below: r.top >= x.bottom - 1, vis: r.height > 200 }; }")
-        need = ['SMA 200 백테스트 규칙 설명서', '$100,000', '2010년 11월 24일', 'QQQ 200일 이동평균', '9일 RSI 90 이상', '7일 RSI 80 미만', 'SPY · 현금 이자 연 0%', 'TQQQ를 살 때 5거래일 · SPY로 옮길 때 5거래일', '1/5, 1/4, 1/3, 1/2, 1/1', '40% 이상', '0.25%', '5월 1일', '250만 원', '팔 때 완충 0.8%', '0.8% 넘게']
+        need = ['SMA 200 백테스트 규칙 설명서', '$100,000', '2010년 11월 24일', 'QQQ 200일 이동평균', '9일 RSI 90 이상', '7일 RSI 80 미만', 'SPY · 현금 이자 연 0%', 'TQQQ를 살 때 5거래일 · SPY로 옮길 때 5거래일', '1/5, 1/4, 1/3, 1/2, 1/1', '40% 이상', '수수료 0.1%', '5월 1일', '250만 원', '팔 때 완충 0.8%', '0.8% 넘게']
         if not g or not g['below'] or not g['vis'] or [w for w in need if w not in g['t']] or '15거래일' in g['t']:
             fail('sma200', '규칙 설명서가 없거나 화면 아래가 아니거나 기본 설정 값이 빠짐(또는 예전 15거래일이 남음): %s' % (g and {'below': g['below'], 'vis': g['vis'], 'miss': [w for w in need if w not in g['t']], 'old15': '15거래일' in g['t']}))
         page.click('#s2-set [data-secall="1"]'); page.wait_for_timeout(100)   # 아래에서 조건을 바꾸려고 모두 펼침
         page.wait_for_function("() => window.Chart && Chart.getChart('s2-c')", timeout=30000)
         z = page.evaluate("() => { const c = Chart.getChart('s2-c'); return !!(window.ChartZoom && c.options.plugins.zoom && c.options.plugins.zoom.zoom.wheel.enabled && c.options.plugins.zoom.pan.enabled); }")
         if not z: fail('sma200', '그래프 휠 확대(chartjs-plugin-zoom)가 켜지지 않음 — assets/vendor 를 받지 못했거나 설정이 빠짐')
-        r = page.evaluate(S2_INDEP_JS, ['real', 0.25, 'fifo', True, 0])
+        r = page.evaluate(S2_INDEP_JS, ['real', 0.1, 'fifo', True, 0])
         if r['diff'] or not r['same'] or not r['cnt']:
             fail('sma200', '실전 기본 결과가 따로 돌린 엔진과 다름: %s' % {k: r[k] for k in ('diff', 'same', 'cnt', 'from', 'to')})
         fin0 = r['fin']
@@ -1761,18 +1761,18 @@ def sma200_check(page, base, fail, local):
         cv = page.evaluate("() => { const L = S2debug.last(); return [L.R.rows.length, L.R.final.toFixed(2)]; }")
         if not raw.startswith('﻿') or len(lines) != cv[0] + 1 or not lines[-1].endswith(',' + cv[1]) or re.search(r'undefined|NaN', raw):
             fail('sma200', 'CSV 이상: %d줄(기대 %d) · 끝 %s' % (len(lines), cv[0] + 1, lines[-1][-30:]))
-        # 조건 바꿔 다시 계산 (빈 수수료 칸 → 0.25 · 대기 종목 QQQ · 150일 · 이동평균 · 이자세 끔)
+        # 조건 바꿔 다시 계산 (빈 수수료 칸 → 기본 0.1 · 대기 종목 QQQ · 150일 · 이동평균 · 이자세 끔)
         page.select_option('#s2-k-win', '150'); page.select_option('#s2-k-out', 'qqq'); page.select_option('#s2-k-cs', '2')
         page.select_option('#s2-tax', 'avg'); page.select_option('#s2-itax', 'off'); page.fill('#s2-fee', '')
         page.click('#s2-run'); wait_new()
-        r = page.evaluate(S2_INDEP_JS, ['real', 0.25, 'avg', False, 0])
+        r = page.evaluate(S2_INDEP_JS, ['real', 0.1, 'avg', False, 0])
         q = page.evaluate("() => [document.getElementById('s2-fee').value, S2debug.S().p.win, S2debug.S().p.out, S2debug.last().R.K.out]")
-        if r['diff'] or not r['same'] or q != ['0.25', '150', 'qqq', 'qqq']:
+        if r['diff'] or not r['same'] or q != ['0.1', '150', 'qqq', 'qqq']:
             fail('sma200', '조건을 바꾼 결과가 엔진과 다름: %s · %s' % ({k: r[k] for k in ('diff', 'same')}, q))
         # 신호 → 체결 '다음 거래일 종가'(하루 늦게): 바꾸면 바로 다시 계산 · 시작 가능일 하루 뒤 · 결과 = 엔진(lag 1)
         fv0 = page.evaluate("() => S2debug.last().fv")
         page.select_option('#s2-lag', '1'); wait_new()
-        r = page.evaluate(S2_INDEP_JS, ['real', 0.25, 'avg', False, 1])
+        r = page.evaluate(S2_INDEP_JS, ['real', 0.1, 'avg', False, 1])
         q = page.evaluate("() => [S2debug.S().lag, S2debug.last().o.lag, S2debug.last().fv, [...document.querySelectorAll('#s2-tb thead th, #s2-day thead th')].map(t => t.innerText).join('|')]")
         if r['diff'] or not r['same'] or q[0] != 1 or q[1] != 1 or q[2] != fv0 + 1:
             fail('sma200', "'하루 늦게' 결과가 엔진(lag 1)과 다르거나 시작 가능일이 하루 뒤가 아님: %s · %s" % ({k: r[k] for k in ('diff', 'same')}, q[:3]))
@@ -1781,7 +1781,7 @@ def sma200_check(page, base, fail, local):
         page.click('#s2-def'); wait_new()
         page.select_option('#s2-mode', 'pre'); page.wait_for_function(ready, timeout=120000); page.evaluate("() => { window.__s2p = S2debug.last(); }"); page.wait_for_timeout(100)
         q = page.evaluate("() => { const L = S2debug.last(), S = S2debug.S(); return { mode: S.mode, fee: S.fee, tax: S.tax, itax: S.itax, lag: S.lag, same: JSON.stringify(S.p) === JSON.stringify(Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8' })), from: L.D.d[L.from], noPre: L.D.noPre }; }")
-        if q['mode'] != 'pre' or q['fee'] != 0.25 or q['tax'] != 'fifo' or q['itax'] != 'on' or q['lag'] != 0 or not q['same'] or (not local and (q['noPre'] or q['from'] >= '2000-01-01')):
+        if q['mode'] != 'pre' or q['fee'] != 0.1 or q['tax'] != 'fifo' or q['itax'] != 'on' or q['lag'] != 0 or not q['same'] or (not local and (q['noPre'] or q['from'] >= '2000-01-01')):
             fail('sma200', "자료 칸 '상장 전 포함' 이상 (기대: 기본값과 같은 조건 · 상장 전 재현으로 2000년 전 시작): %s" % q)
         page.click('#s2-def'); wait_new()
         # 검증용 자료(투자전략 시뮬레이터 자료 · 소수 주) + 수수료 0.02% · 세금 없음 = 투자전략 시뮬레이터
@@ -1826,8 +1826,15 @@ def sma200_check(page, base, fail, local):
             page.goto(base + 'tqqq-sma200/', wait_until='load')
             page.wait_for_function(ready, timeout=60000); page.evaluate("() => { window.__s2p = S2debug.last(); }")
             got = page.evaluate("() => { const S = S2debug.S(); return [S.p.out, S.p.cr, S.p.win, S.p.din, S.p.dout, S.p.xb, S.v, JSON.parse(localStorage.getItem('s2-set')).v]; }")
-            if got[:6] != want or got[6] != 4 or got[7] != 4: mig.append([j, got])
-        if mig: fail('sma200', '예전 저장값 옮기기 이상 (기대: 예전 기본값만 SPY · 0%% / 5 · 5거래일 / 팔 때 0.8%% · 저장값 판 4): %s' % mig)
+            if got[:6] != want or got[6] != 5 or got[7] != 5: mig.append([j, got])
+        #   수수료: 판 5 전 저장값이 예전 기본값(0.25%) 그대로면 한 번 0.1% · 직접 바꾼 값(0.3%)과 판 5에 저장된 0.25%는 그대로 · 수수료 없는 저장값은 기본 0.1% (2026-12-04)
+        for j, wf in (({'v': 4, 'mode': 'real', 'fee': 0.25}, 0.1), ({'v': 4, 'mode': 'real', 'fee': 0.3}, 0.3), ({'v': 5, 'mode': 'real', 'fee': 0.25}, 0.25), ({'mode': 'real', 'fee': 0.25}, 0.1), ({'v': 4, 'mode': 'real'}, 0.1)):
+            page.evaluate("(j) => localStorage.setItem('s2-set', JSON.stringify(j))", j)
+            page.goto(base + 'tqqq-sma200/', wait_until='load')
+            page.wait_for_function(ready, timeout=60000); page.evaluate("() => { window.__s2p = S2debug.last(); }")
+            got = page.evaluate("() => [S2debug.S().fee, document.getElementById('s2-fee').value, S2debug.last().o.fee]")
+            if got[0] != wf or got[1] != str(wf) or abs(got[2] - wf / 100) > 1e-12: mig.append([j, got])
+        if mig: fail('sma200', '예전 저장값 옮기기 이상 (기대: 예전 기본값만 SPY · 0%% / 5 · 5거래일 / 팔 때 0.8%% / 수수료 0.1%% · 저장값 판 5): %s' % mig)
         page.evaluate("() => { ['s2-set', 's2-scale', 's2-open'].forEach(k => localStorage.removeItem(k)); }")
     except Exception as e:
         fail('sma200', 'TQQQ SMA 200 백테스트 검사 실패: %s' % str(e)[:200])
@@ -1917,7 +1924,7 @@ def soxl160_check(page, base, fail, local):
                          [...document.querySelectorAll('#sx-per button.on')].map(b => b.dataset.p).join()],
                      tk: [op('sig'), op('ul'), op('out'), op('bga')], fv: L.D.d[L.fv], from: L.D.d[L.from], K: [L.R.K.sig, L.R.K.ul, L.R.K.bga, L.R.K.out],
                      title: document.querySelector('#sx-set h3').innerText, s2: !!document.getElementById('s2-root'), pv: S.pv }; }""")
-        if not d['ok'] or d['v'] != ['100000', 'real', '0.25', 'fifo', 'on', 'all'] or d['K'] != ['soxl', 'soxl', 'soxl', 'spy'] or d['fv'] != '2011-03-07' or d['from'] != '2011-03-07' or not d['title'].startswith('SOXL SMA 160 백테스트') or d['s2'] or d['pv'] != 2:
+        if not d['ok'] or d['v'] != ['100000', 'real', '0.1', 'fifo', 'on', 'all'] or d['K'] != ['soxl', 'soxl', 'soxl', 'spy'] or d['fv'] != '2011-03-07' or d['from'] != '2011-03-07' or not d['title'].startswith('SOXL SMA 160 백테스트') or d['s2'] or d['pv'] != 2:
             fail('soxl-sma160', "처음 기본값 이상 (기대: 'SOXL SMA 160' 손잡이 · 신호·사는 종목·버블 SOXL · 시장 밖 SPY · 첫날 2011-03-07 · 판 2): %s" % d)
         if d['tk'] != ['soxl,soxx,qqq,spy', 'soxl,soxx', 'cash,spy,qqq,soxx', 'soxl,soxx,qqq,spy']:
             fail('soxl-sma160', '종목 칸 선택지 이상 (기대: 신호 SOXL·SOXX·QQQ·SPY · 사는 종목 SOXL·SOXX · 시장 밖 현금·SPY·QQQ·SOXX · 버블 SOXL·SOXX·QQQ·SPY): %s' % d['tk'])
@@ -1927,14 +1934,14 @@ def soxl160_check(page, base, fail, local):
             fail('soxl-sma160', '설정 묶음·단추·자료 칸 이상 (기대: 접힌 묶음 7개(바닥 분할매수 포함) · 계산|기본값 (실전) · real,pre,sim): %s' % u)
         g = page.evaluate("() => { const e = document.getElementById('g-soxl160'); if (!e) return null; const r = e.getBoundingClientRect(), x = document.getElementById('sx-root').getBoundingClientRect(); return { t: e.textContent.replace(/\\s+/g, ' '), below: r.top >= x.bottom - 1, vis: r.height > 200 }; }")   # 접힌 질문 답까지
         need = ['SOXL SMA 160 백테스트 규칙 설명서', '$100,000', '2011년 3월 7일', 'SOXL 160일 이동평균', '14일 RSI 75 이상', '7일 RSI 60 미만', 'IVV · 현금 이자 연 0%', 'SOXL을 살 때 10거래일 · IVV로 옮길 때 한 번에', '자동매매 프로그램과 같은 종목', 'SPY가 아니라 IVV인 건',
-                '1/10, 1/9, 1/8', 'SOXL 250일 이동평균보다 75% 이상', '0.25%', '5월 1일', '250만 원', '살 때 완충 5%', '팔 때 완충 0.8%', '0.8% 넘게', '5거래일 이어진 날', 'ICE Semiconductor Index']
+                '1/10, 1/9, 1/8', 'SOXL 250일 이동평균보다 75% 이상', '수수료 0.1%', '5월 1일', '250만 원', '살 때 완충 5%', '팔 때 완충 0.8%', '0.8% 넘게', '5거래일 이어진 날', 'ICE Semiconductor Index']
         if not g or not g['below'] or not g['vis'] or [w for w in need if w not in g['t']] or 'TQQQ를 살 때' in g['t'] or 'SOXX 200일' in g['t'] or 'SOXL SMA 200' in g['t']:
             fail('soxl-sma160', '규칙 설명서가 없거나 화면 아래가 아니거나 기본 설정 값이 빠짐: %s' % (g and {'below': g['below'], 'vis': g['vis'], 'miss': [w for w in need if w not in g['t']]}))
         page.click('#sx-set [data-secall="1"]'); page.wait_for_timeout(100)
         page.wait_for_function("() => window.Chart && Chart.getChart('sx-c')", timeout=30000)
         z = page.evaluate("() => { const c = Chart.getChart('sx-c'); return !!(window.ChartZoom && c.options.plugins.zoom && c.options.plugins.zoom.zoom.wheel.enabled && c.options.plugins.zoom.pan.enabled); }")
         if not z: fail('soxl-sma160', '그래프 휠 확대(chartjs-plugin-zoom)가 켜지지 않음')
-        r = page.evaluate(SX_INDEP_JS, ['real', 0.25, 'fifo', True, 0])
+        r = page.evaluate(SX_INDEP_JS, ['real', 0.1, 'fifo', True, 0])
         if r['diff'] or not r['same'] or not r['cnt']:
             fail('soxl-sma160', '실전 기본 결과가 따로 돌린 엔진과 다름: %s' % {k: r[k] for k in ('diff', 'same', 'cnt', 'from', 'to')})
         fin0 = r['fin']
@@ -1944,7 +1951,7 @@ def soxl160_check(page, base, fail, local):
         # 끄면 바닥 분할매수 없이(SMB.run)와 같고 표에 바닥 분할매수 탭이 없음 → 다시 켜면 처음 결과
         page.select_option('#sx-bot-on', 'off'); wait_new()
         q = page.evaluate("""() => { const L = SXdebug.last(); return { bo: !!L.bo, r0: !!L.R0, bot: !!L.R.bot, tab: !!document.querySelector('#sx-tab button[data-v=bot]'), kv: !!document.evaluate("//small[text()='바닥 분할매수 없이']", document, null, 9, null).singleNodeValue, on: SXdebug.S().bot.on }; }""")
-        r = page.evaluate(SX_INDEP_JS, ['real', 0.25, 'fifo', True, 0])
+        r = page.evaluate(SX_INDEP_JS, ['real', 0.1, 'fifo', True, 0])
         if any(q[k] for k in ('bo', 'r0', 'bot', 'tab', 'kv', 'on')) or r['diff'] or not r['same']:
             fail('soxl-sma160', '바닥 분할매수를 끈 결과가 바닥 분할매수 없이(SMB.run)와 다름: %s · %s' % (q, {k: r[k] for k in ('diff', 'same')}))
         page.select_option('#sx-bot-on', 'on'); wait_new()
@@ -1990,13 +1997,13 @@ def soxl160_check(page, base, fail, local):
         page.select_option('#sx-k-win', '150'); page.select_option('#sx-k-out', 'qqq'); page.select_option('#sx-k-cs', '2')
         page.select_option('#sx-tax', 'avg'); page.select_option('#sx-itax', 'off'); page.fill('#sx-fee', '')
         page.click('#sx-run'); wait_new()
-        r = page.evaluate(SX_INDEP_JS, ['real', 0.25, 'avg', False, 0])
+        r = page.evaluate(SX_INDEP_JS, ['real', 0.1, 'avg', False, 0])
         q = page.evaluate("() => [document.getElementById('sx-fee').value, SXdebug.S().p.win, SXdebug.S().p.out, SXdebug.last().R.K.out, SXdebug.last().R.K.ul]")
-        if r['diff'] or not r['same'] or q != ['0.25', '150', 'qqq', 'qqq', 'soxl']:
+        if r['diff'] or not r['same'] or q != ['0.1', '150', 'qqq', 'qqq', 'soxl']:
             fail('soxl-sma160', '조건을 바꾼 결과가 엔진과 다름: %s · %s' % ({k: r[k] for k in ('diff', 'same')}, q))
         fv0 = page.evaluate("() => SXdebug.last().fv")
         page.select_option('#sx-lag', '1'); wait_new()
-        r = page.evaluate(SX_INDEP_JS, ['real', 0.25, 'avg', False, 1])
+        r = page.evaluate(SX_INDEP_JS, ['real', 0.1, 'avg', False, 1])
         q = page.evaluate("() => [SXdebug.S().lag, SXdebug.last().o.lag, SXdebug.last().fv]")
         if r['diff'] or not r['same'] or q[0] != 1 or q[1] != 1 or q[2] != fv0 + 1:
             fail('soxl-sma160', "'하루 늦게' 결과가 엔진(lag 1)과 다르거나 시작 가능일이 하루 뒤가 아님: %s · %s" % ({k: r[k] for k in ('diff', 'same')}, q))
@@ -2007,7 +2014,7 @@ def soxl160_check(page, base, fail, local):
             same: JSON.stringify(S.p) === JSON.stringify(Object.assign({}, SMB.PRESET, """ + SX_C160 + """)), from: L.D.d[L.from], noPre: L.D.noPre,
             lst: L.D.lst && L.D.lst.soxl != null ? L.D.d[L.D.lst.soxl] : null, ivv: L.D.lst && L.D.lst.spy != null ? L.D.d[L.D.lst.spy] : null,
             spy0: L.D.d[L.D.px.spy.findIndex(v => v > 0)], nm: document.querySelector('#sx-k-out option[value=spy]').innerText }; }""")
-        if q['mode'] != 'pre' or q['fee'] != 0.25 or q['tax'] != 'fifo' or q['itax'] != 'on' or q['lag'] != 0 or not q['same'] or q['nm'] != 'IVV' or \
+        if q['mode'] != 'pre' or q['fee'] != 0.1 or q['tax'] != 'fifo' or q['itax'] != 'on' or q['lag'] != 0 or not q['same'] or q['nm'] != 'IVV' or \
                 (not local and (q['noPre'] or q['from'] >= '1996-01-01' or q['lst'] != '2010-03-11' or q['ivv'] != '2000-05-19' or q['spy0'] >= '1996-01-01')):
             fail('soxl-sma160', "자료 칸 '상장 전 포함' 이상 (기대: 기본값과 같은 조건 · 상장 전 재현으로 1996년 전 시작 · SOXL 상장 2010-03-11 · 시장 밖 IVV(상장 2000-05-19 · 그 전은 재현)): %s" % q)
         page.click('#sx-def'); wait_new()
@@ -2040,8 +2047,8 @@ def soxl160_check(page, base, fail, local):
             if ov > 0: fail('soxl-sma160', '%dpx 에서 가로 넘침 %dpx' % (w, ov))
         page.set_viewport_size({'width': 1280, 'height': 900})
         ls = page.evaluate("() => [localStorage.getItem('s2-set'), JSON.parse(localStorage.getItem('sx-set') || 'null')]")
-        if ls[0] != '{"v":4,"mode":"real","p":{"win":"150"}}' or not ls[1] or ls[1].get('v') != 4 or ls[1].get('pv') != 2 or ls[1]['p'].get('ul') != 'soxl' or ls[1].get('bot') != {'on': True, 'lv': '34,38,43,49,55,63', 'tr': '10', 'pe': '18'} or ls[1].get('bv') != 2:
-            fail('soxl-sma160', '저장값이 TQQQ 화면과 섞임 (기대: s2-set 그대로 · sx-set 따로 · 판 4 · 기본값 판 2): %s' % ls)
+        if ls[0] != '{"v":4,"mode":"real","p":{"win":"150"}}' or not ls[1] or ls[1].get('v') != 5 or ls[1].get('pv') != 2 or ls[1]['p'].get('ul') != 'soxl' or ls[1].get('bot') != {'on': True, 'lv': '34,38,43,49,55,63', 'tr': '10', 'pe': '18'} or ls[1].get('bv') != 2:
+            fail('soxl-sma160', '저장값이 TQQQ 화면과 섞임 (기대: s2-set 그대로 · sx-set 따로 · 판 5 · 기본값 판 2): %s' % ls)
         # 저장값: 이 화면에 없는 종목(TQQQ)·없는 자료 칸(xx)이 들어 있으면 기본값으로 (지금 판 2 저장값 — 손잡이는 그대로 씀)
         page.evaluate("() => localStorage.setItem('sx-set', JSON.stringify({ v: 4, pv: 2, mode: 'xx', p: { ul: 'tqqq', sig: 'qqq', bga: 'tqqq', out: 'sqqq', win: '180' } }))")
         page.goto(base + 'soxl-sma160/', wait_until='load'); wait_new()
@@ -2085,7 +2092,7 @@ T72BT_INDEP_JS = """() => { const L = TBdebug.last(), S = TBdebug.S(), D = L.D, 
 
 def t72bt_check(page, base, fail, local):
     """/72-backtest/ 관리자 '72루틴 백테스트' — 72루틴 자동매매 프로그램 백테스트 탭과 같은 양식
-    · 처음: 실전(SOXL 실제 일봉) · 전체 기간 · 원금 100000 · 복리 · 다음 날 · 기존 계산 · 0.25% · 선입선출 · 분배금 · 접는 묶음 3개 · 그래프 휠 확대
+    · 처음: 실전(SOXL 실제 일봉) · 전체 기간 · 원금 100000 · 복리 · 다음 날 · 기존 계산 · 0.1%(2026-12-04 · 예전 0.25%) · 선입선출 · 분배금 · 접는 묶음 3개 · 그래프 휠 확대
     · 화면 숫자(최종·연평균·MDD·사이클) = 프로그램 cfg72 로 따로 돌린 MHV(날마다 총자산 같음) · 표(사이클별 = 엔진 사이클 수 · 일자별 50줄) · CSV · 분포 상자
     · 일부분 복리·RSI 새 사이클로 바꿔도 = 따로 돌린 MHV · '상장 전 포함' = 기본값과 같은 조건 + 재현(배포: 2010 전 시작)"""
     page.set_viewport_size({'width': 1280, 'height': 900})
@@ -2102,7 +2109,7 @@ def t72bt_check(page, base, fail, local):
         d = page.evaluate("""() => { const S = TBdebug.S(); return { v: [S.mode, S.per, S.cap, S.money, S.rs, S.fl, S.rj, S.fee, S.tax, S.hv, S.dv].join(),
             secs: [...document.querySelectorAll('#tb-set details.s2-sec')].map(x => x.dataset.sec + (x.open ? '+' : '')).join(), btn: [...document.querySelectorAll('#tb-set .s2-btn')].map(x => x.innerText).join('|'),
             first: TBdebug.last().D.d[TBdebug.last().from] }; }""")
-        if d['v'] != 'real,all,100000,compound,next,none,none,0.25,fifo,off,on' or d['secs'] != 'rule,fill,cost' or d['btn'] != '계산|기본값 (실전)|상장 전 포함' or d['first'] != '2010-03-12':
+        if d['v'] != 'real,all,100000,compound,next,none,none,0.1,fifo,off,on' or d['secs'] != 'rule,fill,cost' or d['btn'] != '계산|기본값 (실전)|상장 전 포함' or d['first'] != '2010-03-12':
             fail('t72bt', '처음 기본값·모양 이상: %s' % d)
         r = page.evaluate(T72BT_INDEP_JS)
         if r['diff'] or not r['same']:
@@ -2130,7 +2137,7 @@ def t72bt_check(page, base, fail, local):
         # 상장 전 포함 단추
         page.click('#tb-pre'); wait_new(120000)
         q = page.evaluate("() => { const L = TBdebug.last(), S = TBdebug.S(); return { mode: S.mode, money: S.money, rs: S.rs, tax: S.tax, fee: S.fee, from: L.D.d[L.from], L: L.D.L || 0 }; }")
-        if q['mode'] != 'pre' or q['money'] != 'compound' or q['rs'] != 'next' or q['tax'] != 'fifo' or q['fee'] != 0.25 or (not local and (q['L'] <= 0 or q['from'] >= '2010-01-01')):
+        if q['mode'] != 'pre' or q['money'] != 'compound' or q['rs'] != 'next' or q['tax'] != 'fifo' or q['fee'] != 0.1 or (not local and (q['L'] <= 0 or q['from'] >= '2010-01-01')):
             fail('t72bt', "'상장 전 포함' 단추 이상: %s" % q)
         else:
             r = page.evaluate(T72BT_INDEP_JS)
@@ -2140,6 +2147,14 @@ def t72bt_check(page, base, fail, local):
             ov = page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
             if ov > 0: fail('t72bt', '%dpx 에서 가로 넘침 %dpx' % (w, ov))
         page.set_viewport_size({'width': 1280, 'height': 900})
+        # 수수료 기본값 판(fv 2 — 2026-12-04 · 0.25% → 0.1%): 그 전 저장값 중 예전 기본값(0.25%) 그대로였던 것만 한 번 0.1% · 직접 바꾼 값(0.3%)·판 2 에 저장된 0.25% 는 그대로 · 다시 저장하면 fv 2
+        mig = []
+        for j, wf in (({'mode': 'real', 'fee': 0.25}, 0.1), ({'mode': 'real', 'fee': 0.3}, 0.3), ({'mode': 'real', 'fee': 0.25, 'fv': 2}, 0.25)):
+            page.evaluate("(j) => localStorage.setItem('tb-set', JSON.stringify(j))", j)
+            page.goto(base + '72-backtest/', wait_until='load'); wait_new()
+            got = page.evaluate("() => [TBdebug.S().fee, document.getElementById('tb-fee').value, TBdebug.S().fv]")
+            if got[0] != wf or got[1] != str(wf) or got[2] != 2: mig.append([j, got])
+        if mig: fail('t72bt', '예전 저장값 수수료 옮기기 이상 (기대: 예전 기본 0.25%% 만 0.1%% · fv 2): %s' % mig)
         page.evaluate("() => { ['tb-set', 'tb-scale', 'tb-open'].forEach(k => localStorage.removeItem(k)); }")
     except Exception as e:
         fail('t72bt', '72루틴 백테스트 검사 실패: %s' % str(e)[:200])
@@ -3170,7 +3185,15 @@ def share_all_check(br, base, local, fail):
         pg.wait_for_function("() => document.querySelectorAll('#dv-chips .dv-chip').length > 2 && document.querySelector('#dv-cal .dv-day[data-day]')", timeout=20000)
         pg.click('#page-etfdiv .dv-sort .chart-tab[data-sort="ttm"]')
         pg.locator('#dv-chips .dv-chip').nth(1).click()
-        return pg.evaluate("() => { const d = [...document.querySelectorAll('#dv-cal .dv-day[data-day]')].filter(b => b.querySelector('.dv-ev'))[0]; if (d) d.click(); return d && d.getAttribute('data-day'); }")
+        # 고른 운용사의 일정이 있는 날을 고름 — 달력 표시(공시·분배락·기준일·지급 수)는 모든 운용사를 세고 결과 카드·표는 고른 운용사만이라,
+        #   표시가 있어도 그 운용사 일정이 없는 날은 카드가 없음 · 이번 달에 없으면(달 초) 지난달로 (2026-12-05: 12월 초 KODEX 일정이 없어 고치기 전 origin/main 에서도 늘 실패 · 넘긴 달도 공유 링크(m)에 담김)
+        return pg.evaluate("""async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), at = (d) => document.querySelector('#dv-cal .dv-day[data-day="' + d + '"]');
+          for (let k = 0; k < 4; k++) {
+            if (k) { document.getElementById('dv-prev').click(); await sleep(300); }
+            const ds = [...document.querySelectorAll('#dv-cal .dv-day[data-day]')].filter((b) => !b.classList.contains('out') && b.querySelector('.dv-ev')).map((b) => b.getAttribute('data-day'));
+            for (const d of ds) { at(d).click(); await sleep(150); if (window.shareCard && shareCard.spec()) return d; at(d).click(); await sleep(100); }
+          }
+          return null; }""")
     r = trip('dividend-calendar/', dv, '분배 달력 정렬·운용사·고른 날')
     if r and not (r[1]['d'].get('x') or {}).get('d'):
         F('분배 달력: 받은 쪽에 달력에서 고른 날이 없음 %s' % r[1]['d'].get('x'))
@@ -3299,7 +3322,7 @@ S.saved = SC.map((c, k) => ({ id: 'g' + k, type: c.t, name: c.n, params: M.ssCle
 const Q = M.DS.q; S.e = Q.findIndex((r) => r[0] === '2010-03-31'); S.x = Q.findIndex((r) => r[0] === '2025-12-31'); S.iPos = 333; S.mPos = M.ssMonthlyToPos(500); S.raise = '0'; S.ed = ''; S.xd = ''; S.editing = null; S.panel = null; S.infl = false; S.log = false; S.tx = null;
 M.ssRender(); const m = M.R.metrics, P = (M.SS_PDEF || {});
 console.log(JSON.stringify({ n: M.R.labels.length, cfg: SC.map((c, k) => [m['cfg:g' + k].cagr, m['cfg:g' + k].maxDD]),
-  opts: ['ul', 'sig', 'out', 'bga'].map(k => (P['sma.' + k] ? P['sma.' + k].opts.map(o => o[0]).slice(-4).join() : '')) }));"""
+  opts: ['ul', 'sig', 'out', 'bga'].map(k => (P['sma.' + k] ? P['sma.' + k].opts.map(o => o[0]).slice(-7).join() : '')) }));"""
 
 SS_GOLD_JS = """() => { const m = SSM.R.metrics; return { ready: SSM.ready(), n: SSM.R.labels.length, l0: SSM.R.labels[0], l1: SSM.R.labels[SSM.R.labels.length - 1],
   bh: [m.bh.cagr, m.bh.maxDD], inv: [m.invested.cagr], cfg: SSM.S.saved.map(c => { const x = m['cfg:' + c.id] || {}; return [c.type, x.cagr, x.maxDD, !!x.pending, x.error || null]; }) }; }"""
@@ -3346,15 +3369,17 @@ def stratsim_check(br, base, fail, ignorable):
                 and len(g['cfg']) == 2 and abs(g['cfg'][0][1] - want['cfg'][0][0]) < 1e-6 and abs(g['cfg'][1][1] - want['cfg'][1][0]) < 1e-3
             if not ok:
                 fail('strategy-simulator', '고정 구간 숫자가 Node 엔진과 다름: 화면 %s · Node %s' % (json.dumps(g, ensure_ascii=False)[:240], json.dumps(want)[:200]))
-        # 1-0) SOXL·SOXX (2026-11-05 추가) · TECL·XLK (2026-11-27 추가): SMA(사는 종목 SOXL·TECL · 신호 SOXX·XLK · 버블 SOXL·TECL)·9sig(SOXL·TECL) 숫자
-        #      = 같은 가격 자료로 돌린 Node 엔진 · 자료 첫날(SOXL·SOXX 1994-05-04 · TECL 1998-12-22 · XLK 1971-02-05) · 선택지 끝 = soxl·soxx·tecl·xlk
+        # 1-0) SOXL·SOXX (2026-11-05 추가) · TECL·XLK (2026-11-27 추가) · ROM·IVV·VOO (2026-12-04 추가): SMA(사는 종목 SOXL·TECL·ROM·IVV · 신호 SOXX·XLK·IVV)·9sig(SOXL·TECL·VOO) 숫자
+        #      = 같은 가격 자료로 돌린 Node 엔진 · 자료 첫날(SOXL·SOXX 1994-05-04 · TECL·XLK·ROM·IVV·VOO 1971-02-05) · 선택지 끝 = soxl·soxx·tecl·xlk·rom·ivv·voo
         try:
             SC = [{'t': 'sma', 'n': 'SOXL SMA', 'p': {'ul': 'soxl', 'sig': 'soxx', 'bga': 'soxl'}, 'c': '#f59e0b'}, {'t': '9sig', 'n': '9sig SOXL', 'p': {'ul': 'soxl'}, 'c': '#e879f9'},
-                  {'t': 'sma', 'n': 'TECL SMA', 'p': {'ul': 'tecl', 'sig': 'xlk', 'bga': 'tecl'}, 'c': '#c2185b'}, {'t': '9sig', 'n': '9sig TECL', 'p': {'ul': 'tecl'}, 'c': '#5c6bc0'}]
+                  {'t': 'sma', 'n': 'TECL SMA', 'p': {'ul': 'tecl', 'sig': 'xlk', 'bga': 'tecl'}, 'c': '#c2185b'}, {'t': '9sig', 'n': '9sig TECL', 'p': {'ul': 'tecl'}, 'c': '#5c6bc0'},
+                  {'t': 'sma', 'n': 'ROM SMA', 'p': {'ul': 'rom', 'sig': 'xlk', 'bga': 'rom'}, 'c': '#d84315'}, {'t': 'sma', 'n': 'IVV SMA', 'p': {'ul': 'ivv', 'sig': 'ivv', 'bga': 'ivv', 'out': 'voo'}, 'c': '#558b2f'},
+                  {'t': '9sig', 'n': '9sig VOO', 'p': {'ul': 'voo', 'park': 'ivv'}, 'c': '#00838f'}]
             pg.goto(base + 'strategy-simulator/#ss=' + tok(dict(st, sc=SC)), wait_until='load'); pg.wait_for_timeout(3500)
             gs = pg.evaluate("""() => { const m = SSM.R.metrics, d = SSM.DS.days, f = k => d.findIndex(r => r[k] > 0);
                 return { ready: SSM.ready(), n: SSM.R.labels.length, cfg: SSM.S.saved.map(c => { const x = m['cfg:' + c.id] || {}; return [c.params.ul, x.cagr, x.maxDD, x.error || null]; }),
-                         first: ['soxl', 'soxx', 'tecl', 'xlk'].map(k => d[f(k)] && d[f(k)].date), last: ['soxl', 'soxx', 'tecl', 'xlk'].map(k => d[d.length - 1][k] > 0) }; }""")
+                         first: ['soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(k => d[f(k)] && d[f(k)].date), last: ['soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(k => d[d.length - 1][k] > 0) }; }""")
             txs = pg.evaluate("() => fetch('data/stratsim/prices.csv', { cache: 'no-store' }).then(r => r.text())")
             tf = os.path.join(tempfile.gettempdir(), 'ss_soxl_prices_%d.csv' % os.getpid())
             with open(tf, 'w', encoding='utf-8') as f:
@@ -3364,11 +3389,38 @@ def stratsim_check(br, base, fail, ignorable):
             os.remove(tf)
             ws = json.loads(pr.stdout.strip().splitlines()[-1])
             okS = gs['ready'] and gs['n'] == ws['n'] == 65 and all(c[0] == sc['p']['ul'] and c[3] is None and abs(c[1] - w[0]) < 1e-6 and abs(c[2] - w[1]) < 1e-6 for c, w, sc in zip(gs['cfg'], ws['cfg'], SC)) \
-                and len(gs['cfg']) == len(ws['cfg']) == 4 and gs['first'] == ['1994-05-04', '1994-05-04', '1971-02-05', '1971-02-05'] and gs['last'] == [True] * 4 and ws['opts'] == ['soxl,soxx,tecl,xlk'] * 4
+                and len(gs['cfg']) == len(ws['cfg']) == 7 and gs['first'] == ['1994-05-04', '1994-05-04'] + ['1971-02-05'] * 5 and gs['last'] == [True] * 7 and ws['opts'] == ['soxl,soxx,tecl,xlk,rom,ivv,voo'] * 4
             if not okS:
-                fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK 전략 숫자·자료·선택지 이상: 화면 %s · Node %s' % (json.dumps(gs, ensure_ascii=False)[:300], json.dumps(ws)[:240]))
+                fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK·ROM·IVV·VOO 전략 숫자·자료·선택지 이상: 화면 %s · Node %s' % (json.dumps(gs, ensure_ascii=False)[:300], json.dumps(ws)[:240]))
         except Exception as e:
-            fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK 검사 실패: %s' % str(e)[:200])
+            fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK·ROM·IVV·VOO 검사 실패: %s' % str(e)[:200])
+        # 1-0b) 기본값 (2026-12-04 사용자 결정): 돈 = 시작 $100,000 · 매달 $0 · 9sig·SMA 거래 비용 0.1%
+        #       · 예전 기본 돈($10,000 + 매달 $500 · dv 없음)으로 저장된 브라우저 상태 → 새 기본 · dv 2 로 저장된 같은 값은 그대로(직접 고른 것)
+        #       · 판 1 링크(v 1)의 기본 9sig·SMA 선은 비용을 적지 않았으면 예전 기본 0.02% (보낸 화면 그대로) · 판 2 링크는 새 기본 0.1%
+        try:
+            DEFJS = """() => ({ i: SSM.S.iPos, m: SSM.S.mPos, di: document.getElementById('ss-dinit').textContent, dm: document.getElementById('ss-dmon').textContent,
+              c9: SSM.S.base['9sig'].cost, cs: SSM.S.base.sma.cost, g9: SSM.S.base['9sig'].g, h: location.hash })"""
+            pd = ctx.new_page()
+            pd.goto(base + 'strategy-simulator/', wait_until='load')
+            pd.evaluate("() => { for (const k of Object.keys(localStorage)) if (k.startsWith('dc_ss_')) localStorage.removeItem(k); }")
+            res = {}
+            for nm, ls in (('new', None), ('old', {'i': 333, 'm': 500, 'a': '0'}), ('kept', {'i': 333, 'm': 500, 'a': '0', 'dv': 2})):
+                pd.evaluate("(o) => { if (o) localStorage.setItem('dc_ss_state_v1', JSON.stringify(o)); else localStorage.removeItem('dc_ss_state_v1'); }", ls)
+                pd.goto(base + 'strategy-simulator/', wait_until='load'); pd.wait_for_function('() => window.SSM && SSM.ready()', timeout=60000); pd.wait_for_timeout(600)
+                res[nm] = pd.evaluate(DEFJS)
+            pd.evaluate("() => localStorage.removeItem('dc_ss_state_v1')")
+            for nm, v in (('v1', 1), ('v2', 2)):
+                pd.goto(base + 'strategy-simulator/#ss=' + tok({'v': v, 'i': 500, 'm': 0, 'a': '0', 'r': 4, 'e': 156, 'x': 219, 'q0': '1971-03-31', 'hd': [], 'b9': {'g': '12'}}), wait_until='load')
+                pd.wait_for_function('() => window.SSM && SSM.ready()', timeout=60000); pd.wait_for_timeout(600)
+                res[nm] = pd.evaluate(DEFJS)
+            pd.close()
+            okd = (res['new']['i'] == 500 and res['new']['m'] == 0 and res['new']['di'] == '$100.0K' and res['new']['dm'] == '$0' and res['new']['c9'] == '0.1' and res['new']['cs'] == '0.1'
+                   and res['old']['i'] == 500 and res['old']['m'] == 0 and res['kept']['i'] == 333 and res['kept']['dm'] == '$500'
+                   and res['v1']['c9'] == '0.02' and res['v1']['cs'] == '0.02' and res['v1']['g9'] == '12' and res['v2']['c9'] == '0.1' and res['v2']['cs'] == '0.1' and res['v2']['g9'] == '12')
+            if not okd:
+                fail('strategy-simulator', '기본값($100,000 · 매달 $0 · 비용 0.1%)·예전 저장값 옮기기·판 1 링크 비용 이상: %s' % json.dumps(res, ensure_ascii=False)[:600])
+        except Exception as e:
+            fail('strategy-simulator', '기본값 검사 실패: %s' % str(e)[:200])
         pg.goto(base + 'strategy-simulator/#ss=' + tok(st), wait_until='load'); pg.wait_for_timeout(3500)
         # 1-1) 정확한 날짜 달력: 연도·월 고르기 목록(사이트 공통 [CSEL] — <body> 끝에 뜸)을 눌러도 달력이 닫히지 않고 그 달로 바뀜 → 날짜 고르기 (2026-10-24 고침)
         for side, yv, mv in (('e', '2016', '8'), ('x', '2022', '5')):
@@ -3548,8 +3600,11 @@ def stratsim_check(br, base, fail, ignorable):
             if path == 'sma-overfit/':
                 if (lp.get('cost'), lp.get('tax'), lp.get('wht')) != ('0.1', '22', '15') or not all(x in cond for x in ('0.1%', '양도세 22%', '원천징수 15%')):
                     fail(path, "계산 조건이 '거래 비용 0.1% · 양도세 22% · 원천징수 15%' 가 아님 — 열기 링크 %s · 조건 줄 %r" % ({k: lp.get(k) for k in ('cost', 'tax', 'wht')}, cond))
-            elif '세금 없음' not in cond or lp.get('tax') not in (None, '0'):
-                fail(path, '계산 조건 줄·링크 이상 (기대: 세금 없음): %r · %s' % (cond, lp.get('tax')))
+            elif '세금 없음' not in cond or lp.get('tax') not in (None, '0') or lp.get('cost') != '0.1' or '거래 비용(수수료·슬리피지) 0.1%' not in cond:
+                fail(path, '계산 조건 줄·링크 이상 (기대: 거래 비용 0.1% · 세금 없음 — 2026-12-04): %r · %s · %s' % (cond, lp.get('tax'), lp.get('cost')))
+            # 넣은 돈 (2026-12-04 사용자 결정): 열기 링크 = 판 2 · 시작 $100,000(슬라이더 500) · 매달 $0
+            if (o.get('v'), o.get('i'), o.get('m')) != (2, 500, 0):
+                fail(path, '열기 링크의 돈·판이 시작 $100,000 · 매달 $0 · 판 2 가 아님: %s' % ({k: o.get(k) for k in ('v', 'i', 'm')}))
             # 낙폭 최소 탭 아래 글 = 세후 하한(cagrMinNet · 2026-11-29 사용자 결정)과 그 하한을 넘는 개수 — 받은 표 자료로 셈
             if path == 'sma-overfit/':
                 dd = pg.evaluate("""async () => { const D = await (await fetch('data/stratsim/fit-sma.json', { cache: 'no-cache' })).json();

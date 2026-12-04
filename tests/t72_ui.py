@@ -1,7 +1,7 @@
 """72루틴 회귀 검사 — run_regression.py 가 부름 (check)
 
   /72/ = 무한매수법 기록 화면(mhApp)을 고정 규칙 프로필([T72] P.lock)로 쓴 화면
-  · 시작 화면: 고정 규칙 7줄 · 세부옵션 접이식(수수료 기본 0.25% · 직접 입력 누르면 0.1% · 일부분 복리 비율 50% · 양도세 하위 옵션 ·
+  · 시작 화면: 고정 규칙 7줄 · 세부옵션 접이식(수수료 기본 0.1% · 직접 입력 누르면 0.25% — 2026-12-04 수수료 기본값 통일 · 예전 기본 0.25%·직접 0.1% · 일부분 복리 비율 50% · 양도세 하위 옵션 ·
     범위 밖 값이면 시작 꺼짐) → 시작 = V1.0 · SOXL · 72분할 · 목표 52.5% · 상단 매수선 13% · 평단 매수선 0% · 소진 recover · 1주 단위
   · 현재 화면·주문표·⋮ 메뉴(수수료 기본/직접 입력 0.1% · 반영 비율)·도움말·기록 시트(3일 기록) · 기록 그래프 '수익률'(잔금 + 보유 × 종가)
   · 화면 어디에도 무한매수법·라오어·큰수·괴리율·T값·별지점·전반전/후반전 같은 말이 없음 (설명글 포함)
@@ -55,10 +55,10 @@ SETUP_JS = """async () => {""" + PRE + """
        n('su-money') === 2 && n('su-restart') === 2 && n('su-feemode') === 2 && n('su-tax') === 2 && n('su-method') === 2 && n('su-harv') === 2 && n('su-divs') === 2 &&
        !n('su-ver') && !n('su-ticker') && !n('su-splits') && !$('[data-in="su:target"]') && !$('[data-in="su:big"]') && !$('[data-in="su:avgOff"]'));
     const fb = $('[data-act="su-feemode"][data-v="def"]');
-    ok('수수료 기본 0.25% 선택됨', fb.classList.contains('mh-btn-sel') && /기본 0\\.25%/.test(fb.textContent) && MH.setup.feeMode === 'def' && !$('[data-in="su:feeC"]'), fb.textContent);
+    ok('수수료 기본 0.1% 선택됨 (2026-12-04)', fb.classList.contains('mh-btn-sel') && /기본 0\\.1%/.test(fb.textContent) && MH.setup.feeMode === 'def' && !$('[data-in="su:feeC"]'), fb.textContent);
     click('[data-act="su-feemode"][data-v="custom"]'); await W(40);
     const fc = $('[data-in="su:feeC"]');
-    ok('직접 입력을 누르면 0.1% 가 들어 있음 · 요약에 수수료 0.1%', fc && fc.value === '0.1' && /수수료 0\\.1%/.test($('.mh-sumore').innerText), fc && fc.value);
+    ok('직접 입력을 누르면 0.25% 가 들어 있음 · 요약에 수수료 0.25% (2026-12-04 — 기본 0.1%)', fc && fc.value === '0.25' && /수수료 0\\.25%/.test($('.mh-sumore').innerText), fc && fc.value);
     fill('[data-in="su:cap"]', '20000'); fill('[data-in="su:feeC"]', '2.5'); await W(30);
     const dis1 = $('[data-act="su-start"]').disabled;
     fill('[data-in="su:feeC"]', '0.1'); await W(30);
@@ -105,17 +105,22 @@ NOW_JS = """async () => {""" + PRE + """
     for (const k of keys) { MH.sheet = { kind: k }; T.render(); await W(30); const sh = document.querySelector('#t7-root .mh-sheet'); const b = bad(sh && sh.innerText); if (!sh || b) badI.push(k + ':' + (b || '창 없음')); }
     MH.sheet = null; T.render();
     ok('도움말 ' + keys.length + '개 (RSI·VIX·공포탐욕 …) 열림 · 무한매수법 용어 없음', keys.length >= 3 && !badI.length, badI.join(' | ') || keys.join(','));
-    /* ⋮ 메뉴: 수수료 직접 입력(0.1%) 선택됨 · 기본 ↔ 직접 입력 · 반영 비율 */
+    /* ⋮ 메뉴: 시작 때 직접 입력한 0.1% = 기본값(2026-12-04 부터 0.1%)이라 '기본' 선택 · 기본 ↔ 직접 입력(처음 값 0.25%) · 반영 비율 */
     MH.menu = true; T.render(); await W(30);
     let mt = document.querySelector('#t7-root .mh-menu').innerText;
     ok('⋮ 메뉴: 고정 규칙 안내 · 무한매수법 용어 없음', /고정 규칙/.test(mt) && /바꿀 수 없어요/.test(mt) && !bad(mt), bad(mt));
     const sel = v => { const b = $('.mh-menu [data-act="m-feemode"][data-v="' + v + '"]'); return b && b.classList.contains('mh-btn-sel'); };
-    ok('메뉴 수수료: 직접 입력 선택 · 칸 0.1', sel('custom') && !sel('def') && $('#mh-m-btfee') && $('#mh-m-btfee').value === '0.1', $('#mh-m-btfee') && $('#mh-m-btfee').value);
+    ok('메뉴 수수료: 시작 때 넣은 0.1% = 기본값이라 기본 선택 · 직접 입력 칸 없음', sel('def') && !sel('custom') && !$('#mh-m-btfee') && T.btOpts(ses().settings).fee === 0.1, [sel('def'), sel('custom'), !!$('#mh-m-btfee')]);
     click('.mh-menu [data-act="m-feemode"][data-v="def"]'); await W(40); MH.menu = true; T.render();
     const f1 = T.btOpts(ses().settings).fee, d1 = sel('def') && !$('#mh-m-btfee');
     click('.mh-menu [data-act="m-feemode"][data-v="custom"]'); await W(40); MH.menu = true; T.render();
     const f2 = T.btOpts(ses().settings).fee;
-    ok('메뉴 수수료: 기본 → 0.25 · 다시 직접 입력 → 0.1 이 들어감', f1 === 0.25 && d1 && f2 === 0.1 && $('#mh-m-btfee').value === '0.1', [f1, d1, f2]);
+    ok('메뉴 수수료: 기본 → 0.1 · 다시 직접 입력 → 0.25 가 들어감', f1 === 0.1 && d1 && f2 === 0.25 && $('#mh-m-btfee').value === '0.25', [f1, d1, f2]);
+    /* 2026-12-04 전 세션: 만들 때 예전 기본 0.25% 를 btFee 로 적어 두었음(btFv 없음) → 새 기본 0.1% 로 읽음 · btFv 2 로 고른 0.25% · 다른 값(0.3%)은 그대로 · 메뉴로 고르면 btFv 2 */
+    const fo = x => T.btOpts(x).fee;
+    ok('예전 세션 수수료 0.25%(btFv 없음) → 기본 0.1% · btFv 2 의 0.25% · 0.3% 는 그대로 · 메뉴로 고르면 btFv 2', fo({ btFee: 0.25 }) === 0.1 && fo({ btFee: 0.25, btFv: 2 }) === 0.25 && fo({ btFee: 0.3 }) === 0.3 && fo({}) === 0.1 && ses().settings.btFv === 2,
+       JSON.stringify([fo({ btFee: 0.25 }), fo({ btFee: 0.25, btFv: 2 }), fo({ btFee: 0.3 }), fo({}), ses().settings.btFv]));
+    click('.mh-menu [data-act="m-feemode"][data-v="def"]'); await W(40); MH.menu = true; T.render(); await W(30);   /* 뒤 검사(카드 '수수료 0.1%' · 분포)는 시작 때의 0.1% 로 — 기본값으로 되돌림 */
     fill('.mh-menu #mh-m-mix', '40'); click('.mh-menu [data-act="ap-mix"]'); await W(40);
     ok('메뉴 반영 비율 40% → 계산 조건 mix 0.4', Math.abs(T.vcfg(ses().settings).mix - 0.4) < 1e-12 && T.vcfg(ses().settings).money === 'part', JSON.stringify(T.vcfg(ses().settings)));
     MH.menu = true; T.render(); fill('.mh-menu #mh-m-mix', '30'); click('.mh-menu [data-act="ap-mix"]'); await W(40);
@@ -917,24 +922,24 @@ def check(page, base, local, fail, errs, ignorable, widths, OVERFLOW_JS):
     n[0] += 1
     if not page.evaluate(START_JS, '') or page.evaluate("() => T72debug.store.sessions[0].settings.totalCapital") != 100000:
         n[1] += 1; fail('72 시작', '시작 원금 칸을 비우고 시작했는데 원금이 $100,000 이 아님')
-    # 기본 설정(원금 $10,000 · 수수료 0.25%) 카드 = 같은 조건 무한매수법 백테스트 화면 (같은 엔진·같은 자료 · 고정 규칙이 V1.0 설정 그대로)
+    # 기본 설정(원금 $10,000 · 수수료 0.1% — 2026-12-04 · 예전 0.25%) 카드 = 같은 조건 무한매수법 백테스트 화면 (같은 엔진·같은 자료 · 고정 규칙이 V1.0 설정 그대로)
     _fresh(page, base)
     try:
         if not page.evaluate(START_JS, '10000'):
             raise RuntimeError('원금 $10,000 으로 시작하지 못함')
         page.wait_for_function("() => { const T = T72debug, s = T.store.sessions[0].settings, c = s && T.bt.cache[T.btKey(s)]; return c && (c.st === 'ok' || c.st === 'err'); }", timeout=180000)
         c = page.evaluate("() => { const T = T72debug, r = T.bt.cache[T.btKey(T.store.sessions[0].settings)]; return r.st === 'ok' ? { cagr: r.net.cagr, mdd: r.net.mdd, final: r.net.final, gc: r.gross.cagr, from: r.from, to: r.to, fee: r.o.fee } : { err: r.msg || 'err' }; }")
-        if c.get('err') or c.get('fee') != 0.25:
-            fail('72', '기본 설정 카드 계산 실패 또는 수수료가 0.25%%가 아님 %r' % c)
+        if c.get('err') or c.get('fee') != 0.1:
+            fail('72', '기본 설정 카드 계산 실패 또는 수수료가 0.1%%가 아님 %r' % c)
         elif os.path.isdir(os.path.join(ROOT, 'muhan-backtest')) or not local:
-            page.goto('about:blank'); page.goto(base + 'muhan-backtest/#v=1.0&t=SOXL&c=10000&sp=72&tg=52.5&bg=13&fe=0.25&x=recover', wait_until='load')
+            page.goto('about:blank'); page.goto(base + 'muhan-backtest/#v=1.0&t=SOXL&c=10000&sp=72&tg=52.5&bg=13&fe=0.1&x=recover', wait_until='load')
             page.wait_for_function('window.MBTdebug && MBTdebug.R() && MBTdebug.R().sn', timeout=180000)
             m = page.evaluate("(() => { const R = MBTdebug.R(); return { cagr: R.sn.cagr, mdd: R.sn.mdd, final: R.sn.final, gc: R.sg.cagr, from: R.D.d[R.net.from], to: R.D.d[R.net.to] }; })()")
             bad = [k for k in ('cagr', 'mdd', 'final', 'gc') if abs(m[k] - c[k]) > 1e-9 * max(1, abs(m[k]))]
             if bad or m['from'] != c['from'] or m['to'] != c['to']:
                 fail('72', '기본 설정 카드와 같은 조건 무한매수법 백테스트 화면 숫자가 다름 %s — 72 %s · 시뮬레이터 %s' % (bad, json.dumps(c), json.dumps(m)))
             else:
-                print('    72 카드 = 시뮬레이터 (기본 설정 · 수수료 0.25%%): CAGR %.2f%% · MDD %.2f%%' % (c['cagr'] * 100, c['mdd'] * 100), flush=True)
+                print('    72 카드 = 시뮬레이터 (기본 설정 · 수수료 0.1%%): CAGR %.2f%% · MDD %.2f%%' % (c['cagr'] * 100, c['mdd'] * 100), flush=True)
     except Exception as e:
         fail('72', '기본 설정 카드·시뮬레이터 비교 오류: %s' % str(e)[:160])
     # ㊵ 시작한 뒤 오늘의 주문 — 1회 매수금으로 0주(원금 = 72 × 가격 × 0.5)·1주(× 1.5)면 이유와 필요한 원금
