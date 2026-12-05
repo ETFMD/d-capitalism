@@ -8,7 +8,7 @@
    · 돈 가중 수익률(IRR) · 일별 최대 낙폭.  (빌드가 src/stratsim/*.js 를 한 IIFE 로 묶음)
    계산 규칙은 원본 Strategies Simulator(tqqq.networthcast.com)와 같게 맞춤 — 코드는 새로 씀 */
 
-// 종목 열 순서: 행 = [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo]
+// 종목 열 순서: 행 = [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo, usd]
 //   SOXL(반도체 지수 3배)·SOXX(반도체 지수 1배)는 2026-11-05 맨 뒤에 추가 — 앞 7종목의 순서·계산은 그대로(쓰지 않는 종목은 보유 0)
 //   SOXL·SOXX 자료는 1994-05-04(필라델피아 반도체 지수 첫날)부터 · 그 전은 0(자료 없음)
 //   TECL(기술주 섹터 지수 3배)·XLK(Technology Select Sector Index 1배)는 2026-11-27 맨 뒤에 추가 — 앞 9종목 그대로
@@ -16,16 +16,18 @@
 //   · TECL = 그 XLK 재현 × 3(이어 붙이기 한도 안) 이라 TECL 도 1971-02-05 부터 (처음엔 1998-12-22 부터)
 //   ROM(미국 기술주 지수 2배)·IVV·VOO(S&P 500 1배)는 2026-12-04 맨 뒤에 추가 — 앞 11종목 그대로 · 셋 다 1971-02-05 부터
 //   (상장 전 = ROM ← IYW × 2 · IVV ← SPY · VOO ← S&P 500 배당 재투자 — ETF 차트 비교 재현 식 · ROM 상장 2007-02-01 · IVV 2000-05-19 · VOO 2010-09-09)
-const SS_ASSETS = ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];
-const SS_COL = { tqqq: 1, qqq: 2, spy: 3, qld: 4, sso: 5, spxl: 6, sqqq: 7, soxl: 8, soxx: 9, tecl: 10, xlk: 11, rom: 12, ivv: 13, voo: 14 };
-const SS_KEY_OF = ['date', 'tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];
+//   USD(다우존스 미국 반도체 지수 2배)는 2026-12-05 맨 뒤에 추가 — 앞 14종목 그대로 · 상장 2007-02-01 · 상장 전 = SOXX × 1.9 재현(← 필라델피아 반도체 지수)
+//   이라 SOXL·SOXX 처럼 1994-05-04 부터(그 전 0 = 자료 없음) · 기초 지수가 달라(시가총액 가중 — 엔비디아 비중 큼) 재현 오차가 연 ±15%p 로 큼
+const SS_ASSETS = ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'];
+const SS_COL = { tqqq: 1, qqq: 2, spy: 3, qld: 4, sso: 5, spxl: 6, sqqq: 7, soxl: 8, soxx: 9, tecl: 10, xlk: 11, rom: 12, ivv: 13, voo: 14, usd: 15 };
+const SS_KEY_OF = ['date', 'tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'];
 // 레버리지 종목의 기초(비레버리지) 짝 — 버블 보험 기본 측정 종목
-const SS_UNLEV = { tqqq: 'qqq', qld: 'qqq', sso: 'spy', spxl: 'spy', qqq: 'qqq', spy: 'spy', sqqq: 'qqq', soxl: 'soxx', soxx: 'soxx', tecl: 'xlk', xlk: 'xlk', rom: 'xlk', ivv: 'ivv', voo: 'voo' };   // ROM 의 1배 짝은 이 자료에 없어 가장 가까운 기술주 1배 XLK
+const SS_UNLEV = { tqqq: 'qqq', qld: 'qqq', sso: 'spy', spxl: 'spy', qqq: 'qqq', spy: 'spy', sqqq: 'qqq', soxl: 'soxx', soxx: 'soxx', tecl: 'xlk', xlk: 'xlk', rom: 'xlk', ivv: 'ivv', voo: 'voo', usd: 'soxx' };   // ROM 의 1배 짝은 이 자료에 없어 가장 가까운 기술주 1배 XLK · USD 도 같은 이유로 반도체 1배 SOXX
 const SS_PERIOD_DAYS = { weekly: 5, monthly: 21, quarterly: 63, yearly: 252 };
 
 // 전체 자료 (initData 가 채움)
 const DS = {
-  days: null,      // [{date, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo}]
+  days: null,      // [{date, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo, usd}]
   rows: null,      // 같은 날들을 행 모양으로
   idx: null,       // Map 날짜 → days 위치
   q: null, m: null, w: null, y: null,  // 기간 마지막 거래일 행
@@ -40,9 +42,9 @@ const DS = {
 
 const ssDash = (d8) => d8.slice(0, 4) + '-' + d8.slice(4, 6) + '-' + d8.slice(6, 8);
 
-// data/stratsim/prices.csv (날짜,qqq,tqqq,spy,qld,sso,spxl,sqqq,soxl,soxx,tecl,xlk,rom,ivv,voo) → days
-// tqqq 칸이 빈 날은 뺌 · 다른 종목 빈칸·읽을 수 없는 값은 0 (7·9열 예전 파일이면 없는 열은 0)
-const SS_CSV_REST = ['spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];   // 4~15번째 칸
+// data/stratsim/prices.csv (날짜,qqq,tqqq,spy,qld,sso,spxl,sqqq,soxl,soxx,tecl,xlk,rom,ivv,voo,usd) → days
+// tqqq 칸이 빈 날은 뺌 · 다른 종목 빈칸·읽을 수 없는 값은 0 (7·9·11·14열 예전 파일이면 없는 열은 0)
+const SS_CSV_REST = ['spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'];   // 4~16번째 칸
 function ssParsePrices(text) {
   const out = [];
   for (const ln of String(text).split(/\r?\n/)) {
@@ -67,7 +69,7 @@ function ssParseNfci(text) {
   return out;
 }
 
-const ssRowOf = (d) => SS_KEY_OF.map((k) => d[k]);   // [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo]
+const ssRowOf = (d) => SS_KEY_OF.map((k) => d[k]);   // [날짜, tqqq, qqq, spy, qld, sso, spxl, sqqq, soxl, soxx, tecl, xlk, rom, ivv, voo, usd]
 
 // 같은 기간(키)의 마지막 거래일만 남김 — 날짜 순서 그대로
 function ssLastPer(days, keyOf) {
@@ -585,8 +587,8 @@ const SS_TICK = (v) => (v === 'cash' ? '현금' : String(v).toUpperCase());
 const ssRange = (a, b, s) => { const o = []; for (let v = a; v <= b + 1e-9; v += s) o.push(+v.toFixed(4)); return o; };
 const ssOpts = (vals, lab) => vals.map((v) => [String(v), lab ? lab(v) : String(v)]);
 
-const SS_ASSET_OPTS9 = ['tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'qqq', 'spy', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];   // soxl·soxx 2026-11-05 · tecl·xlk 2026-11-27 · rom·ivv·voo 2026-12-04 맨 뒤에 추가(종목 칸 모두 같음 · 앞 순서 그대로)
-const SS_PARK_OPTS = ['cash', 'qqq', 'spy', 'qld', 'tqqq', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'];
+const SS_ASSET_OPTS9 = ['tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'qqq', 'spy', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'];   // soxl·soxx 2026-11-05 · tecl·xlk 2026-11-27 · rom·ivv·voo 2026-12-04 · usd 2026-12-05 맨 뒤에 추가(종목 칸 모두 같음 · 앞 순서 그대로)
+const SS_PARK_OPTS = ['cash', 'qqq', 'spy', 'qld', 'tqqq', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'];
 const SS_RATE_OPTS = ssOpts([...ssRange(0, 13, 0.5), 14, 15, 16, 18, 20], (v) => (+v).toFixed(1) + '%');
 const SS_COST_OPTS = ssOpts([0, 0.01, 0.02, 0.03, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.75, 1], (v) => v + '%');
 const SS_WIN_OPTS = ssOpts(ssRange(10, 300, 10));
@@ -619,7 +621,7 @@ const SS_P9 = [
 // SMA (이동평균 추세)
 const SS_PSMA = [
   { k: 'ul', def: 'tqqq', opts: SS_ASSET_OPTS9.map((v) => [v, SS_TICK(v)]) },
-  { k: 'sig', def: 'qqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'sig', def: 'qqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].map((v) => [v, SS_TICK(v)]) },
   { k: 'win', def: '200', opts: SS_WIN_OPTS },
   { k: 'eb', def: '0', opts: SS_BUF_OPTS },
   { k: 'xb', def: '0', opts: SS_BUF_OPTS },
@@ -630,12 +632,12 @@ const SS_PSMA = [
   { k: 'oh', def: '90', opts: [...ssOpts(ssRange(10, 90, 5), (v) => v + ' 이상'), ['0', '끔 — 강제 매도 안 함']] },
   { k: 'coolw', def: '7', opts: ssOpts(ssRange(2, 30, 1)) },
   { k: 'cool', def: '80', opts: [...ssOpts(ssRange(10, 90, 5), (v) => v + ' 미만'), ['0', '수준 상관없이 (끔)']] },
-  { k: 'out', def: 'cash', opts: ['cash', 'qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'out', def: 'cash', opts: ['cash', 'qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].map((v) => [v, SS_TICK(v)]) },
   { k: 'cr', def: '4', opts: SS_RATE_OPTS },
   { k: 'din', def: '15', opts: SS_DAYS_OPTS },
   { k: 'dout', def: '15', opts: SS_DAYS_OPTS },
   { k: 'cost', def: '0.1', opts: SS_COST_OPTS },    // 기본 0.1% (2026-12-04 사용자 결정 — 시뮬레이터·탐색기·자동매매·관리자 백테스트 수수료 기본값 통일 · 예전 0.02%)
-  { k: 'bga', def: 'tqqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'bga', def: 'tqqq', opts: ['qqq', 'spy', 'tqqq', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].map((v) => [v, SS_TICK(v)]) },
   { k: 'bg', def: '40', opts: [...ssOpts(ssRange(5, 100, 5), (v) => '+' + v + '%'), ['0', '끔']] },
   { k: 'bgw', def: '200', opts: SS_WIN_OPTS },
   { k: 'tax', def: '0', opts: SS_TAX_OPTS },
@@ -643,7 +645,7 @@ const SS_PSMA = [
 ];
 
 const SS_PBH = [
-  { k: 'ul', def: 'tqqq', opts: ['tqqq', 'qld', 'qqq', 'spy', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map((v) => [v, SS_TICK(v)]) },
+  { k: 'ul', def: 'tqqq', opts: ['tqqq', 'qld', 'qqq', 'spy', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].map((v) => [v, SS_TICK(v)]) },
   { k: 'tax', def: '0', opts: SS_TAX_OPTS },
   { k: 'wht', def: '0', opts: SS_WHT_OPTS },
 ];
@@ -1087,7 +1089,7 @@ function ssRun9(o) {
   const bh = {}, bhS = {};
   let bhTax = null;
   // TQQQ·QQQ 는 가격이 0인 기간도 적립을 셈(원본과 같게), 나머지는 그 기간 가격이 있어야
-  [['tqqq', false], ['qqq', false], ['spy', true], ['qld', true], ['sso', true], ['spxl', true], ['sqqq', true], ['soxl', true], ['soxx', true], ['tecl', true], ['xlk', true], ['rom', true], ['ivv', true], ['voo', true]].forEach(([a, need]) => {
+  [['tqqq', false], ['qqq', false], ['spy', true], ['qld', true], ['sso', true], ['spxl', true], ['sqqq', true], ['soxl', true], ['soxx', true], ['tecl', true], ['xlk', true], ['rom', true], ['ivv', true], ['voo', true], ['usd', true]].forEach(([a, need]) => {
     const r = holdOnly(SS_COL[a], need);
     bh[a] = r.pts; bhS[a] = r.smp;
     if (r.tax) bhTax = r.tax;
@@ -1217,7 +1219,7 @@ function ssRunSma(o) {
   let pend = state, pendN = 0;
   let bg = bubbleState(r0[bgCol] || 0, bgSma ? bgSma[a] : null);
   let byBubble = bg === 'gtfo';
-  const sh = { tqqq: 0, qqq: 0, spy: 0, qld: 0, sso: 0, spxl: 0, sqqq: 0, soxl: 0, soxx: 0, tecl: 0, xlk: 0, rom: 0, ivv: 0, voo: 0 };
+  const sh = { tqqq: 0, qqq: 0, spy: 0, qld: 0, sso: 0, spxl: 0, sqqq: 0, soxl: 0, soxx: 0, tecl: 0, xlk: 0, rom: 0, ivv: 0, voo: 0, usd: 0 };
   let cash = initial, invested = initial, lastAmt = 0;
   const px = (row, k) => { const c = SS_COL[k]; return c != null ? (row[c] || 0) : 0; };
   let tgt = wantAsset(state, bg);
@@ -1227,7 +1229,7 @@ function ssRunSma(o) {
   let ease = 0, lastSell = a - 1e9, lastBuy = a - 1e9;
   const value = (row) => { let v = 0; for (const k of SS_ASSETS) if (sh[k] > 0) v += sh[k] * (px(row, k) || 0); return v + cash - taxExt; };   // taxExt = 팔 것이 없어 못 낸 양도세(빚)
   const biggest = (row) => { let best = 'cash', bv = cash; for (const k of SS_ASSETS) if (sh[k] > 0) { const v = sh[k] * (px(row, k) || 0); if (v > bv) { bv = v; best = k; } } return best; };
-  const shSum = () => sh.tqqq + sh.qqq + sh.spy + sh.qld + sh.sso + sh.spxl + sh.sqqq + sh.soxl + sh.soxx + sh.tecl + sh.xlk + sh.rom + sh.ivv + sh.voo;
+  const shSum = () => sh.tqqq + sh.qqq + sh.spy + sh.qld + sh.sso + sh.spxl + sh.sqqq + sh.soxl + sh.soxx + sh.tecl + sh.xlk + sh.rom + sh.ivv + sh.voo + sh.usd;
   const holding = () => { const h = {}; for (const k of SS_ASSETS) if (sh[k] > 0) h[k] = sh[k]; return h; };
   let held = biggest(r0);
   const points = [{ date: r0[0], value: value(r0), state }];
@@ -1402,6 +1404,7 @@ function ssCustomData() {
     soxl: col('soxl'), soxx: col('soxx'),   // 2026-11-05 — 1994-05 전은 0(자료 없음)
     tecl: col('tecl'), xlk: col('xlk'),     // 2026-11-27 — 둘 다 1971 부터(상장 전 = 파마-프렌치 IT 업종 재현 · TECL = 그 3배)
     rom: col('rom'), ivv: col('ivv'), voo: col('voo'),   // 2026-12-04 — 셋 다 1971 부터(상장 전 재현)
+    usd: col('usd'),                                       // 2026-12-05 — 1994-05 전은 0(자료 없음 · 상장 전 = SOXX × 1.9 재현)
     nfci: DS.nfci ? DS.nfci.slice() : d.map(() => NaN),
   };
   return _ssCustomData;
@@ -4493,7 +4496,7 @@ const SS_CEVT = {  // 사용자 전략 거래 표시
   rebalance: { color: '#b06000', shape: 'square', label: '비중 조정' },
 };
 // 표시 테두리 = 거래한 종목
-const SS_ASSET_STROKE = { tqqq: '#0040ff', qqq: '#ff8c00', spy: '#a020f0', qld: '#00b3e6', sso: '#ff1493', spxl: '#6d4c2f', sqqq: '#000000', soxl: '#00a37a', soxx: '#8a6d00', tecl: '#c2185b', xlk: '#5c6bc0', rom: '#d84315', ivv: '#558b2f', voo: '#00838f', cash: '#5a6472' };
+const SS_ASSET_STROKE = { tqqq: '#0040ff', qqq: '#ff8c00', spy: '#a020f0', qld: '#00b3e6', sso: '#ff1493', spxl: '#6d4c2f', sqqq: '#000000', soxl: '#00a37a', soxx: '#8a6d00', tecl: '#c2185b', xlk: '#5c6bc0', rom: '#d84315', ivv: '#558b2f', voo: '#00838f', usd: '#e53935', cash: '#5a6472' };
 
 // 사용자 전략 기록의 action 글 → 표시 종류 (앞머리로 먼저, 없으면 글 안에 든 낱말로)
 const SS_KIND_BY_PREFIX = [
@@ -6351,7 +6354,7 @@ function ssCParamLabel(sp, v) { const m = ssCParamOpts(sp).find((o) => String(o.
 function ssCustomPanelHtml(cfg, m, cw) {
   const res = SB.res[cfg.id], err = res && res.error, schema = (res && res.schema) || [];
   let h = '<div class="ss-wip">⚠ 사용자 전략 기능은 아직 다듬는 중이라 결과가 바뀔 수 있습니다.</div>' + ssColorBar()
-    + '<div class="ss-note2">전략 코드가 읽을 수 있는 종목: <code>tqqq</code> <code>qld</code> <code>qqq</code> <code>spy</code> <code>sso</code> <code>spxl</code> <code>sqqq</code> <code>soxl</code> <code>soxx</code> <code>tecl</code> <code>xlk</code> <code>rom</code> <code>ivv</code> <code>voo</code>(일별 종가 · SOXL·SOXX 는 1994-05-04 부터) + <code>nfci</code>(금융 여건 지수). 아무 종목이나 규칙에 쓸 수 있습니다.</div>'
+    + '<div class="ss-note2">전략 코드가 읽을 수 있는 종목: <code>tqqq</code> <code>qld</code> <code>qqq</code> <code>spy</code> <code>sso</code> <code>spxl</code> <code>sqqq</code> <code>soxl</code> <code>soxx</code> <code>tecl</code> <code>xlk</code> <code>rom</code> <code>ivv</code> <code>voo</code> <code>usd</code>(일별 종가 · SOXL·SOXX·USD 는 1994-05-04 부터) + <code>nfci</code>(금융 여건 지수). 아무 종목이나 규칙에 쓸 수 있습니다.</div>'
     + '<button type="button" id="ss-cedit" class="ss-btn ss-ceditb">전략 고치기</button>';
   if (cfg.desc) h += '<div class="ss-desc">' + ssEsc(cfg.desc) + '</div>';
   if (err) h += '<div class="ss-err"><b>실행하지 못했습니다:</b> ' + ssEsc(err) + ' <span class="ss-mut">— \'전략 고치기\'로 코드를 고쳐 주세요.</span></div>';
@@ -7312,10 +7315,12 @@ const SS_PROMPT = `# 백테스트 전략 코드 부탁
   - data.rom  ROM  (미국 기술주 지수 2배)
   - data.ivv  IVV  (S&P 500 — SPY 와 같은 지수의 다른 회사 ETF)
   - data.voo  VOO  (S&P 500 — SPY 와 같은 지수의 다른 회사 ETF)
+  - data.usd  USD  (미국 반도체 지수 2배 — 다우존스 미국 반도체 지수)
   상장 전 기간은 지수로 재현한 값이라 TQQQ·SQQQ 도 1971년 2월 5일(자료 첫날)부터 있습니다.
   SOXL·SOXX 는 반도체 지수가 1994년 5월 4일부터라 그 전 날은 0 입니다(그 기간에는 사고팔 수 없음 — 가격이 0 이면 건너뛰세요).
   XLK·TECL 은 상장 전을 미국 IT·전자 장비 업종 총수익(파마-프렌치)으로 재현해 1971년 2월 5일부터 있습니다(TECL = 그 재현의 3배).
   ROM·IVV·VOO 도 상장 전을 재현해 1971년 2월 5일부터 있습니다.
+  USD 는 상장(2007년) 전을 SOXX 의 약 1.9배로 재현해 SOXL·SOXX 처럼 1994년 5월 4일부터 있고 그 전은 0 입니다(따르는 지수가 달라 상장 전 재현 오차가 큼).
 - data.nfci : 미국 시카고 연은 금융 여건 지수(NFCI). 주간 발표값을 발표 지연(7일)을 두고 거래일마다 채운 것이라 미리 알 수 없는 값은 없습니다.
   가격이 아니라 지표입니다(0 보다 크면 평소보다 돈줄이 빡빡함, +0.5 넘으면 신용 불안). 자료 첫날 무렵 발표 전 날은 NaN 일 수 있으니 쓰기 전에 isFinite() 로 확인하세요.
 - 종목 id(위 소문자 이름)로 data[id] 처럼 꺼낼 수 있습니다 — 종목을 설정으로 고르게 할 때 이렇게 쓰세요.
@@ -7405,7 +7410,7 @@ log 는 날짜순 배열이고, 한 줄이 기록 표의 한 행, 키 하나가 
 추가 필터·손절·나눠 사기·최소 보유 기간, 매매 종목과 다른 '신호 종목'('A 를 보고 B 를 사고판다'고 했을 때만).
 
 꼭 만들어야 하는 칸:
-1) 매매 종목 — 내가 말한 종목이 기본값, 선택지는 비슷한 종목들(tqqq, qld, spxl, sso, qqq, spy · 반도체면 soxl, soxx · 기술주 섹터면 tecl, xlk, rom · S&P 500 이면 spy, ivv, voo · 헤지 전략이면 sqqq). 코드에서는 data[p.<id>] 로 꺼냅니다(data.tqqq 처럼 고정하지 않기).
+1) 매매 종목 — 내가 말한 종목이 기본값, 선택지는 비슷한 종목들(tqqq, qld, spxl, sso, qqq, spy · 반도체면 soxl, usd, soxx · 기술주 섹터면 tecl, xlk, rom · S&P 500 이면 spy, ivv, voo · 헤지 전략이면 sqqq). 코드에서는 data[p.<id>] 로 꺼냅니다(data.tqqq 처럼 고정하지 않기).
 2) 빠져 있을 때 들고 있을 것 — 빠지는 상태가 있는 전략만. "cash" 를 꼭 넣으세요. 예: ["cash", "qqq", "spy", "sso", "qld"], 기본 "cash".
    "cash" 는 아무것도 사지 않은 현금 상태이고 data["cash"] 는 없으니 가격을 꺼내기 전에 막으세요.
 3) 설명에 나온 문턱·기간·비율 하나하나("55% 위", "250일 중앙값", "300일 평균") — 숫자를 코드에 박지 말고 칸으로.
