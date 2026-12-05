@@ -3322,7 +3322,7 @@ S.saved = SC.map((c, k) => ({ id: 'g' + k, type: c.t, name: c.n, params: M.ssCle
 const Q = M.DS.q; S.e = Q.findIndex((r) => r[0] === '2010-03-31'); S.x = Q.findIndex((r) => r[0] === '2025-12-31'); S.iPos = 333; S.mPos = M.ssMonthlyToPos(500); S.raise = '0'; S.ed = ''; S.xd = ''; S.editing = null; S.panel = null; S.infl = false; S.log = false; S.tx = null;
 M.ssRender(); const m = M.R.metrics, P = (M.SS_PDEF || {});
 console.log(JSON.stringify({ n: M.R.labels.length, cfg: SC.map((c, k) => [m['cfg:g' + k].cagr, m['cfg:g' + k].maxDD]),
-  opts: ['ul', 'sig', 'out', 'bga'].map(k => (P['sma.' + k] ? P['sma.' + k].opts.map(o => o[0]).slice(-7).join() : '')) }));"""
+  opts: ['ul', 'sig', 'out', 'bga'].map(k => (P['sma.' + k] ? P['sma.' + k].opts.map(o => o[0]).slice(-8).join() : '')) }));"""
 
 SS_GOLD_JS = """() => { const m = SSM.R.metrics; return { ready: SSM.ready(), n: SSM.R.labels.length, l0: SSM.R.labels[0], l1: SSM.R.labels[SSM.R.labels.length - 1],
   bh: [m.bh.cagr, m.bh.maxDD], inv: [m.invested.cagr], cfg: SSM.S.saved.map(c => { const x = m['cfg:' + c.id] || {}; return [c.type, x.cagr, x.maxDD, !!x.pending, x.error || null]; }) }; }"""
@@ -3369,17 +3369,18 @@ def stratsim_check(br, base, fail, ignorable):
                 and len(g['cfg']) == 2 and abs(g['cfg'][0][1] - want['cfg'][0][0]) < 1e-6 and abs(g['cfg'][1][1] - want['cfg'][1][0]) < 1e-3
             if not ok:
                 fail('strategy-simulator', '고정 구간 숫자가 Node 엔진과 다름: 화면 %s · Node %s' % (json.dumps(g, ensure_ascii=False)[:240], json.dumps(want)[:200]))
-        # 1-0) SOXL·SOXX (2026-11-05 추가) · TECL·XLK (2026-11-27 추가) · ROM·IVV·VOO (2026-12-04 추가): SMA(사는 종목 SOXL·TECL·ROM·IVV · 신호 SOXX·XLK·IVV)·9sig(SOXL·TECL·VOO) 숫자
-        #      = 같은 가격 자료로 돌린 Node 엔진 · 자료 첫날(SOXL·SOXX 1994-05-04 · TECL·XLK·ROM·IVV·VOO 1971-02-05) · 선택지 끝 = soxl·soxx·tecl·xlk·rom·ivv·voo
+        # 1-0) SOXL·SOXX (2026-11-05 추가) · TECL·XLK (2026-11-27 추가) · ROM·IVV·VOO (2026-12-04 추가) · USD (2026-12-05 추가): SMA(사는 종목 SOXL·TECL·ROM·IVV·USD · 신호 SOXX·XLK·IVV·USD)·9sig(SOXL·TECL·VOO·USD) 숫자
+        #      = 같은 가격 자료로 돌린 Node 엔진 · 자료 첫날(SOXL·SOXX·USD 1994-05-04 · TECL·XLK·ROM·IVV·VOO 1971-02-05) · 선택지 끝 = soxl·soxx·tecl·xlk·rom·ivv·voo·usd
         try:
             SC = [{'t': 'sma', 'n': 'SOXL SMA', 'p': {'ul': 'soxl', 'sig': 'soxx', 'bga': 'soxl'}, 'c': '#f59e0b'}, {'t': '9sig', 'n': '9sig SOXL', 'p': {'ul': 'soxl'}, 'c': '#e879f9'},
                   {'t': 'sma', 'n': 'TECL SMA', 'p': {'ul': 'tecl', 'sig': 'xlk', 'bga': 'tecl'}, 'c': '#c2185b'}, {'t': '9sig', 'n': '9sig TECL', 'p': {'ul': 'tecl'}, 'c': '#5c6bc0'},
                   {'t': 'sma', 'n': 'ROM SMA', 'p': {'ul': 'rom', 'sig': 'xlk', 'bga': 'rom'}, 'c': '#d84315'}, {'t': 'sma', 'n': 'IVV SMA', 'p': {'ul': 'ivv', 'sig': 'ivv', 'bga': 'ivv', 'out': 'voo'}, 'c': '#558b2f'},
-                  {'t': '9sig', 'n': '9sig VOO', 'p': {'ul': 'voo', 'park': 'ivv'}, 'c': '#00838f'}]
+                  {'t': '9sig', 'n': '9sig VOO', 'p': {'ul': 'voo', 'park': 'ivv'}, 'c': '#00838f'},
+                  {'t': 'sma', 'n': 'USD SMA', 'p': {'ul': 'usd', 'sig': 'usd', 'bga': 'usd', 'out': 'soxx'}, 'c': '#e53935'}, {'t': '9sig', 'n': '9sig USD', 'p': {'ul': 'usd', 'park': 'soxx'}, 'c': '#6d4c41'}]
             pg.goto(base + 'strategy-simulator/#ss=' + tok(dict(st, sc=SC)), wait_until='load'); pg.wait_for_timeout(3500)
             gs = pg.evaluate("""() => { const m = SSM.R.metrics, d = SSM.DS.days, f = k => d.findIndex(r => r[k] > 0);
                 return { ready: SSM.ready(), n: SSM.R.labels.length, cfg: SSM.S.saved.map(c => { const x = m['cfg:' + c.id] || {}; return [c.params.ul, x.cagr, x.maxDD, x.error || null]; }),
-                         first: ['soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(k => d[f(k)] && d[f(k)].date), last: ['soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].map(k => d[d.length - 1][k] > 0) }; }""")
+                         first: ['soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].map(k => d[f(k)] && d[f(k)].date), last: ['soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].map(k => d[d.length - 1][k] > 0) }; }""")
             txs = pg.evaluate("() => fetch('data/stratsim/prices.csv', { cache: 'no-store' }).then(r => r.text())")
             tf = os.path.join(tempfile.gettempdir(), 'ss_soxl_prices_%d.csv' % os.getpid())
             with open(tf, 'w', encoding='utf-8') as f:
@@ -3389,11 +3390,11 @@ def stratsim_check(br, base, fail, ignorable):
             os.remove(tf)
             ws = json.loads(pr.stdout.strip().splitlines()[-1])
             okS = gs['ready'] and gs['n'] == ws['n'] == 65 and all(c[0] == sc['p']['ul'] and c[3] is None and abs(c[1] - w[0]) < 1e-6 and abs(c[2] - w[1]) < 1e-6 for c, w, sc in zip(gs['cfg'], ws['cfg'], SC)) \
-                and len(gs['cfg']) == len(ws['cfg']) == 7 and gs['first'] == ['1994-05-04', '1994-05-04'] + ['1971-02-05'] * 5 and gs['last'] == [True] * 7 and ws['opts'] == ['soxl,soxx,tecl,xlk,rom,ivv,voo'] * 4
+                and len(gs['cfg']) == len(ws['cfg']) == 9 and gs['first'] == ['1994-05-04', '1994-05-04'] + ['1971-02-05'] * 5 + ['1994-05-04'] and gs['last'] == [True] * 8 and ws['opts'] == ['soxl,soxx,tecl,xlk,rom,ivv,voo,usd'] * 4
             if not okS:
-                fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK·ROM·IVV·VOO 전략 숫자·자료·선택지 이상: 화면 %s · Node %s' % (json.dumps(gs, ensure_ascii=False)[:300], json.dumps(ws)[:240]))
+                fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK·ROM·IVV·VOO·USD 전략 숫자·자료·선택지 이상: 화면 %s · Node %s' % (json.dumps(gs, ensure_ascii=False)[:300], json.dumps(ws)[:240]))
         except Exception as e:
-            fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK·ROM·IVV·VOO 검사 실패: %s' % str(e)[:200])
+            fail('strategy-simulator', 'SOXL·SOXX·TECL·XLK·ROM·IVV·VOO·USD 검사 실패: %s' % str(e)[:200])
         # 1-0b) 기본값 (2026-12-04 사용자 결정): 돈 = 시작 $100,000 · 매달 $0 · 9sig·SMA 거래 비용 0.1%
         #       · 예전 기본 돈($10,000 + 매달 $500 · dv 없음)으로 저장된 브라우저 상태 → 새 기본 · dv 2 로 저장된 같은 값은 그대로(직접 고른 것)
         #       · 판 1 링크(v 1)의 기본 9sig·SMA 선은 비용을 적지 않았으면 예전 기본 0.02% (보낸 화면 그대로) · 판 2 링크는 새 기본 0.1%

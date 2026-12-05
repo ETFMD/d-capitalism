@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """[STRATSIM] 투자전략 시뮬레이터 가격 자료 갱신 — data/stratsim/prices.csv · nfci.csv · updated.txt
 
-· 일봉: 야후 파이낸스 수정주가(분할·분배금 반영) QQQ·TQQQ·SPY·QLD·SSO·SPXL·SQQQ·SOXL·SOXX·TECL·XLK·ROM·IVV·VOO
-  (SOXL·SOXX 2026-11-05 · TECL·XLK 2026-11-27 · ROM·IVV·VOO 2026-12-04 추가 — 맨 뒤 열)
+· 일봉: 야후 파이낸스 수정주가(분할·분배금 반영) QQQ·TQQQ·SPY·QLD·SSO·SPXL·SQQQ·SOXL·SOXX·TECL·XLK·ROM·IVV·VOO·USD
+  (SOXL·SOXX 2026-11-05 · TECL·XLK 2026-11-27 · ROM·IVV·VOO 2026-12-04 · USD 2026-12-05 추가 — 맨 뒤 열)
   - ROM(기술주 2배) 상장 전 = IYW × 2 재현 · IVV·VOO(S&P 500) 상장 전 = SPY·S&P 500 배당 재투자 재현 — 셋 다 1971-02-05 부터
+  - USD(다우존스 미국 반도체 지수 2배) 상장 전 = SOXX × 1.9 재현(← 필라델피아 반도체 지수) 이라 SOXL·SOXX 처럼 1994-05-04 부터 (그 전 빈칸)
   - TECL 상장 전은 재료(XLK 실제 일봉)가 1998-12-22 부터라 그 전 줄은 빈칸 · XLK 상장 전은 나스닥 100(1985-10 전 나스닥 종합) 재현이라 1971-02-05 부터
   - SOXL·SOXX 상장 전은 재료(필라델피아 반도체 지수)가 1994-05-04 부터라 그 전 줄은 빈칸(= 자료 없음 · 화면은 0 으로 읽음)
-  - 7열·9열·11열이던 예전 파일도 읽음(새 열은 빈칸으로 시작해 이번 실행에서 채움) · prelist.csv 에 열이 없으면 그 열의 상장 전은 빈칸(경고)
+  - 7열·9열·11열·14열이던 예전 파일도 읽음(새 열은 빈칸으로 시작해 이번 실행에서 채움) · prelist.csv 에 열이 없으면 그 열의 상장 전은 빈칸(경고)
   - 각 ETF 상장일부터는 야후 값으로 바꿔 씀(야후가 고친 지난 값도 따라감)
   - 상장 전 = data/stratsim/prelist.csv(상장 첫날 = 1 인 재현 수준 · scripts/stratsim_prelist.py 가 ETF 차트 비교·무한매수법/72루틴
     백테스트와 같은 재현 식으로 매주 만듦) × 야후 상장 첫날 수정 종가 → 상장 첫날 하루 변화도 재현 식 그대로 이어짐
@@ -16,7 +17,7 @@
   - 같은 야후 응답의 분배금(events.dividends · 분할 반영)과 전날 종가(quote close · 분할만 반영) — 원천징수 몫 = 분배금 ÷ 전날 종가
   - 상장 뒤 실제 분배금만(상장 전 재현 구간은 기록 없음) · 받지 못한 종목은 예전 줄을 그대로 둠 · 바뀔 때만 씀
 · NFCI: 미국 시카고 연은 금융 여건 지수(FRED, 주간) — 실패해도 가격 갱신은 그대로
-· 검사: 14종목이 모두 있는 날만 새로 붙임 · 값은 양수·유한(빈칸은 그 열의 처음 앞쪽에만) · 야후 첫 일봉이 상장일과 5일 넘게 다르거나 행이 줄거나
+· 검사: 15종목이 모두 있는 날만 새로 붙임 · 값은 양수·유한(빈칸은 그 열의 처음 앞쪽에만) · 야후 첫 일봉이 상장일과 5일 넘게 다르거나 행이 줄거나
   하루 변동이 ±70% 를 넘으면(분할 미반영 등) 아무것도 쓰지 않고 멈춤
   · 야후가 상장 첫날 값을 빠뜨리면(수정 종가 null 등) 파일 값 × 야후가 지난 값을 다시 조정한 비율로 이음
   · prelist.csv 를 쓸 수 없으면(상장 첫날이 IPO 와 다름·날 빠짐 등) 매시간 갱신은 멈추지 않고 상장 전 줄만 예전처럼 비율만 맞춤(경고)
@@ -36,14 +37,14 @@ PRICES, NFCI, STAMP = os.path.join(DIR, 'prices.csv'), os.path.join(DIR, 'nfci.c
 DIVS = os.path.join(DIR, 'divs.csv')
 DIV_GOT = {}                # 종목 → [(날짜, 분배금, 전날 종가)] (이번 실행에 야후에서 받은 것 — update_prices 가 채움)
 PRELIST = os.path.join(DIR, 'prelist.csv')
-COLS = ['qqq', 'tqqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo']   # 파일 열 순서 (date 다음 · soxl·soxx 2026-11-05 · tecl·xlk 2026-11-27 · rom·ivv·voo 2026-12-04 맨 뒤에 추가)
+COLS = ['qqq', 'tqqq', 'spy', 'qld', 'sso', 'spxl', 'sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd']   # 파일 열 순서 (date 다음 · soxl·soxx 2026-11-05 · tecl·xlk 2026-11-27 · rom·ivv·voo 2026-12-04 · usd 2026-12-05 맨 뒤에 추가)
 OLD7 = COLS[:7]             # 처음 7열 — 빈칸이 없어야 하는 열 · 예전 파일 머리줄
-OLD_N = (7, 9, 11)          # 예전 파일 열 수 (읽기만 — 다음 쓰기부터 14열)
+OLD_N = (7, 9, 11, 14)      # 예전 파일 열 수 (읽기만 — 다음 쓰기부터 15열)
 DATA_START = '1971-02-05'   # 자료 첫날 = scripts/stratsim_prelist.py START (나스닥 종합지수 첫날) — 바꿀 땐 두 곳 같이
 IPO = {'qqq': '1999-03-10', 'tqqq': '2010-02-11', 'spy': '1993-01-29', 'qld': '2006-06-21', 'sso': '2006-06-21', 'spxl': '2008-11-05', 'sqqq': '2010-02-11',
        'soxl': '2010-03-11', 'soxx': '2001-07-13', 'tecl': '2008-12-30', 'xlk': '1998-12-22',
-       'rom': '2007-02-01', 'ivv': '2000-05-19', 'voo': '2010-09-09'}   # 야후 첫 일봉 (TECL 실제 상장 2008-12-17 · 야후 일봉은 12-30 부터 · ROM 실제 2007-01-30)
-LATE = {'soxl': '1994-05-04', 'soxx': '1994-05-04'}   # 상장 전 재현이 늦게 시작하는 열(그 전 줄은 빈칸) — stratsim_prelist.py LATE 와 같음 (TECL 은 2026-11-27 부터 자료 첫날부터)
+       'rom': '2007-02-01', 'ivv': '2000-05-19', 'voo': '2010-09-09', 'usd': '2007-02-01'}   # 야후 첫 일봉 (TECL 실제 상장 2008-12-17 · 야후 일봉은 12-30 부터 · ROM·USD 실제 2007-01-30)
+LATE = {'soxl': '1994-05-04', 'soxx': '1994-05-04', 'usd': '1994-05-04'}   # 상장 전 재현이 늦게 시작하는 열(그 전 줄은 빈칸) — stratsim_prelist.py LATE 와 같음 (TECL 은 2026-11-27 부터 자료 첫날부터)
 NOISE = 5e-6
 MAX_MOVE = 0.70
 # 야후는 같은 요청이라도 UA 에 따라 429 로 막을 때가 있어 짧은 UA → 브라우저 UA 를 번갈아 시도
@@ -132,7 +133,7 @@ def fmt(v):
 
 
 def read_prices():
-    """{날짜: [글자 14칸]} — 7열·9열·11열 예전 파일이면 새 열(soxl·soxx · tecl·xlk · rom·ivv·voo)은 '' (빈칸 = 자료 없음)"""
+    """{날짜: [글자 15칸]} — 7열·9열·11열·14열 예전 파일이면 새 열(soxl·soxx · tecl·xlk · rom·ivv·voo · usd)은 '' (빈칸 = 자료 없음)"""
     rows = {}
     with open(PRICES, encoding='utf-8') as f:
         rd = csv.reader(f)
@@ -219,7 +220,7 @@ def update_prices(fetch=True):
             print(f'  prelist.csv 첫날 {p0} 전 줄 {len(cut)}개({cut[0]} ~ {cut[-1]})를 지움')
     real, used = {}, {}
     for i, c in enumerate(COLS):
-        fresh = not any(old[d][i] != '' for d in dates_old)   # 이 열이 지금 파일에 없음(7열·9열·11열 → 14열 처음)
+        fresh = not any(old[d][i] != '' for d in dates_old)   # 이 열이 지금 파일에 없음(7열·9열·11열·14열 → 15열 처음)
         if fetch:
             dl = []
             real[c] = yahoo_daily(c.upper(), dl)
@@ -271,7 +272,7 @@ def update_prices(fetch=True):
                 new_vals[d][i] = real[c][d]
             elif d < first:         # 야후에 빠진 상장 초기 날 → 파일 값 × k
                 new_vals[d][i] = o_ * k if o_ is not None else None
-    # 새 날: 14종목이 모두 있는 날만
+    # 새 날: 15종목이 모두 있는 날만
     last = dates_old[-1]
     added = []
     for d in (sorted(set.intersection(*[set(real[c]) for c in COLS])) if fetch else []):

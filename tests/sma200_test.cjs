@@ -35,12 +35,12 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   /* ── ① 시뮬레이터와 같게 ── */
   const Dsim = SMB.fromCsv(fs.readFileSync(path.join(ROOT, 'data', 'stratsim', 'prices.csv'), 'utf8'));
   check('시뮬레이터 자료 달력 = 시뮬레이터', Dsim.d.length === DS.days.length && Dsim.d.every((x, i) => x === DS.days[i].date));
-  check('시뮬레이터 자료 종목 = SMB.SIM = 시뮬레이터 SS_ASSETS (SOXL·SOXX 2026-11-05 · TECL·XLK 2026-11-27 · ROM·IVV·VOO 2026-12-04 맨 뒤 추가)', JSON.stringify(Object.keys(Dsim.px).sort()) === JSON.stringify(SMB.SIM.slice().sort()) && JSON.stringify(SMB.ASSETS) === JSON.stringify(SMB.SIM) &&
-    JSON.stringify(SMB.ASSETS) === JSON.stringify(M.SS_ASSETS) && JSON.stringify(SMB.EXT) === '["soxl","soxx","tecl","xlk","rom","ivv","voo"]' && SMB.ASSETS.slice(-7).join() === 'soxl,soxx,tecl,xlk,rom,ivv,voo' && SMB.ASSETS.slice(0, 7).join() === 'tqqq,qqq,spy,qld,sso,spxl,sqqq', [Object.keys(Dsim.px), SMB.ASSETS, M.SS_ASSETS]);
+  check('시뮬레이터 자료 종목 = SMB.SIM = 시뮬레이터 SS_ASSETS (SOXL·SOXX 2026-11-05 · TECL·XLK 2026-11-27 · ROM·IVV·VOO 2026-12-04 · USD 2026-12-05 맨 뒤 추가)', JSON.stringify(Object.keys(Dsim.px).sort()) === JSON.stringify(SMB.SIM.slice().sort()) && JSON.stringify(SMB.ASSETS) === JSON.stringify(SMB.SIM) &&
+    JSON.stringify(SMB.ASSETS) === JSON.stringify(M.SS_ASSETS) && JSON.stringify(SMB.EXT) === '["soxl","soxx","tecl","xlk","rom","ivv","voo","usd"]' && SMB.ASSETS.slice(-8).join() === 'soxl,soxx,tecl,xlk,rom,ivv,voo,usd' && SMB.ASSETS.slice(0, 7).join() === 'tqqq,qqq,spy,qld,sso,spxl,sqqq', [Object.keys(Dsim.px), SMB.ASSETS, M.SS_ASSETS]);
   {   /* SOXL·SOXX 열: 1994-05-04(필라델피아 반도체 지수 첫날)부터 값 · XLK: 1971-02-05(자료 첫날 — 상장 전 재현) · 그 전은 0 · 빈 날 없음
        TECL: XLK 재현을 이어 붙여 자료 첫날부터(2026-11-27 파마-프렌치 업종 재료 — XLK 식 오차가 이어 붙이기 한도 5% 안 · 처음엔 1998-12-22 부터) */
-    const f = k => Dsim.px[k].findIndex(v => v > 0), F0 = { soxl: ['1994-05-04'], soxx: ['1994-05-04'], tecl: [Dsim.d[0]], xlk: [Dsim.d[0]], rom: [Dsim.d[0]], ivv: [Dsim.d[0]], voo: [Dsim.d[0]] };
-    check('시뮬레이터 자료 SOXL·SOXX 1994-05-04 · TECL·XLK·ROM·IVV·VOO 자료 첫날부터 · 그 뒤 빈 날 없음', Object.keys(F0).every(k => F0[k].indexOf(Dsim.d[f(k)]) >= 0 && Dsim.px[k].slice(f(k)).every(v => v > 0)) && Dsim.d[0] === '1971-02-05', Object.keys(F0).map(k => Dsim.d[f(k)]));
+    const f = k => Dsim.px[k].findIndex(v => v > 0), F0 = { soxl: ['1994-05-04'], soxx: ['1994-05-04'], tecl: [Dsim.d[0]], xlk: [Dsim.d[0]], rom: [Dsim.d[0]], ivv: [Dsim.d[0]], voo: [Dsim.d[0]], usd: ['1994-05-04'] };
+    check('시뮬레이터 자료 SOXL·SOXX·USD 1994-05-04 · TECL·XLK·ROM·IVV·VOO 자료 첫날부터 · 그 뒤 빈 날 없음', Object.keys(F0).every(k => F0[k].indexOf(Dsim.d[f(k)]) >= 0 && Dsim.px[k].slice(f(k)).every(v => v > 0)) && Dsim.d[0] === '1971-02-05', Object.keys(F0).map(k => Dsim.d[f(k)]));
   }
   for (const k of SMB.SIM) check('시뮬레이터 자료 가격 ' + k, Dsim.px[k].every((v, i) => v === DS.days[i][k] || (Number.isNaN(v) && Number.isNaN(DS.days[i][k]))));
   const NP = FULL ? 3000 : 700;
@@ -184,7 +184,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   };
   const runs = recheck(D, fx, FULL ? 1200 : 250, t => {
     const p = {}; for (const k in SMB.OPTS) p[k] = rnd() < 0.6 ? SMB.PRESET[k] : pick(SMB.OPTS[k])[0];
-    for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
+    for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
     if (t % 4 === 0) Object.assign(p, SMB.PRESET);
     return p;
   }, '');
@@ -275,7 +275,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     };
     simDates(D, fx, FULL ? 800 : 200, SMB.PRESET, t => {
       const p = {}; for (const k in SMB.OPTS) p[k] = rnd() < 0.5 ? SMB.PRESET[k] : pick(SMB.OPTS[k])[0];
-      for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
+      for (const k of ['sig', 'ul', 'out', 'bga']) if (['sqqq', 'soxl', 'soxx', 'tecl', 'xlk', 'rom', 'ivv', 'voo', 'usd'].indexOf(p[k]) >= 0) p[k] = SMB.PRESET[k];   /* TQQQ 쪽 실제 일봉 자료(D)에 없는 종목 */
       if (t % 3 === 0) p.settle = pick(['2', '3', '4', '5']);
       return p;
     }, '');
