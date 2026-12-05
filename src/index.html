@@ -3092,7 +3092,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .dca-menu { min-width:150px !important; }
   .dca-menu a.lang-opt { text-decoration:none; }
   /* [ADMIN] 관리자 전용 화면 잠금 · 계정 메뉴 '관리자 기능' */
-  #page-aspeed:not(.adm-ok) > :not(.adm-lock), #page-t72:not(.adm-ok) > :not(.adm-lock), #page-sma200:not(.adm-ok) > :not(.adm-lock), #page-soxl160:not(.adm-ok) > :not(.adm-lock), #page-spxl200:not(.adm-ok) > :not(.adm-lock), #page-t72bt:not(.adm-ok) > :not(.adm-lock) { display:none !important; }
+  #page-aspeed:not(.adm-ok) > :not(.adm-lock), #page-t72:not(.adm-ok) > :not(.adm-lock), #page-sma200:not(.adm-ok) > :not(.adm-lock), #page-soxl160:not(.adm-ok) > :not(.adm-lock), #page-spxl200:not(.adm-ok) > :not(.adm-lock), #page-sma3:not(.adm-ok) > :not(.adm-lock), #page-t72bt:not(.adm-ok) > :not(.adm-lock) { display:none !important; }
   .adm-ok > .adm-lock { display:none !important; }
   .adm-lock { max-width:520px; margin:48px auto; padding:28px 24px; text-align:center; background:var(--bg2); border:1px solid var(--card-border); border-radius:16px; }
   .adm-t { font-size:18px; font-weight:700; color:var(--text); margin:0 0 8px; } .adm-p { font-size:14px; color:var(--text2); line-height:1.6; margin:0 0 16px; }
@@ -3171,7 +3171,14 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .bt2 .s2-secs { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
   .bt2 .s2-link { background:none; border:0; color:var(--accent); cursor:pointer; font:inherit; font-size:12px; padding:2px 4px; }
   .bt2 .s2-tabs { margin-top:16px; }
-  .bt2 #s2-tb, .bt2 #sx-tb, .bt2 #sp-tb { margin-top:8px; }
+  .bt2 #s2-tb, .bt2 #sx-tb, .bt2 #sp-tb, .bt2 #s3-tb { margin-top:8px; }
+  /* [SMA3] 3종 SMA 백테스트 — 비율 칸 · 세 전략 설정 목록 · 합계 줄 */
+  .bt2 .s3-wi { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; margin-right:6px; }
+  .bt2 .s3-wi label { font-size:13px; color:var(--text2); }
+  .bt2 .s3-wi input[type=number] { width:84px; max-width:84px; }
+  .bt2 .s3-wi b { font-family:var(--mono); font-size:13px; min-width:52px; }
+  .bt2 .s3-rules { margin:4px 0 8px; padding-left:18px; font-size:13px; color:var(--text2); line-height:1.6; }
+  .bt2 .s2-t tr.s3-tot td { font-weight:700; }
   .bt2 .s2-tw { overflow-x:auto; }
   .bt2 .s2-t { width:100%; border-collapse:collapse; font-size:13px; }
   .bt2 .s2-t th, .bt2 .s2-t td { padding:6px 8px; border-bottom:1px solid var(--card-border); text-align:right; white-space:nowrap; }
@@ -13567,6 +13574,53 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
       </div>
     </section></div>
   </div><!-- /page-spxl200 -->
+
+  <!-- ───────────────────────────────────────────── page-sma3 ── -->
+  <!-- [SMA3] 3종 SMA 백테스트 (관리자 전용 · 2026-12-06 사용자 요청) — TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 을 비율대로 나눠 굴린 합 · 화면은 JS가 #s3-root 에 그림 · 계산 [SMA3-ENG] SMB3 -->
+  <div class="app-page" id="page-sma3"><div id="s3-root" class="bt2 bt2-root"></div>
+    <noscript><p style="text-align:center;padding:24px">3종 SMA 백테스트 화면은 자바스크립트가 필요합니다.</p></noscript>
+    <!-- [SMA3] 3종 SMA 백테스트 규칙 설명서 (기본 설정 기준) — 숫자는 2026-12-04 자료로 SMB3 를 돌려 센 값(tests/sma200_test.cjs ⑩ 이 같은 기간으로 확인). 기본값·계산 방식을 바꾸면 이 글도 같이 고칠 것 -->
+    <div class="bt2-root"><section class="guide" id="g-sma3" aria-labelledby="g-sma3-h">
+      <h2 id="g-sma3-h">3종 SMA 백테스트 설명서 — 기본 설정 기준</h2>
+      <p class="g-lead">한 줄로 말하면, <b>원금을 TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 세 전략에 정한 비율(기본 1 : 1 : 1)로 첫날 한 번 나눠 넣고, 세 계좌가 각자 자기 규칙대로 사고판 결과를 합친</b> 백테스트예요. 계좌마다 계산은 각 관리자 화면('TQQQ SMA 200 백테스트' · 'SOXL SMA 160 백테스트' · 'SPXL SMA 200 백테스트')과 같은 엔진·같은 기본 설정이고, 양도세는 실제 신고처럼 <b>세 계좌를 한 사람으로 합산</b>해서 계산해요.</p>
+      <div class="g-grid">
+        <article class="g-card"><h3>기본 설정 한눈에</h3><ul class="g-list">
+<li><b>비율 · 원금</b>: 1 : 1 : 1(각 33.3%) · $100,000 — 첫날 비율대로 한 번 나누고 그 뒤 리밸런싱 없음(계좌끼리 돈을 옮기지 않음). 비율 칸에 0을 넣으면 그 전략은 빠져요</li>
+<li><b>기간</b>: 비율이 0 보다 큰 전략이 모두 시작할 수 있는 첫날부터 최근 거래일까지 — 기본(세 전략)은 2011년 3월 7일부터(SOXL SMA 160의 버블 보험 250일 평균이 처음 나오는 날 · TQQQ SMA 200은 2010년 11월 24일, SPXL SMA 200은 2008년 11월 5일부터 가능)</li>
+<li><b>자료 · 계산</b>: 실전 — 상장 뒤 실제 일봉, 1주 단위 ('상장 전 포함'도 고를 수 있어요)</li>
+<li><b>신호 → 체결</b>: 같은 날 종가(각 화면 기본과 같음)</li>
+<li><b>세 전략 설정</b>: 각 화면의 기본값 그대로 — TQQQ SMA 200(QQQ 200일 평균 → TQQQ · 팔 때 −0.8% · 팔면 SPY) · SOXL SMA 160(SOXL 160일 평균 +5%/−0.8% → SOXL · 팔면 IVV · 바닥 분할매수 켬) · SPXL SMA 200(QQQ 200일 평균 +1.4%/−10% → SPXL · 팔면 현금). 각 화면에서 바꿔 저장한 설정은 이 화면에 쓰지 않아요</li>
+<li><b>거래 비용 · 세금</b>: 수수료 0.1% + 팔 때 SEC 0.00206% · 분배금 미국 원천징수 15% · 해외주식 양도소득세 22%(선입선출 · <b>세 계좌 합산 신고 — 해마다 250만 원 공제 한 번</b>) · 현금 이자 소득세 15.4%</li></ul></article>
+        <article class="g-card"><h3>이렇게 계산해요</h3><ol class="g-steps">
+<li><b>원금 나누기</b> — 시작일에 원금 × 비율 ÷ 비율 합을 세 계좌에 넣어요(1 : 1 : 1 이면 $33,333.33씩)</li>
+<li><b>계좌마다 매매</b> — 각 계좌가 그 전략 화면과 똑같이 매일 장 마감에 판단해 사고팔아요(이동평균 · RSI · 확인 일수 · 나눠 사기 · 버블 보험 · SOXL 은 바닥 분할매수까지). 한 계좌의 현금은 그 계좌에서만 써요</li>
+<li><b>합계</b> — 날마다 세 계좌 평가금을 더한 것이 합계 평가금이고, 연평균·최대 낙폭은 이 합계로 재요</li>
+<li><b>양도세</b> — 해마다 세 계좌의 실현 손익을 합쳐 한 번에 세금을 정하고, 그 세금을 계좌마다 나눠 다음 해 5월에 각 계좌에서 내요(아래 '양도세 합산 신고')</li>
+<li><b>끝날</b> — '끝날 전부 팔면'은 세 계좌를 끝날 종가에 모두 팔고 수수료·SEC와 아직 안 낸 양도세(올해 손익까지 합산)를 뺀 돈이에요</li></ol></article>
+        <article class="g-card"><h3>양도세 합산 신고는 이렇게</h3><ul class="g-list">
+<li><b>그해 세액</b> = (세 계좌 그해 양도차익 합 − 250만 원) × 22% · 0 아래면 0 — 차익은 결제일(2024-05-28 전 T+2, 그 뒤 T+1) 기준 해의 판 이익 − 손실을 결제일 원/달러 매매기준율로 바꾼 값(수수료 포함)</li>
+<li><b>계좌마다 몫</b> = 그해 세액 × 그 계좌 이익 ÷ 이익이 난 계좌들 이익 합 — 손실 난 계좌는 0. 자동매매 프로그램의 실제 계좌(같은 증권사 계좌의 전략들을 한 사람으로)와 같은 방식이에요</li>
+<li><b>내는 날</b>: 다음 해 5월 1일(휴장이면 그다음 첫 거래일)에 각 계좌 현금에서 — 모자라면 그 계좌 보유를 그날 종가에 필요한 만큼(1주 올림) 팔아요</li>
+<li><b>예 — 2022년</b>: TQQQ 계좌 −4억 6,739만 원 · SOXL 계좌 +1억 621만 원 · SPXL 계좌 +3억 4,891만 원 → 합계 −1,227만 원이라 <b>세금 0원</b>. 전략마다 따로 신고했다면 SOXL·SPXL 계좌가 합해 9,903만 원을 냈어요</li>
+<li><b>예 — 2020년</b>: 합계 +19억 5,127만 원 → 세액 4억 2,873만 원을 TQQQ 2억 871만 · SOXL 3,775만 · SPXL 1억 8,227만 원으로 나눠 냄</li>
+<li><b>왜 몇 번 되풀이해 계산하나요</b>: 한 계좌가 세금을 내면 그 뒤 살 수 있는 주식 수가 줄어 다음 해 손익이 바뀌고, 그러면 다른 계좌의 몫도 바뀌어요. 그래서 '몫을 정함 → 세 계좌를 다시 계산'을 몫이 더 바뀌지 않을 때까지 되풀이해요(기본 설정 7번 · 계산 1초 안팎)</li></ul></article>
+        <article class="g-card"><h3>결과 칸은 이렇게 읽어요</h3><ul class="g-list">
+<li><b>최종 평가금 · 연평균 · 최대 낙폭</b> = 세 계좌 합으로 — 최종 평가금에서 아직 안 낸 올해 양도세는 빼지 않아요('아직 안 낸 양도세' 칸에 따로)</li>
+<li><b>따로 신고였다면</b> = 같은 세 계좌를 계좌마다 250만 원 공제 · 손익 상계 없이 계산한 연평균과 최종 평가금 — 합산 신고가 얼마나 유리했는지 보여 줘요</li>
+<li><b>전략별 표</b>: 처음 넣은 돈 · 그 계좌의 최종 평가금 · 끝 비중(합계 중 그 계좌 몫) · 그 계좌의 연평균·MDD · 낸 양도세(몫) · 전량 매도 횟수 · <b>원금 전부였다면</b>(같은 기간·조건에서 원금 전부를 그 전략 하나에 넣었을 때)</li>
+<li><b>일별 수익률 상관</b>: 두 계좌가 날마다 얼마나 같이 움직였는지(1 = 똑같이) — 낮을수록 서로의 손실을 덜어 줘요</li>
+<li><b>연도별 표</b>: 연말 평가금 · 그해 수익률(합계 · 계좌별) · 그해 안 최대 낙폭 · 그해 5월에 낸 양도세 / <b>양도세 표</b>: 해마다 계좌별 차익 · 합산 세액 · 계좌별 몫 · 따로였다면 세액</li></ul></article>
+      </div>
+      <div class="g-card g-faqs"><h3>자주 묻는 질문</h3>
+<details class="g-faq"><summary>기본 설정(1 : 1 : 1)으로 하면 결과가 어떻게 나오나요?</summary><div class="g-ans"><p>2011년 3월 7일 ~ 2026년 12월 4일 실제 일봉(2026-12-04 자료) · $100,000 · 기본 설정에서 합계 연 40.30% · 최대 낙폭 −49.52%(2020년 2~3월 코로나)였어요. 같은 기간 원금 전부를 한 전략에 넣었다면 TQQQ SMA 200 연 39.34% · MDD −47.01%, SOXL SMA 160 43.22% · −59.43%, SPXL SMA 200 36.10% · −53.81%였어요. 세 전략을 나눠 들면 연평균은 셋의 가운데쯤이고, 낙폭은 SOXL·SPXL 하나만 들 때보다 얕지만 TQQQ 하나만 들 때보다는 조금 깊었어요 — 세 전략이 모두 미국 성장주 레버리지라 같이 빠지는 날이 많기 때문이에요(일별 수익률 상관 TQQQ–SOXL 0.66 · TQQQ–SPXL 0.73 · SOXL–SPXL 0.57). 양도세를 계좌마다 따로 신고했다면 연 40.13%로, 합산 신고가 최종 평가금을 약 $376,000 늘렸어요.</p></div></details>
+<details class="g-faq"><summary>왜 리밸런싱(비율 다시 맞추기)을 하지 않나요?</summary><div class="g-ans"><p>자동매매 프로그램이 전략마다 원장을 따로 두고 돈을 옮기지 않기 때문에, 실제로 돌릴 때와 같게 계산하려고 처음에 한 번만 나눠요. 그래서 잘 된 전략의 비중이 시간이 갈수록 커져요(기본 설정 끝 비중 TQQQ 30.8% · SOXL 47.4% · SPXL 21.8%). 리밸런싱을 하려면 많이 오른 계좌를 팔아야 해서 양도세가 앞당겨지고 수수료가 더 들어요.</p></div></details>
+<details class="g-faq"><summary>합산 신고가 실제와 같은가요?</summary><div class="g-ans"><p>해외주식 양도소득세는 한 사람의 1년(결제일 기준) 손익을 모두 합쳐 250만 원을 한 번 빼고 계산해요. 그래서 세 전략을 한 사람이 돌리면 이 화면의 합산 계산이 실제에 가까워요. 다만 이 세 전략 밖에서 다른 해외주식을 사고팔아 손익이 생기면 그것도 합쳐지므로 실제 세금은 달라질 수 있어요. 각 전략 화면의 백테스트는 그 전략 하나만 있다고 보고 계좌마다 따로 계산해요 — '양도세 신고'를 '전략마다 따로'로 바꾸면 그 방식으로 볼 수 있어요.</p></div></details>
+<details class="g-faq"><summary>각 화면에서 바꾼 설정은 여기에 반영되나요?</summary><div class="g-ans"><p>아니요. 이 화면은 세 전략 화면의 기본값 묶음을 봐요(바닥 분할매수만 켜고 끌 수 있음). 한 전략의 설정을 바꿔 보고 싶으면 그 전략 화면에서 따로 비교해 보세요. 기본값이 바뀌면(화면 설정) 이 화면도 같이 바뀌어요.</p></div></details>
+<details class="g-faq"><summary>기간이 왜 2011년 3월부터인가요?</summary><div class="g-ans"><p>세 계좌를 같은 날 시작해야 합칠 수 있어서, 세 전략 중 가장 늦게 시작할 수 있는 날에 맞춰요. SOXL SMA 160은 SOXL 상장(2010년 3월 11일)부터 250거래일이 지나야 버블 보험의 250일 평균이 나와 2011년 3월 7일부터예요. SOXL 비율을 0으로 하면 TQQQ SMA 200에 맞춰 2010년 11월 24일부터 계산할 수 있고, '상장 전 포함'을 고르면 재현 가격으로 더 거슬러 올라가요.</p></div></details>
+<details class="g-faq"><summary>과거 결과대로 앞으로도 될까요?</summary><div class="g-ans"><p>보장하지 않아요. 세 전략 모두 하루 3배 레버리지 ETF를 사고, 설정은 과거 자료를 보고 고른 값이라 앞으로는 이보다 낮을 수 있어요(각 전략 화면 설명서의 주의 참고). 세 전략이 같은 미국 주식 시장에 묶여 있어 큰 하락장에서는 함께 크게 빠질 수 있어요. 시작일과 기간(1·3·5·10년), 비율, '하루 늦게' 체결을 바꿔 결과가 얼마나 달라지는지 함께 보세요.</p></div></details>
+      </div>
+    </section></div>
+  </div><!-- /page-sma3 -->
 
   <!-- ───────────────────────────────────────────── page-t72bt ── -->
   <!-- [T72BT] 72루틴 백테스트 (관리자 전용) — 72루틴 자동매매 프로그램 백테스트 탭과 같은 양식 · 화면은 JS가 #tb-root 에 그림 · 계산 엔진 = 72루틴 화면과 같은 MHV -->
@@ -35218,7 +35272,7 @@ if (typeof module !== 'undefined') module.exports = R72D;
 /* [/T72-DIST] */
 
 /* ════════════════════════════════════════════════════════════
-   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
+   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
    · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님) · 72루틴 계정 기록(/udata/r72)도 Worker 가 관리자만 허용
    · 화면: 처음엔 내용을 감추고(CSS #page-… :not(.adm-ok)) '확인 중' → 관리자면 .adm-ok 를 붙이고 그 화면의 시작 함수(when 으로 맡긴 것)를 실행 · 아니면 안내 상자
    · 지난번 확인 결과(dc_auth.user.admin)가 있으면 바로 열고, 서버 확인이 다르게 오면 다시 닫음 · 서버에 닿지 못하면 지난 결과를 씀
@@ -35226,8 +35280,8 @@ if (typeof module !== 'undefined') module.exports = R72D;
    · 이 사이트 코드는 공개 저장소라 화면 코드 자체를 숨기지는 못함 — 막는 것은 '사용'(화면 열기·계정 기록)이다
 ════════════════════════════════════════════════════════════ */
 window.dcAdmin = (function () {
-  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160', 'page-spxl200'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트']];
-  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
+  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트']];
+  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
   var st = null, q = [];                        /* st: null = 확인 중 · true = 관리자 · false = 아님 */
   var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풀고, 계정 기록(/udata/r72)은 Worker 가 관리자만 허용 */
   function cached() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now() && a.user && a.user.admin === true); } catch (e) { return false; } }
@@ -35546,7 +35600,8 @@ var SMB = (function () {
       /* 해외주식 양도세: 해가 바뀌면 그해 세금 확정 → 다음 해 5월 1일(그날 또는 뒤 첫 거래일)에 납부 (그날 사기 전에 — 산 주식을 바로 팔아 수수료를 두 번 내지 않게) */
       var tpay = 0, tq = 0;
       if (tx) {
-        if (m < b && yearOf(m + 1) !== yearOf(m)) { var yy = yearOf(m), gg = tx.gain[yy] || 0; tx.list.push({ y: yy, gain: gg, tax: Math.max(0, gg - DED) * RATE, paid: null }); }
+        /* o.tax.due(해, 이 계좌 그해 양도차익 원화) → 이 계좌가 낼 세액(원) — 여러 전략을 한 사람으로 합산 신고할 때 바깥(3종 SMA 백테스트 SMB3)이 정해 줌 · 없으면 이 계좌만으로(공제 250만 원 · 22%) */
+        if (m < b && yearOf(m + 1) !== yearOf(m)) { var yy = yearOf(m), gg = tx.gain[yy] || 0; tx.list.push({ y: yy, gain: gg, tax: o.tax.due ? o.tax.due(yy, gg) : Math.max(0, gg - DED) * RATE, paid: null }); }
         for (var t = 0; t < tx.list.length; t++) {
           var T = tx.list[t];
           if (T.paid != null || d < (T.y + 1) + '-05-01') continue;
@@ -35855,7 +35910,8 @@ var SMBB = (function () {
       /* 해외주식 양도세: 해가 바뀌면 그해 세금 확정 → 다음 해 5월 1일(그날 또는 뒤 첫 거래일)에 납부 (그날 사기 전에 — 산 주식을 바로 팔아 수수료를 두 번 내지 않게) */
       var tpay = 0, tq = 0;
       if (tx) {
-        if (m < b && yearOf(m + 1) !== yearOf(m)) { var yy = yearOf(m), gg = tx.gain[yy] || 0; tx.list.push({ y: yy, gain: gg, tax: Math.max(0, gg - DED) * RATE, paid: null }); }
+        /* o.tax.due(해, 이 계좌 그해 양도차익 원화) → 이 계좌가 낼 세액(원) — 여러 전략을 한 사람으로 합산 신고할 때 바깥(3종 SMA 백테스트 SMB3)이 정해 줌 · 없으면 이 계좌만으로(공제 250만 원 · 22%) */
+        if (m < b && yearOf(m + 1) !== yearOf(m)) { var yy = yearOf(m), gg = tx.gain[yy] || 0; tx.list.push({ y: yy, gain: gg, tax: o.tax.due ? o.tax.due(yy, gg) : Math.max(0, gg - DED) * RATE, paid: null }); }
         for (var t = 0; t < tx.list.length; t++) {
           var T = tx.list[t];
           if (T.paid != null || d < (T.y + 1) + '-05-01') continue;
@@ -36015,6 +36071,105 @@ var SMBB = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = SMBB;
 /* [/SMA200-BOT] */
+
+/* ════════════════════════════════════════════════════════════
+   [SMA3-ENG] 3종 SMA 백테스트 계산 (SMB3 · 2026-12-06 사용자 요청) — TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 을 원금 비율대로 나눠 따로 굴린 계좌의 합
+   · 계좌마다 SMB.run 그대로(SOXL 바닥 분할매수를 켜면 SMBB.run) — 처음에 원금을 비율대로 나누고 그 뒤 리밸런싱 없음(자동매매 프로그램처럼 전략마다 따로 원장)
+   · 양도세 합산 신고(joint · 기본 — 2026-12-06 사용자 결정): 한 사람으로 — 그해 계좌별 양도차익(원화) 합 − 250만 원 × 22% = 그해 세액
+       → 계좌마다 그해 이익(양수) 비율로 나눠 다음 해 5월 1일에 각자 현금에서 냄(모자라면 그 계좌 보유를 팔아서 · 자동매매 프로그램 실제 계좌 src/sma/taxauto.js 와 같은 방식)
+     · 엔진에는 o.tax.due(해, 그 계좌 차익) → 그 계좌 몫(원)으로 넘김 · 그해 차익은 그 전 해들의 납부에만 영향을 받으므로 '몫 → 다시 계산'을 몫이 바뀌지 않을 때까지 되풀이(해 수 + 1번 안에 끝남)
+     · 계좌가 하나면 합산 = 따로(같은 값)
+   · 따로(sep): 계좌마다 공제 250만 원 · 계좌끼리 손익 상계 없음(엔진 그대로)
+   · 끝날 평가: 평가금 = 계좌 합 · 끝날 전부 팔면·아직 안 낸 양도세 = 합산이면 아직 안 끝난 마지막 해도 합산(공제 한 번)으로 다시 셈
+   · 계좌마다 자료(D)가 다를 수 있음(쓰는 종목 · SOXL 은 'spy' 자리에 IVV) — 고른 기간의 거래일 달력이 모두 같아야 함(다르면 오류)
+════════════════════════════════════════════════════════════ */
+var SMB3 = (function () {
+  'use strict';
+  var DED = SMB.DED, RATE = SMB.RATE;
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+  /* 계좌 하나 — a = { D, p, cap, from, to, fx(배열 · 없으면 양도세 없음), bot(SMBB 바닥 분할매수 설정 · 없으면 SMB) } */
+  function one(a, o, due) {
+    var oo = { from: a.from, to: a.to, capital: a.cap, mode: o.mode === 'sim' ? 'sim' : 'real', lag: o.lag ? 1 : 0, fee: o.fee, sec: o.sec, divTax: o.divTax, intTax: o.intTax, rows: !!o.rows,
+               tax: o.tax && a.fx ? { fx: function (i) { return a.fx[i]; }, method: o.tax } : null };
+    if (oo.tax && due) oo.tax.due = due;
+    if (a.bot) { oo.bot = a.bot; return SMBB.run(a.D, a.p, oo); }
+    return SMB.run(a.D, a.p, oo);
+  }
+  /* 끝난 해마다 합산 세액과 계좌별 몫 — { 해: { g: [계좌별 차익(원)], tot, tax, sh: [계좌별 몫(원)], sep: 따로였다면 세액 합 } } (마지막 해는 아직 안 끝나 빼고 따로 셈) */
+  function alloc(Rs) {
+    var ys = {}, A = {};
+    Rs.forEach(function (R) { R.taxes.forEach(function (t) { if (!t.partial) ys[t.y] = 1; }); });
+    Object.keys(ys).map(Number).sort(function (x, y) { return x - y; }).forEach(function (y) {
+      var g = Rs.map(function (R) { return R.gain[y] || 0; }), tot = sum(g), T = Math.max(0, tot - DED) * RATE;
+      var pos = g.map(function (x) { return x > 0 ? x : 0; }), P = sum(pos);
+      A[y] = { g: g, tot: tot, tax: T, sh: pos.map(function (x) { return P > 0 ? T * x / P : 0; }), sep: sum(g.map(function (x) { return Math.max(0, x - DED) * RATE; })) };
+    });
+    return A;
+  }
+  function sameA(A, B) {
+    var ka = Object.keys(A), kb = Object.keys(B); if (ka.join() !== kb.join()) return false;
+    for (var i = 0; i < ka.length; i++) { var x = A[ka[i]].sh, z = B[ka[i]].sh; for (var j = 0; j < x.length; j++) if (x[j] !== z[j]) return false; }
+    return true;
+  }
+  function dueOf(A, i) { return function (y, g) { var x = A[y]; return x ? x.sh[i] : Math.max(0, g - DED) * RATE; }; }
+  /* 계좌들(돈이 0 보다 큰 것만) → 합계 · acc[i] = 그 계좌 엔진 결과 · it = 합산 세금 맞추기 되풀이 횟수 */
+  function run(Aa, o) {
+    var act = Aa.filter(function (a) { return a && a.cap > 0; });
+    if (!act.length) throw new Error('비율이 모두 0이에요');
+    var a0 = act[0], n = a0.to - a0.from + 1, cal = a0.D.d.slice(a0.from, a0.to + 1).join();
+    act.forEach(function (a) { if (a.to - a.from + 1 !== n || a.D.d.slice(a.from, a.to + 1).join() !== cal) throw new Error('전략마다 거래일 달력이 달라 합칠 수 없어요'); });
+    var tax = !!(o.tax && act.every(function (a) { return a.fx; })), joint = tax && o.joint !== false && act.length > 1;
+    var Rs = act.map(function (a) { return one(a, o, null); }), sep = Rs, A = tax ? alloc(Rs) : {}, it = 0;
+    if (joint) {
+      var MAX = Object.keys(A).length + 3;
+      for (it = 1; ; it++) {
+        if (it > MAX) throw new Error('양도세 합산 계산이 맞춰지지 않았어요');
+        Rs = act.map(function (a, i) { return one(a, o, dueOf(A, i)); });
+        var A2 = alloc(Rs); if (sameA(A, A2)) break; A = A2;
+      }
+    }
+    var eq = new Array(n), t, i;
+    for (t = 0; t < n; t++) { var s = 0; for (i = 0; i < Rs.length; i++) s += Rs[i].eq[t]; eq[t] = s; }
+    var cap = sum(act.map(function (a) { return a.cap; })), pick = function (k) { return sum(Rs.map(function (R) { return R[k] || 0; })); };
+    var C = { d0: Rs[0].d0, d1: Rs[0].d1, cap: cap, eq: eq, final: eq[n - 1], fees: pick('fees'), divs: pick('divs'), intr: pick('intr'), taxPaid: pick('taxPaid'), taxExt: pick('taxExt'),
+              liq: pick('liq'), taxDue: pick('taxDue'), acc: Rs, act: act, sep: sep, A: A, it: it, joint: joint, tax: tax, n: n };
+    if (tax) {
+      /* 마지막 해(아직 안 끝남) · 끝날 전부 팔 때 — 계좌마다 엔진이 따로(공제 한 번씩) 뺀 것을 되돌리고 합산이면 합산으로 다시 뺌 */
+      var f1 = a0.fx[a0.to], ly = null;
+      Rs.forEach(function (R) { R.taxes.forEach(function (x) { if (x.partial) ly = x.y; }); });
+      var unpaid = Rs.map(function (R) { return sum(R.taxes.filter(function (x) { return x.paid == null && !x.partial && x.tax > 0; }).map(function (x) { return x.tax; })); });
+      var gL = Rs.map(function (R) { return ly != null ? (R.gain[ly] || 0) : 0; });
+      C.ly = ly; C.gLast = gL; C.unpaid = sum(unpaid);
+      if (joint) {
+        var raw = sum(Rs.map(function (R, j) { return R.liq + (unpaid[j] + R.finalTax) / f1; }));
+        C.lastTax = Math.max(0, sum(gL) - DED) * RATE;
+        C.finalTax = Math.max(0, sum(Rs.map(function (R, j) { return gL[j] + R.unrealKrw; })) - DED) * RATE;
+        C.taxDue = (C.unpaid + C.lastTax) / f1;
+        C.liq = raw - (C.unpaid + C.finalTax) / f1;
+      } else {
+        C.lastTax = sum(gL.map(function (g) { return Math.max(0, g - DED) * RATE; }));
+        C.finalTax = pick('finalTax');
+      }
+    }
+    if (joint) {   /* 따로 신고였다면(같은 계좌 · 공제 한 번씩 · 상계 없음) — 비교용 */
+      var se = new Array(n); for (t = 0; t < n; t++) { var s2 = 0; for (i = 0; i < sep.length; i++) s2 += sep[i].eq[t]; se[t] = s2; }
+      C.sepC = { d0: C.d0, d1: C.d1, cap: cap, eq: se, final: se[n - 1], liq: sum(sep.map(function (R) { return R.liq; })), taxDue: sum(sep.map(function (R) { return R.taxDue; })), taxPaid: sum(sep.map(function (R) { return R.taxPaid; })) };
+    }
+    return C;
+  }
+  /* 일별 수익률 상관 (두 평가금 열) */
+  function corr(x, y) {
+    var n = Math.min(x.length, y.length), a = [], b = [], i;
+    for (i = 1; i < n; i++) if (x[i - 1] > 0 && y[i - 1] > 0) { a.push(x[i] / x[i - 1] - 1); b.push(y[i] / y[i - 1] - 1); }
+    var m = a.length; if (m < 20) return null;
+    var ma = sum(a) / m, mb = sum(b) / m, sab = 0, saa = 0, sbb = 0;
+    for (i = 0; i < m; i++) { var da = a[i] - ma, db = b[i] - mb; sab += da * db; saa += da * da; sbb += db * db; }
+    return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : null;
+  }
+  return { run: run, one: one, alloc: alloc, corr: corr, DED: DED, RATE: RATE };
+})();
+if (typeof module !== 'undefined') module.exports = SMB3;
+/* [/SMA3-ENG] */
 
 /* ════════════════════════════════════════════════════════════
    [BTUI] 관리자 백테스트 화면 공통 도우미 (TQQQ SMA 200 백테스트 /tqqq-sma200/ · 72루틴 백테스트 /72-backtest/) — 자동매매 프로그램(aisma-auto) 백테스트 탭과 같은 동작
@@ -36828,6 +36983,385 @@ if (typeof SMB !== 'undefined') {
   S2PAGE(S2CFG); S2PAGE(SXCFG); S2PAGE(SPCFG);
 }
 /* [/SMA200] */
+
+/* ════════════════════════════════════════════════════════════
+   [SMA3] 3종 SMA 백테스트 — 관리자 전용 화면 (/sma3-backtest/ · #s3-root · 2026-12-06 사용자 요청)
+   · TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 세 전략에 원금을 정한 비율(기본 1 : 1 : 1)로 나눠 넣고 각자 굴렸을 때의 합 — 계산은 [SMA3-ENG] SMB3
+   · 전략 손잡이 = 각 관리자 화면의 기본값 그대로(TQQQ: S2PAGE base · SOXL: SXCFG.def + 바닥 분할매수 SXCFG.bot · 'spy' 자리 IVV(SXCFG.src) · SPXL: SPCFG.def)
+     — 각 화면에서 바꿔 저장한 손잡이는 쓰지 않음(이 화면은 '세 전략 기본값의 묶음'을 봄)
+   · 고를 것: 비율 3칸(0 = 그 전략 뺌) · 기간 · 원금 · 자료(실전 / 상장 전 포함) · 신호 → 체결 · 수수료 · 양도세(선입선출/이동평균/미포함) · 신고(합산 — 기본 / 전략마다 따로) · 이자세 · SOXL 바닥 분할매수
+   · 기간 = 세 전략이 모두 시작할 수 있는 첫날(실전: SOXL 2011-03-07)부터 · 원금은 첫날 비율대로 한 번 나눔 · 리밸런싱 없음
+   · 결과: 합계 칸 · 전략별 표(같은 기간 그 전략에 원금 전부였다면 함께) · 일별 수익률 상관 · 그래프(합계 + 전략별) · 연도별 · 양도세(합산 신고 내역) · CSV
+   · 자료는 열 때마다 새로 받음(시세 봇이 날마다 갱신) · 설정은 이 브라우저에만(localStorage 's3-set') · 관리자 확인([ADMIN] dcAdmin.when) 뒤에만 시작
+════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var root = document.getElementById('s3-root');
+  if (!root || typeof SMB3 === 'undefined' || typeof SMBB === 'undefined' || !window.MBT || typeof S2CFG === 'undefined' || typeof SXCFG === 'undefined' || typeof SPCFG === 'undefined') return;
+  var LSK = 's3-set', SK = 's3-open', CAP_DEF = 100000, SEC = 0.0000206, DIV_TAX = 0.15, INT_TAX = 0.154, DEF_FEE = 0.1, SET_V = 1;
+  /* 세 전략 — 각 화면 기본 손잡이(S2PAGE base(): 라이브러리 SMA 200 프리셋 + 팔았을 때 SPY · 이자 0% · 나눠 사기 5·5 · 팔 때 0.8% → 화면 def) */
+  function base(C) { var p = {}, k; for (k in SMB.PRESET) p[k] = SMB.PRESET[k]; p.out = 'spy'; p.cr = '0'; p.din = '5'; p.dout = '5'; p.xb = '0.8'; for (k in C.def) p[k] = C.def[k]; return p; }
+  var ST = [
+    { id: 't', nm: 'TQQQ SMA 200', ul: 'TQQQ', C: S2CFG, path: 'tqqq-sma200/', color: '#f04452' },
+    { id: 'x', nm: 'SOXL SMA 160', ul: 'SOXL', C: SXCFG, path: 'soxl-sma160/', color: '#a855f7' },
+    { id: 'p', nm: 'SPXL SMA 200', ul: 'SPXL', C: SPCFG, path: 'spxl-sma200/', color: '#22c55e' }
+  ];
+  ST.forEach(function (s) { s.p = base(s.C); s.src = s.C.src || {}; });
+  var NAME = { tqqq: 'TQQQ', qqq: 'QQQ', spy: 'SPY', qld: 'QLD', sso: 'SSO', spxl: 'SPXL', soxl: 'SOXL', soxx: 'SOXX', ivv: 'IVV' };
+  function nmOf(s, k) { return s.src[k] || NAME[k] || String(k).toUpperCase(); }   /* 자료 이름(SOXL 의 'spy' = IVV) */
+  function defS() { return { v: SET_V, per: 'all', from: '', to: '', cap: CAP_DEF, w: [1, 1, 1], mode: 'real', lag: 0, fee: DEF_FEE, tax: 'fifo', joint: 'on', itax: 'on', bot: 'on' }; }
+  function wOk(w) { return Array.isArray(w) && w.length === 3 && w.every(function (x) { return typeof x === 'number' && isFinite(x) && x >= 0 && x <= 1000; }) && w.some(function (x) { return x > 0; }); }
+  function load() {
+    var s = defS();
+    try { var j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (j && typeof j === 'object') {
+      ['per', 'from', 'to', 'mode', 'tax', 'joint', 'itax', 'bot'].forEach(function (k) { if (typeof j[k] === 'string') s[k] = j[k]; });
+      if (typeof j.cap === 'number' && j.cap >= 100 && j.cap <= 1e12) s.cap = j.cap; if (typeof j.fee === 'number' && j.fee >= 0 && j.fee <= 5) s.fee = j.fee; if (j.lag === 1) s.lag = 1;
+      if (wOk(j.w)) s.w = j.w.slice();
+    } } catch (e) {}
+    if (s.mode !== 'pre') s.mode = 'real'; if (['fifo', 'avg', 'none'].indexOf(s.tax) < 0) s.tax = 'fifo'; if (s.joint !== 'off') s.joint = 'on'; if (s.itax !== 'off') s.itax = 'on'; if (s.bot !== 'off') s.bot = 'on';
+    if (['all', '10', '5', '3', '1', 'custom'].indexOf(s.per) < 0) s.per = 'all';
+    s.v = SET_V; return s;
+  }
+  function save() { try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} }
+  var S = load(), G = null, PE = null, LAST = null, CH = null, drawSeq = 0, runSeq = 0, scale = 'log', tab = 'year', started = false;
+  try { if (localStorage.getItem('s3-scale') === 'linear') scale = 'linear'; } catch (e) {}
+
+  /* ── 글자 ── */
+  function $(id) { return document.getElementById(id); }
+  var esc = BTUI.esc;
+  function usd(x) { return x == null || !isFinite(x) ? '—' : (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function krw(x) { return x == null || !isFinite(x) ? '—' : (x < 0 ? '−' : '') + Math.round(Math.abs(x)).toLocaleString('ko-KR') + '원'; }
+  function pct(x, d) { return x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(d == null ? 2 : d) + '%'; }
+  function cls(x) { return x > 0 ? 'up' : x < 0 ? 'dn' : ''; }
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function msg(t, bad) { var m = $('s3-msg'); if (m) { m.textContent = t || ''; m.classList.toggle('bad', !!bad); } }
+  function wSum(w) { return w[0] + w[1] + w[2]; }
+  function wPct(w, i) { return w[i] / wSum(w); }
+  function ratioTxt(w) { return w.map(function (x) { return +x.toFixed(4); }).join(' : '); }
+
+  /* ── 조건 카드 ── */
+  function sumOf(id) {
+    if (id === 'w') return ST.map(function (s, i) { return s.ul + ' ' + (wPct(S.w, i) * 100).toFixed(1).replace(/\.0$/, '') + '%'; }).join(' · ') + ' (' + ratioTxt(S.w) + ')';
+    if (id === 'cost') return '수수료 ' + S.fee + '% · ' + (S.tax === 'none' ? '양도세 미포함' : '양도세 ' + (S.tax === 'avg' ? '이동평균' : '선입선출') + ' · ' + (S.joint === 'on' ? '합산 신고(한 사람)' : '전략마다 따로')) + ' · 현금 이자 세금 ' + (S.itax === 'on' ? '15.4%' : '없음');
+    if (id === 'bot') return S.bot === 'on' ? 'SOXL 바닥 분할매수 켬(SOXL SMA 160 화면 기본값과 같음)' : 'SOXL 바닥 분할매수 끔';
+    return '';
+  }
+  function setHtml() {
+    var h = '<div class="s2-card" id="s3-set"><h3>3종 SMA 백테스트 <span class="s2-sub">TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 에 원금을 비율대로 나눠 각자 굴린 합 · 수수료·양도세 포함</span></h3>' +
+      '<div class="f"><label>비율</label><div class="s2-row" id="s3-w">' + ST.map(function (s, i) {
+        return '<span class="s3-wi"><label for="s3-w' + i + '"><a href="' + s.path + '">' + esc(s.nm) + '</a></label><input id="s3-w' + i + '" type="number" min="0" max="1000" step="0.5" value="' + S.w[i] + '"><b id="s3-wp' + i + '">' + (wPct(S.w, i) * 100).toFixed(1) + '%</b></span>'; }).join('') +
+        '<button type="button" class="s2-btn" id="s3-w111">1 : 1 : 1</button></div>' +
+        '<span class="hint">원금을 첫날 이 비율대로 한 번 나눠 세 전략이 각자 굴려요(리밸런싱 없음 — 자동매매 프로그램처럼 전략마다 따로 원장) · 0 = 그 전략 뺌 · 숫자는 비율만 봐요(1 : 1 : 1 = 2 : 2 : 2)</span></div>' +
+      '<div class="f"><label>기간</label><div class="s2-row"><span class="s2-seg" id="s3-per">' + [['1', '1년'], ['3', '3년'], ['5', '5년'], ['10', '10년'], ['all', '전체']].map(function (p) {
+        return '<button type="button" data-p="' + p[0] + '"' + (S.per === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</span>' +
+      '<span class="s2-dates"><input type="date" id="s3-from" aria-label="시작일"> ~ <input type="date" id="s3-to" aria-label="끝일"></span></div>' +
+      '<span class="hint">시작일 = 돈을 넣는 날 · 고를 수 있는 첫날 = 비율이 0 보다 큰 전략이 모두 시작할 수 있는 날(각 화면의 첫 시작 가능일 중 가장 늦은 날)</span></div>' +
+      '<div class="f"><label for="s3-cap">원금 ($)</label><input id="s3-cap" type="number" min="100" step="100" value="' + S.cap + '"></div>' +
+      '<div class="f s2-wf"><label for="s3-mode">자료 · 계산</label><select id="s3-mode"><option value="real"' + (S.mode === 'real' ? ' selected' : '') + '>실전 — 상장 뒤 실제 일봉 · 1주 단위 · 분배금 원천징수 15% · 매도 SEC</option>' +
+        '<option value="pre"' + (S.mode === 'pre' ? ' selected' : '') + '>상장 전 포함 — 상장 전은 재현 가격 + 상장 뒤 실제 일봉 (계산은 실전과 같음)</option></select>' +
+        '<span class="hint" id="s3-mode-h"></span></div>' +
+      '<div class="f s2-wf"><label for="s3-lag">신호 → 체결</label><select id="s3-lag"><option value="0"' + (S.lag ? '' : ' selected') + '>같은 날 종가 — 장 마감 직전 값으로 판단해 종가 주문 (각 화면 기본과 같음)</option>' +
+        '<option value="1"' + (S.lag ? ' selected' : '') + '>다음 거래일 종가 — 종가를 본 뒤 다음 날 체결 (하루 늦게)</option></select></div>' +
+      '<div class="s2-secs"><button type="button" class="s2-link" data-secall="1">모두 펼치기</button><button type="button" class="s2-link" data-secall="0">모두 접기</button></div>';
+    h += BTUI.sec(SK, 'rule', '세 전략 설정 (각 화면 기본값)', '바꾸려면 각 화면에서 — 이 화면은 기본값 묶음',
+      '<ul class="s3-rules">' + ST.map(function (s) { var K = SMB.knobs(s.p), N = function (k) { return nmOf(s, k); };
+        return '<li><a href="' + s.path + '"><b>' + esc(s.nm) + '</b></a> — ' + esc(N(K.sig) + ' ' + K.win + '일 평균 +' + fmtB(K.eb) + '% 위면 ' + N(K.ul) + ' · −' + fmtB(K.xb) + '% 아래면 ' + (K.out === 'cash' ? '현금' : N(K.out)) + ' · 확인 ' + K.cb + '/' + K.cs + '일 · 거래 뒤 ' + K.settle + '거래일 · RSI(' + K.ohw + ') ' + K.oh + ' 과열 매도 · RSI(' + K.coolw + ') ' + K.cool + ' 미만 재진입 · 나눠 사기 ' + K.din + '거래일 · 버블 ' + N(K.bga) + ' ' + K.bgw + '일 +' + K.bg + '%' + (s.C.bot ? ' · 바닥 분할매수(아래 묶음)' : '')) + '</li>'; }).join('') + '</ul>');
+    h += BTUI.sec(SK, 'bot', 'SOXL 바닥 분할매수', sumOf('bot'),
+      '<div class="f"><label for="s3-bot">SOXL SMA 160 의 바닥 분할매수</label><select id="s3-bot"><option value="on"' + (S.bot === 'on' ? ' selected' : '') + '>켬 — SOXL SMA 160 화면·자동매매 프로그램 기본값(SOXX 52주 고점 대비 −' + SXCFG.bot.lv.split(',').join('/−') + '% · ' + SXCFG.bot.tr + '% · 선행 PER ' + SXCFG.bot.pe + ' 이하)</option><option value="off"' + (S.bot === 'on' ? '' : ' selected') + '>끔</option></select>' +
+        '<span class="hint">SOXL 계좌 안에서만 — 시장 밖(IVV)인 동안 SOXX 낙폭 단계마다 IVV 일부를 팔아 다음 거래일 SOXL 을 삼 · 규칙은 SOXL SMA 160 백테스트 화면 설명서</span></div>');
+    h += BTUI.sec(SK, 'cost', '거래 비용 · 세금', sumOf('cost'),
+      '<div class="f"><label for="s3-fee">매매 수수료·슬리피지 (%)</label><input id="s3-fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 · 체결 금액 × 수수료율(+ 팔 때 SEC 0.00206%) · 기본 0.1%(토스증권 미국 주식 수수료) · 세 전략 모두 같게</span></div>' +
+      '<div class="f"><label for="s3-tax">양도세</label><select id="s3-tax"><option value="fifo"' + (S.tax === 'fifo' ? ' selected' : '') + '>포함 — 선입선출</option><option value="avg"' + (S.tax === 'avg' ? ' selected' : '') + '>포함 — 이동평균</option><option value="none"' + (S.tax === 'none' ? ' selected' : '') + '>미포함</option></select></div>' +
+      '<div class="f s2-wf"><label for="s3-joint">양도세 신고</label><select id="s3-joint"><option value="on"' + (S.joint === 'on' ? ' selected' : '') + '>합산 — 한 사람으로(실제 신고와 같음 · 그해 세 계좌 손익을 합쳐 250만 원 공제 한 번)</option><option value="off"' + (S.joint === 'on' ? '' : ' selected') + '>전략마다 따로 — 계좌마다 250만 원 공제 · 계좌끼리 손익 상계 없음(각 화면 백테스트와 같음)</option></select>' +
+        '<span class="hint">합산: 그해(결제일 기준) 세 계좌 양도차익(원화) 합 − 250만 원 × 22% → 계좌마다 그해 이익(양수) 비율로 나눠 다음 해 5월 1일(휴장이면 다음 거래일)에 각 계좌 현금에서 냄(모자라면 그 계좌 보유를 그날 종가에 팔아서) — 자동매매 프로그램 실제 계좌와 같은 방식</span></div>' +
+      '<div class="f"><label for="s3-itax">현금 이자 세금</label><select id="s3-itax"><option value="on"' + (S.itax === 'on' ? ' selected' : '') + '>이자소득세 15.4% 뗌</option><option value="off"' + (S.itax === 'off' ? ' selected' : '') + '>미포함</option></select></div>');
+    h += '<div class="s2-row" style="margin-top:12px"><button type="button" class="s2-btn pri" id="s3-run">계산</button><button type="button" class="s2-btn" id="s3-def" title="비율 1 : 1 : 1 · 전체 기간 · $100,000 · 실전 · 같은 날 종가 · 수수료 0.1% · 양도세 선입선출 · 합산 신고 · 이자세 · SOXL 바닥 분할매수 켬">기본값 (실전)</button>' +
+      '<span class="s2-msg" id="s3-msg"></span></div></div><div id="s3-out"></div>';
+    root.innerHTML = h;
+    BTUI.bindSecs(root, SK);
+    modeHint();
+  }
+  function fmtB(x) { return String(+(x * 100).toFixed(2)); }
+  function modeHint() {
+    var e = $('s3-mode-h'); if (!e) return;
+    e.textContent = S.mode === 'pre' ? '상장 전은 재현 가격(ETF 차트 비교·각 화면 \'상장 전 포함\'과 같은 식) + 상장 뒤 실제 일봉 · 계산은 실전과 같음 · 재현 가격은 실제 거래된 값이 아니라 오차가 있어요'
+      : '실제 일봉(data/etfcagr.json — 주식 분할만 반영한 종가 · 분배금은 분배락일에 현금으로, 미국 세금 15% 뗌) · 1주 단위 · 세 전략이 모두 시작할 수 있는 날부터(SOXL 2011-03-07 · TQQQ 2010-11-24 · SPXL 2008-11-05 중 가장 늦은 날)';
+  }
+  function readUI() {
+    var num = function (id) { var t = String($(id).value).trim(); return t === '' ? NaN : +t; };
+    var w = [0, 1, 2].map(function (i) { var x = num('s3-w' + i); return x >= 0 && x <= 1000 ? x : NaN; });
+    if (w.some(function (x) { return isNaN(x); }) || !w.some(function (x) { return x > 0; })) { msg('비율은 0 ~ 1000 이고 하나 이상은 0 보다 커야 해요 — 1 : 1 : 1 로 계산', true); w = [1, 1, 1]; }
+    S.w = w; w.forEach(function (x, i) { $('s3-w' + i).value = x; });
+    var c = num('s3-cap'); S.cap = c >= 100 && c <= 1e12 ? Math.round(c * 100) / 100 : CAP_DEF; $('s3-cap').value = S.cap;
+    S.mode = $('s3-mode').value === 'pre' ? 'pre' : 'real'; S.lag = $('s3-lag').value === '1' ? 1 : 0;
+    var f = num('s3-fee'); S.fee = f >= 0 && f <= 5 ? f : DEF_FEE; $('s3-fee').value = S.fee;
+    S.tax = ['fifo', 'avg', 'none'].indexOf($('s3-tax').value) >= 0 ? $('s3-tax').value : 'fifo'; S.joint = $('s3-joint').value === 'off' ? 'off' : 'on'; S.itax = $('s3-itax').value === 'off' ? 'off' : 'on'; S.bot = $('s3-bot').value === 'off' ? 'off' : 'on';
+    S.from = $('s3-from').value; S.to = $('s3-to').value;
+    showW();
+  }
+  function showW() {
+    var w = [0, 1, 2].map(function (i) { var x = +$('s3-w' + i).value; return x >= 0 ? x : 0; }), t = wSum(w);
+    w.forEach(function (x, i) { var e = $('s3-wp' + i); if (e) e.textContent = t > 0 ? (x / t * 100).toFixed(1) + '%' : '—'; });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-sum]'), function (e) { var k = e.getAttribute('data-sum'); if (k === 'w' || k === 'cost' || k === 'bot') e.textContent = sumOf(k); });
+  }
+  function bind() {
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null; if (!t || !root.contains(t)) return;
+      if (t.id === 's3-run') { S.per = S.per === 'all' || /^\d+$/.test(S.per) ? S.per : 'custom'; run(); }
+      else if (t.id === 's3-def') { S = defS(); save(); setHtml(); run(); }
+      else if (t.id === 's3-w111') { [0, 1, 2].forEach(function (i) { $('s3-w' + i).value = 1; }); run(); }
+      else if (t.parentNode && t.parentNode.id === 's3-per') { S.per = t.getAttribute('data-p'); setPer(); run(); }
+      else if (t.parentNode && t.parentNode.id === 's3-scale') { scale = t.getAttribute('data-s'); try { localStorage.setItem('s3-scale', scale); } catch (e2) {} Array.prototype.forEach.call(t.parentNode.children, function (b) { b.classList.toggle('on', b === t); }); draw(); }
+      else if (t.parentNode && t.parentNode.id === 's3-tab') { tab = t.getAttribute('data-v'); Array.prototype.forEach.call(t.parentNode.children, function (b) { b.classList.toggle('on', b === t); }); table(); }
+      else if (t.id === 's3-csv') csv();
+    });
+    root.addEventListener('input', function (e) { if (/^s3-w\d$/.test(e.target.id)) showW(); });
+    root.addEventListener('change', function (e) {
+      var id = e.target.id;
+      if (id === 's3-from' || id === 's3-to') { S.per = 'custom'; setPer(); run(); }
+      else if (/^s3-w\d$/.test(id) || ['s3-cap', 's3-mode', 's3-lag', 's3-fee', 's3-tax', 's3-joint', 's3-itax', 's3-bot'].indexOf(id) >= 0) run();
+    });
+  }
+  function setPer() { Array.prototype.forEach.call(root.querySelectorAll('#s3-per button'), function (b) { b.classList.toggle('on', b.getAttribute('data-p') === S.per); }); }
+
+  /* ── 자료 (열 때마다 새로 받음) ── */
+  function getData() {
+    if (G) return G;
+    G = window.mdLoad('etfcagr.json').then(function (j) {
+      if (!j || !j.series) throw new Error('실제 일봉 자료를 받지 못했어요');
+      return window.MBT.fxData().then(function (F) { return F; }, function () { return null; }).then(function (F) { return { J: j, F: F, X: {}, P: {}, PP: {}, c: {} }; });
+    });
+    G.catch(function () { G = null; });
+    return G;
+  }
+  function realOf(g, nm) { if (!g.X[nm]) { var s = g.J.series[nm]; if (!s) throw new Error(nm + ' 일봉이 없어요'); g.X[nm] = window.MBT.fromCagr(s); } return g.X[nm]; }
+  function preOf(g, nm) {   /* 상장 전 재현 + 실제 일봉 (S2PAGE preFor 와 같은 함수) */
+    if (!g.PP[nm]) { var B = window.MBT, X = realOf(g, nm);
+      g.PP[nm] = B.preload(nm).catch(function () { return null; }).then(function (PR) {
+        var al = X.h ? B.hiAlpha(X, 1) : null, J = PR ? B.join(X, PR, al != null ? al : 0) : null;
+        g.P[nm] = J ? { d: J.d, c: J.c, dv: J.dv, L: J.L } : { d: X.d, c: X.c, dv: X.dv, L: 0, no: true };
+      }); }
+    return g.PP[nm];
+  }
+  function keysOf(s) { var u = SMB.used(SMB.knobs(s.p)); if (s.C.bot && S.bot === 'on' && u.indexOf('soxx') < 0) u = u.concat(['soxx']); return u; }
+  function prepare(g) {
+    var need = [];
+    ST.forEach(function (s, i) { if (S.w[i] > 0) keysOf(s).forEach(function (k) { var n = nmOf(s, k); if (need.indexOf(n) < 0) need.push(n); }); });
+    need.forEach(function (n) { realOf(g, n); });
+    return S.mode === 'pre' ? Promise.all(need.map(function (n) { return preOf(g, n); })).then(function () { return g; }) : Promise.resolve(g);
+  }
+  function dataOf(g, s) {   /* 전략마다 쓰는 종목만으로 달력(각 화면 dataFor 와 같음) · lst = 종목 상장 첫날 · fx = 원/달러 */
+    var pre = S.mode === 'pre', u = keysOf(s).slice().sort(), key = s.id + (pre ? ':pre:' : ':') + u.join(',');
+    if (!g.c[key]) {
+      var Y = {}; u.forEach(function (k) { var n = nmOf(s, k); Y[k] = pre ? g.P[n] : g.X[n]; });
+      var D = SMB.fromSeries(Y); D.lst = {}; D.noPre = [];
+      u.forEach(function (k) { var n = nmOf(s, k); D.lst[k] = D.d.indexOf(g.X[n].d[0]); if (pre && g.P[n] && g.P[n].no) D.noPre.push(n); });
+      D.fx = g.F ? window.MBT.fxFor(D.d, g.F) : null; g.c[key] = D;
+    }
+    return g.c[key];
+  }
+  function peData() {
+    if (PE) return PE;
+    PE = Promise.all([window.mdLoad('semis/sox_fwd_ref.json'), window.mdLoad('semis/soxq_pe.json')]).then(function (a) {
+      if (!a[0] || !a[0].r) throw new Error('선행 PER 자료를 받지 못했어요');
+      var P = SMBB.peRows(a[0], a[1]); if (!P.rows.length) throw new Error('선행 PER 자료가 비었어요');
+      P.first = P.rows[0][0]; return P;
+    });
+    PE.catch(function () { PE = null; });
+    return PE;
+  }
+  function botOpt(D, P) {   /* SOXL SMA 160 화면 botOpt 와 같은 값(SXCFG.bot 기본값) */
+    var b = SXCFG.bot;
+    if (!D.botDD) D.botDD = SMBB.ddArr(D, 'soxx', 252);
+    var pk = P.end + ':' + P.rows.length; if (D.botPEk !== pk) { D.botPE = SMBB.peArr(D, P.rows, 10); D.botPEk = pk; }
+    return { lv: b.lv.split(',').map(function (x) { return -Math.abs(+x) / 100; }), tr: +b.tr / 100, cap: +b.pe, dd: D.botDD, pe: D.botPE };
+  }
+  function idxGE(D, s) { if (!s) return -1; for (var i = 0; i < D.d.length; i++) if (D.d[i] >= s) return i; return -1; }
+  function idxLE(D, s) { if (!s) return -1; for (var i = D.d.length - 1; i >= 0; i--) if (D.d[i] <= s) return i; return -1; }
+
+  /* ── 계산 ── */
+  function run() {
+    readUI(); save(); modeHint();
+    var seq = ++runSeq; msg('자료를 받는 중…');
+    var botWant = S.bot === 'on' && S.w[1] > 0;
+    Promise.all([getData().then(prepare), botWant ? peData().catch(function (e) { return { err: (e && e.message) || '선행 PER 자료를 받지 못했어요' }; }) : null])
+      .then(function (A) { if (seq === runSeq) setTimeout(function () { if (seq === runSeq) compute(A[0], A[1]); }, 0); }, function (e) { if (seq === runSeq) msg((e && e.message) || '자료를 받지 못했어요', true); });
+  }
+  function compute(g, P) {
+    var act = [], note = '';
+    ST.forEach(function (s, i) { if (S.w[i] > 0) act.push(i); });
+    var Ds = {}, fvs = {}, d0 = '', d1 = '9999';
+    act.forEach(function (i) { var s = ST[i], D = dataOf(g, s), fv = SMB.firstValid(D, s.p, S.lag); Ds[i] = D; fvs[i] = fv;
+      if (fv < 0) return; if (D.d[fv] > d0) d0 = D.d[fv]; var e = D.d[D.d.length - 1]; if (e < d1) d1 = e; });
+    if (act.some(function (i) { return fvs[i] < 0; }) || !(d0 < d1)) { msg('이 설정으로는 계산할 수 있는 기간이 없어요', true); return; }
+    var Dm = Ds[act[0]], fi = $('s3-from'), ti = $('s3-to');
+    fi.min = ti.min = d0; fi.max = ti.max = d1;
+    var from = d0, to = d1;
+    if (/^\d+$/.test(S.per)) { var x = new Date(Date.parse(d1) - (+S.per) * 365.25 * 864e5).toISOString().slice(0, 10); if (x > from) from = x; }
+    else if (S.per === 'custom') { if (S.from && S.from > from) from = S.from; if (S.to && S.to < to && S.to > from) to = S.to; if (S.from && S.from < d0) note += ' · 시작일을 고를 수 있는 첫날 ' + d0 + '로 맞춤'; }
+    var A = [], bad = '';
+    ST.forEach(function (s, i) {
+      if (!(S.w[i] > 0)) { A.push(null); return; }
+      var D = Ds[i], a = idxGE(D, from), b = idxLE(D, to);
+      if (a < 0 || b < 0 || b - a < 20) bad = '기간이 너무 짧아요 (20거래일 이상)';
+      var bo = null;
+      if (s.C.bot && S.bot === 'on') {
+        if (!P || P.err) note += ' · ' + ((P && P.err) || '선행 PER 자료 없음') + ' — SOXL 바닥 분할매수 없이 계산';
+        else { bo = botOpt(D, P); if (D.d[a] < P.first) note += ' · ' + P.first + ' 전은 선행 PER 자료가 없어 SOXL 바닥 분할매수 안 함'; if (SMB.dnum(D.d[b]) - SMB.dnum(P.end) > 10) note += ' · 선행 PER 자료가 ' + P.end + '까지라 그 뒤는 바닥 분할매수 안 함'; }
+      }
+      A.push({ D: D, p: s.p, cap: 0, from: a, to: b, fx: S.tax !== 'none' ? D.fx : null, bot: bo });
+    });
+    if (bad) { msg(bad, true); return; }
+    var tw = wSum(S.w), left = S.cap, lastI = act[act.length - 1];
+    act.forEach(function (i) { A[i].cap = i === lastI ? left : S.cap * S.w[i] / tw; if (i !== lastI) left -= A[i].cap; });   /* 합이 정확히 원금이 되게 */
+    if (S.tax !== 'none' && act.some(function (i) { return !A[i].fx; })) note += ' · 원/달러 자료를 받지 못해 양도세 없이 계산';
+    var o = { mode: 'real', lag: S.lag, fee: S.fee / 100, sec: SEC, divTax: DIV_TAX, intTax: S.itax === 'on' ? INT_TAX : 0, tax: S.tax === 'none' ? null : S.tax, joint: S.joint === 'on', rows: false }, t0 = performance.now(), C, alone = {};
+    try {
+      C = SMB3.run(A, o);
+      /* 같은 기간 그 전략에 원금 전부였다면 — 계좌 하나(합산 = 따로) */
+      act.forEach(function (i) { alone[i] = SMB3.run([Object.assign({}, A[i], { cap: S.cap })], o); });
+    } catch (e) { msg('계산하지 못했어요: ' + ((e && e.message) || e), true); return; }
+    var D0 = A[act[0]].D, a0 = A[act[0]].from, b0 = A[act[0]].to;
+    var pre = S.mode === 'pre' ? act.map(function (i) { var D = A[i].D, s = ST[i]; return Object.keys(D.lst).filter(function (k) { return D.lst[k] > A[i].from; }).map(function (k) { return nmOf(s, k) + ' ' + D.d[D.lst[k]] + ' 상장'; }); }).reduce(function (x, y) { return x.concat(y.filter(function (z) { return x.indexOf(z) < 0; })); }, []) : [];
+    var noPre = S.mode === 'pre' ? act.map(function (i) { return A[i].D.noPre || []; }).reduce(function (x, y) { return x.concat(y.filter(function (z) { return x.indexOf(z) < 0; })); }, []) : [];
+    LAST = { C: C, A: A, act: act, alone: alone, st: SMB.stats(C), dates: D0.d.slice(a0, b0 + 1), o: o, pre: pre, w: S.w.slice(), cap: S.cap };
+    LAST.stAcc = {}; C.act.forEach(function (a, j) { LAST.stAcc[act[j]] = SMB.stats(C.acc[j]); });
+    if (C.sepC) LAST.stSep = SMB.stats(C.sepC);
+    fi.value = LAST.dates[0]; ti.value = LAST.dates[LAST.dates.length - 1]; S.from = fi.value; S.to = ti.value; save();
+    msg(LAST.dates[0] + ' ~ ' + LAST.dates[LAST.dates.length - 1] + ' · ' + ((performance.now() - t0) / 1000).toFixed(2) + '초' + (C.joint ? ' · 합산 신고 맞추기 ' + C.it + '번' : '') + note + (noPre.length ? ' · ' + noPre.join('·') + ' 상장 전 재현을 받지 못해 실제 일봉만' : ''));
+    out();
+  }
+
+  /* ── 결과 ── */
+  function kv(lab, val, c, sub) { return '<div><small>' + lab + '</small><b' + (c ? ' class="' + c + '"' : '') + '>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+  function out() {
+    var L = LAST, C = L.C, st = L.st, cap = L.cap, tx = C.tax, ret = st.fin / cap - 1;
+    var h = '<div class="s2-card"><div class="s2-kv" id="s3-kv">' +
+      kv('최종 평가금', usd(st.fin)) +
+      kv('기간 총 수익률', pct(ret), cls(ret), '원금 ' + usd(cap) + ' 대비') +
+      kv('연평균(CAGR)', pct(st.cagr), cls(st.cagr), st.yrs.toFixed(2) + '년') +
+      kv('최대 낙폭(MDD)', pct(st.mdd), 'dn', '세 계좌 합의 날마다 평가금') +
+      kv('끝날 전부 팔면', usd(st.liq), '', '연 ' + pct(st.cagrLiq) + ' · 팔 때 수수료·SEC' + (tx ? ' + 올해까지 양도세' + (C.joint ? '(합산)' : '') : '') + ' 뺀 값') +
+      kv('낸 수수료·세금', usd(C.fees + C.taxPaid), '', '수수료 ' + usd(C.fees) + (tx ? ' · 양도세 ' + usd(C.taxPaid) : '') + (C.divs ? ' · 분배금 ' + usd(C.divs) + ' 받음' : '') + (C.intr ? ' · 이자 ' + usd(C.intr) : '')) +
+      (tx ? kv('아직 안 낸 양도세', usd(C.taxDue), '', '이듬해 5월에 낼 세금(위 평가금에서 안 뺌)' + (C.joint ? ' · 합산' : '')) : '') +
+      (C.sepC ? kv('따로 신고였다면', pct(L.stSep.cagr), cls(L.stSep.cagr), '계좌마다 공제·상계 없음 · 최종 ' + usd(C.sepC.final) + ' · 낸 양도세 ' + usd(C.sepC.taxPaid) + ' · 합산이 평가금 ' + (C.final >= C.sepC.final ? '+' : '−') + usd(Math.abs(C.final - C.sepC.final))) : '') +
+      '</div>' + (L.pre.length ? '<p class="s2-small warn">' + L.dates[0] + '부터 각 종목 상장 전날까지는 재현 가격(' + esc(L.pre.join(' · ')) + ')</p>' : '') +
+      accTable() + corrLine() +
+      '<div class="s2-ctl"><span class="s2-seg" id="s3-scale"><button type="button" data-s="log"' + (scale === 'log' ? ' class="on"' : '') + '>로그</button><button type="button" data-s="linear"' + (scale !== 'log' ? ' class="on"' : '') + '>일반</button></span>' +
+      '<span class="s2-small">합계(파랑 굵은 선) · 전략별 계좌(가는 선) · 범례를 눌러 끄고 켜기</span><span class="s2-zh">' + BTUI.HINT + '</span></div>' +
+      '<div class="s2-chart"><canvas id="s3-c"></canvas></div>' +
+      '<div class="s2-ctl s2-tabs"><span class="s2-seg" id="s3-tab">' + [['year', '연도별']].concat(tx ? [['tax', '양도세' + (C.joint ? ' (합산 신고)' : '')]] : []).map(function (x) {
+        return '<button type="button" data-v="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>' +
+      '<button type="button" class="s2-btn" id="s3-csv">CSV 내보내기</button></div><div id="s3-tb"></div>' +
+      '<p class="s2-small">가정: 첫날 원금을 비율대로 한 번 나눠 세 계좌가 각자 규칙대로 사고팖(리밸런싱 없음 · 계좌끼리 돈을 옮기지 않음) · 각 계좌 계산은 그 전략 관리자 화면과 같은 엔진·같은 기본 설정 · ' +
+        (S.lag ? '신호는 전날 종가로 판단해 다음 거래일 종가에 체결(하루 늦게)' : '신호는 그날 종가로 판단해 그날 종가에 체결') + ' · 1주 단위 · 분배금은 미국 세금 15% 뗀 뒤 현금으로 · ' +
+        (tx ? (C.joint ? '양도세는 해마다 결제일 기준 세 계좌 실현 손익(원화)을 합쳐 250만 원을 빼고 22% · 그 세액을 그해 이익이 난 계좌들에 이익 비율로 나눠 이듬해 5월 1일(휴장이면 다음 거래일)에 각 계좌 현금에서 냄'
+          : '양도세는 계좌마다 해마다 실현 손익(원화) − 250만 원 × 22% · 이듬해 5월 1일에 그 계좌에서') + ' · ' : '양도세 미포함 · ') + '과거 결과는 미래를 보장하지 않아요.</p></div>';
+    $('s3-out').innerHTML = h;
+    draw(); table();
+  }
+  function accTable() {
+    var L = LAST, C = L.C, cap = L.cap, tw = wSum(L.w), fin = C.final;
+    var rows = L.act.map(function (i, j) {
+      var R = C.acc[j], st = L.stAcc[i], al = L.alone[i], sa = SMB.stats(al), s = ST[i];
+      return '<tr><td class="s2-l"><a href="' + s.path + '">' + esc(s.nm) + '</a></td><td>' + (L.w[i] / tw * 100).toFixed(1) + '%</td><td>' + usd(R.cap) + '</td><td>' + usd(R.final) + '</td><td>' + (R.final / fin * 100).toFixed(1) + '%</td>' +
+        '<td class="' + cls(st.cagr) + '">' + pct(st.cagr) + '</td><td class="dn">' + pct(st.mdd) + '</td><td>' + (C.tax ? usd(R.taxPaid) : '—') + '</td><td>' + R.nSell + '</td>' +
+        '<td class="' + cls(sa.cagr) + '">' + pct(sa.cagr) + ' · ' + pct(sa.mdd) + '</td></tr>';
+    }).join('');
+    var st = L.st;
+    return '<div class="s2-tw" style="margin-top:12px"><table class="s2-t" id="s3-acc"><thead><tr><th>전략</th><th>비율</th><th>처음 넣은 돈</th><th>최종 평가금</th><th>끝 비중</th><th>연평균</th><th>MDD</th><th>낸 양도세</th><th>전량 매도</th><th>원금 전부였다면 (연평균 · MDD)</th></tr></thead><tbody>' + rows +
+      '<tr class="s3-tot"><td class="s2-l"><b>합계</b></td><td>100%</td><td>' + usd(cap) + '</td><td>' + usd(fin) + '</td><td>100%</td><td class="' + cls(st.cagr) + '">' + pct(st.cagr) + '</td><td class="dn">' + pct(st.mdd) + '</td><td>' + (C.tax ? usd(C.taxPaid) : '—') + '</td><td>' + C.acc.reduce(function (s, R) { return s + R.nSell; }, 0) + '</td><td>—</td></tr></tbody></table></div>' +
+      '<p class="s2-small">연평균·MDD 는 계좌마다 그 계좌의 날마다 평가금으로 · \'원금 전부였다면\' = 같은 기간·같은 조건에서 원금 ' + usd(cap) + ' 을 그 전략 하나에 다 넣었을 때(계좌 하나 — 합산·따로 같음) · 낸 양도세 = 그 계좌가 낸 몫' + (C.joint ? '(합산 세액을 이익 비율로 나눈 것)' : '') + '</p>';
+  }
+  function corrLine() {
+    var L = LAST, C = L.C; if (C.acc.length < 2) return '';
+    var a = [];
+    for (var x = 0; x < C.acc.length; x++) for (var y = x + 1; y < C.acc.length; y++) { var r = SMB3.corr(C.acc[x].eq, C.acc[y].eq); a.push(ST[L.act[x]].ul + '–' + ST[L.act[y]].ul + ' ' + (r == null ? '—' : r.toFixed(2))); }
+    return '<p class="s2-small" id="s3-corr">일별 수익률 상관(계좌 평가금 기준 · 1 = 똑같이 움직임 · 낮을수록 서로 보완): ' + a.join(' · ') + '</p>';
+  }
+
+  /* ── 그래프 ── */
+  function draw() {
+    var L = LAST; if (!L || !$('s3-c') || !window.Chart) return;
+    var C = L.C, lab = L.dates;
+    var money = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
+    var short = function (v) { var a = Math.abs(v), f = function (x, u) { return '$' + (+x.toFixed(x < 10 ? 1 : 0)) + u; }; return a >= 1e9 ? f(v / 1e9, 'B') : a >= 1e6 ? f(v / 1e6, 'M') : a >= 1e3 ? f(v / 1e3, 'K') : '$' + Math.round(v); };
+    var yTick = function (v) { return this.chart.width < 600 ? short(+v) : money(+v); };
+    var grid = function () { return 'rgba(' + (css('--fg-rgb') || '255,255,255') + ',0.08)'; }, tick = function () { return css('--text3'); };
+    var ds = [{ label: '합계', data: C.eq, borderColor: '#3182f6', borderWidth: 2.2, pointRadius: 0 }].concat(L.act.map(function (i, j) {
+      return { label: ST[i].nm + ' (' + (L.w[i] / wSum(L.w) * 100).toFixed(1) + '%)', data: C.acc[j].eq, borderColor: ST[i].color, borderWidth: 1.1, pointRadius: 0 }; }));
+    if (C.sepC) ds.push({ label: '따로 신고였다면(합계)', data: C.sepC.eq, borderColor: 'rgba(139,149,161,.95)', borderDash: [2, 3], borderWidth: 1.2, pointRadius: 0, hidden: true });
+    var cfg = { type: 'line', data: { labels: lab, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, interaction: { mode: 'index', intersect: false },
+      scales: { x: { type: 'category', ticks: { maxTicksLimit: 8, maxRotation: 0, autoSkipPadding: 16, color: tick }, grid: { color: grid() } },
+                y: { type: scale === 'log' ? 'logarithmic' : 'linear', position: 'right', ticks: { callback: yTick, color: tick, maxTicksLimit: 8 }, grid: { color: grid() } } },
+      plugins: { legend: { labels: { color: function () { return css('--text'); }, usePointStyle: true } },
+        tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + money(c.parsed.y); } } } } } };
+    var seq = ++drawSeq;
+    BTUI.zoom().then(function (z) {
+      if (seq !== drawSeq || !$('s3-c')) return;
+      if (z) cfg.options.plugins.zoom = BTUI.zoomOpts();
+      if (CH) { try { CH.destroy(); } catch (e) {} }
+      CH = new Chart($('s3-c').getContext('2d'), cfg);
+      BTUI.dbl($('s3-c'), CH);
+    });
+  }
+
+  /* ── 표 ── */
+  function years() {   /* 연도별: 연말 평가금 · 그해 수익률(합계·계좌별) · 그해 안 최대 낙폭 · 그해 낸 양도세 */
+    var L = LAST, C = L.C, d = L.dates, Y = [], cur = null, prev = L.cap, prevA = C.acc.map(function (R) { return R.cap; });
+    for (var t = 0; t < d.length; t++) {
+      var y = d[t].slice(0, 4);
+      if (!cur || cur.y !== y) { cur = { y: y, e0: prev, a0: prevA.slice(), pk: prev, mdd: 0 }; Y.push(cur); }
+      var v = C.eq[t]; if (v > cur.pk) cur.pk = v; var dd = v / cur.pk - 1; if (dd < cur.mdd) cur.mdd = dd;
+      cur.e1 = v; cur.a1 = C.acc.map(function (R) { return R.eq[t]; }); prev = v; prevA = cur.a1;
+    }
+    var paid = {}; C.acc.forEach(function (R) { R.taxes.forEach(function (x) { if (x.paid && x.paid !== '-' && x.usd) { var py = String(x.paid).slice(0, 4); paid[py] = (paid[py] || 0) + x.usd; } }); });
+    Y.forEach(function (o) { o.tp = paid[o.y] || 0; });
+    return Y;
+  }
+  function table() {
+    var el = $('s3-tb'), L = LAST; if (!el || !L) return;
+    var C = L.C;
+    if (tab === 'tax' && C.tax) {
+      var ys = Object.keys(C.A).map(Number).sort(function (a, b) { return a - b; }), nm = L.act.map(function (i) { return ST[i].ul; });
+      var paidOf = function (y, j) { var x = C.acc[j].taxes.filter(function (t) { return t.y === y && !t.partial; })[0]; return x ? (x.paid && x.paid !== '-' ? x.paid : x.tax > 0 ? '아직' : '—') : '—'; };
+      var body = ys.map(function (y) {
+        var a = C.A[y], pd = L.act.map(function (i, j) { return paidOf(y, j); }).filter(function (x) { return /^\d/.test(x); })[0] || (a.tax > 0 ? '아직' : '—');
+        return '<tr><td>' + y + '</td>' + a.g.map(function (g) { return '<td class="' + cls(g) + '">' + krw(g) + '</td>'; }).join('') + '<td class="' + cls(a.tot) + '">' + krw(a.tot) + '</td><td>' + krw(C.joint ? a.tax : a.sep) + '</td>' +
+          (C.joint ? a.sh.map(function (x) { return '<td>' + krw(x) + '</td>'; }).join('') + '<td>' + krw(a.sep) + '</td>' : '') + '<td>' + pd + '</td></tr>';
+      }).join('');
+      if (C.ly != null) body += '<tr class="s3-tot"><td>' + C.ly + ' (아직 안 끝남)</td>' + C.gLast.map(function (g) { return '<td class="' + cls(g) + '">' + krw(g) + '</td>'; }).join('') +
+        '<td>' + krw(C.gLast.reduce(function (s, g) { return s + g; }, 0)) + '</td><td>' + krw(C.lastTax) + '</td>' + (C.joint ? C.gLast.map(function () { return '<td>—</td>'; }).join('') + '<td>' + krw(C.gLast.reduce(function (s, g) { return s + Math.max(0, g - SMB3.DED) * SMB3.RATE; }, 0)) + '</td>' : '') + '<td>이듬해 5월</td></tr>';
+      el.innerHTML = '<div class="s2-tw"><table class="s2-t" id="s3-taxt"><thead><tr><th>해(결제일 기준)</th>' + nm.map(function (n) { return '<th>' + n + ' 차익</th>'; }).join('') + '<th>합계 차익</th><th>' + (C.joint ? '합산 세액' : '세액 합') + '</th>' +
+        (C.joint ? nm.map(function (n) { return '<th>' + n + ' 몫</th>'; }).join('') + '<th>따로였다면</th>' : '') + '<th>낸 날</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+        '<p class="s2-small">차익 = 그해 판 이익 − 손실(원화 · 결제일 매매기준율 · 수수료 포함) · ' + (C.joint ? '합산 세액 = (합계 차익 − 250만 원) × 22% (0 아래면 0) · 몫 = 합산 세액 × 그 계좌 이익 ÷ 이익 난 계좌 이익 합(손실 계좌는 0) · 따로였다면 = 계좌마다 (차익 − 250만 원) × 22% 의 합' : '세액 = 계좌마다 (차익 − 250만 원) × 22% 의 합') + ' · 다음 해 5월 1일(휴장이면 다음 거래일)에 냄</p>';
+      return;
+    }
+    var Y = years(), nm2 = L.act.map(function (i) { return ST[i].ul; });
+    el.innerHTML = '<div class="s2-tw"><table class="s2-t" id="s3-year"><thead><tr><th>연도</th><th>연말 평가금</th><th>그해 수익률</th>' + nm2.map(function (n) { return '<th>' + n + ' 계좌</th>'; }).join('') + '<th>그해 최대 낙폭</th><th>그해 낸 양도세</th></tr></thead><tbody>' +
+      Y.map(function (o) { var r = o.e1 / o.e0 - 1; return '<tr><td>' + o.y + '</td><td>' + usd(o.e1) + '</td><td class="' + cls(r) + '">' + pct(r) + '</td>' + o.a1.map(function (v, j) { var x = o.a0[j] > 0 ? v / o.a0[j] - 1 : null; return '<td class="' + cls(x) + '">' + pct(x) + '</td>'; }).join('') +
+        '<td class="dn">' + pct(o.mdd) + '</td><td>' + (o.tp ? usd(o.tp) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="s2-small">그해 수익률 = 연말 평가금 ÷ 전년 말(첫해는 원금) − 1 · 계좌 수익률도 같은 방식(그 계좌 평가금) · 그해 최대 낙폭 = 그해 안에서 합계 평가금이 그해 최고점에서 가장 많이 떨어진 비율 · 낸 양도세 = 그해 5월에 낸 지난해 세금(달러)</p>';
+  }
+  function csv() {
+    var L = LAST; if (!L) return;
+    var C = L.C, nm = L.act.map(function (i) { return ST[i].nm; });
+    var lines = [['날짜', '합계 평가금'].concat(nm.map(function (n) { return n + ' 계좌'; })).join(',')];
+    L.dates.forEach(function (d, t) { lines.push([d, C.eq[t].toFixed(2)].concat(C.acc.map(function (R) { return R.eq[t].toFixed(2); })).join(',')); });
+    var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'sma3-backtest-' + L.dates[0] + '_' + L.dates[L.dates.length - 1] + '.csv'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function start() { if (started) return; started = true; setHtml(); bind(); setPer(); run(); }
+  window.s3Render = function () { var pg = document.getElementById('page-sma3'); if (!pg || !pg.classList.contains('active')) return; window.dcAdmin.when(start); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.s3Render); else setTimeout(window.s3Render, 0);
+  window.S3debug = { S: function () { return S; }, last: function () { return LAST; }, run: run, ST: ST };
+  /* 사이트 테마를 바꾸면 그래프 색도 새로 */
+  var thm = document.documentElement.getAttribute('data-theme');
+  if (window.MutationObserver) new MutationObserver(function () { var t = document.documentElement.getAttribute('data-theme'); if (t === thm) return; thm = t; if (LAST) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+/* [/SMA3] */
 
 /* ════════════════════════════════════════════════════════════
    [T72BT] 72루틴 백테스트 — 관리자 전용 화면 (/72-backtest/ · #tb-root) · 72루틴 화면 '이 설정으로 백테스트'를 따로 뗀 것

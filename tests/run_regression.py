@@ -25,6 +25,8 @@
        화면 숫자 = 엔진 · 표·CSV · 하루 늦게 · 상장 전 포함(1995년 시작) · 설명서 · 저장 키가 TQQQ 화면과 따로(sx-set) · 예전 판 저장값 옮기기(pv 2)
      + 관리자 'SPXL SMA 200 백테스트'(/spxl-sma200/ · 같은 화면 코드 · 2026-12-05 셋째 전략 후보 L1) — 기본값('SPXL SMA 200' = 시뮬레이터 라이브러리 #47) · 종목 칸 · 첫날 2008-11-05 · 첫 매수 2009-06-23 ·
        화면 숫자 = 엔진 · 표·CSV · 하루 늦게 · 상장 전 포함 · 검증용 자료 = 시뮬레이터 · 설명서 · 저장 키 따로(sp-set) · 판이 다른 저장값(pv 1)
+     + 관리자 '3종 SMA 백테스트'(/sma3-backtest/ · 2026-12-06) — 기본 1:1:1 · 첫날 2011-03-07 · 화면 결과 = Node 에서 따로 꾸린 계산(기본 · 2:0:1 · 따로 신고 · 바닥 분할매수 끔·하루 늦게·이동평균) ·
+       칸·표·상관·그래프·CSV · 틀린 비율·저장값 → 기본값 · 상장 전 포함 · 설명서 · 넘침
  10. 관리자 '72루틴 백테스트'(/72-backtest/) — 설정 = 프로그램 cfg72 · 화면 숫자 = 따로 돌린 MHV(프로그램과 같은 방식) · 표·CSV · 분포 · 상장 전 포함 · 체결 가정
 
 사용법
@@ -1178,7 +1180,8 @@ def admin_lock_check(page, base, fail, routes):
                      s2: (document.getElementById('s2-root') || { innerHTML: '' }).innerHTML.length + (window.S2debug && S2debug.last() ? 1 : 0)
                          + (document.getElementById('tb-root') || { innerHTML: '' }).innerHTML.length + (window.TBdebug && TBdebug.last() ? 1 : 0)
                          + (document.getElementById('sx-root') || { innerHTML: '' }).innerHTML.length + (window.SXdebug && SXdebug.last() ? 1 : 0)
-                         + (document.getElementById('sp-root') || { innerHTML: '' }).innerHTML.length + (window.SPdebug && SPdebug.last() ? 1 : 0),
+                         + (document.getElementById('sp-root') || { innerHTML: '' }).innerHTML.length + (window.SPdebug && SPdebug.last() ? 1 : 0)
+                         + (document.getElementById('s3-root') || { innerHTML: '' }).innerHTML.length + (window.S3debug && S3debug.last() ? 1 : 0),
                      robots: (document.querySelector('meta[name=robots]') || {}).content || '' }; }""", 'page-' + r['tab'])
         if not x['pg'] or not x['lock'] or x['vis'] or x['ok'] or '관리자 전용' not in x['txt']:
             fail(r['path'], '관리자 전용 화면이 잠기지 않음: %s' % x)
@@ -2233,6 +2236,183 @@ def spxl200_check(page, base, fail, local):
         page.evaluate("() => { ['sp-set', 'sp-scale', 'sp-open', 's2-set', 'sx-set'].forEach(k => localStorage.removeItem(k)); }")
     except Exception as e:
         fail('spxl-sma200', 'SPXL SMA 200 백테스트 검사 실패: %s' % str(e)[:200])
+
+SMA3_NODE_JS = r"""/* 3종 SMA 백테스트를 화면과 따로 — 원본 src/index.html 의 SMB·SMBB·SMB3·화면 설정 + data/ 파일로 계좌를 직접 꾸려 계산 (화면의 자료 조립·비율·IVV·바닥 분할매수 대조) */
+const fs = require('fs'), path = require('path'), [ROOT, d0, d1, wj, oj] = process.argv.slice(1), W = JSON.parse(wj), OP = JSON.parse(oj);
+const src = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8'), cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); return src.slice(i, j); };
+const SMB = new Function(cut('var SMB = (function', "if (typeof module !== 'undefined') module.exports = SMB;") + '\nreturn SMB;')();
+const SMBB = new Function('SMB', cut('var SMBB = (function', "if (typeof module !== 'undefined') module.exports = SMBB;") + '\nreturn SMBB;')(SMB);
+const SMB3 = new Function('SMB', 'SMBB', cut('var SMB3 = (function', "if (typeof module !== 'undefined') module.exports = SMB3;") + '\nreturn SMB3;')(SMB, SMBB);
+const mA = src.indexOf('window.MBT = (function () {'), endM = "okOpen: okOpen, withOpen: withOpen, preOpen: preOpen, OPX: OPX };\n})();", mB = src.indexOf(endM, mA);
+const win = { mdLoad: n => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', n), 'utf8'))) };
+new Function('window', src.slice(mA, mB + endM.length))(win);
+const MBT = win.MBT, cfg = nm => { const i = src.indexOf('var ' + nm + ' = '); return new Function('T7', 'only7', 'SMB', 'return ' + src.slice(i + nm.length + 7, src.indexOf('};', i) + 1))(null, () => [], SMB); };
+(async () => {
+  const J = await win.mdLoad('etfcagr.json'), Fx = await MBT.fxData(), SX = cfg('SXCFG'), SP = cfg('SPCFG');
+  const base = def => Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8' }, def);
+  const PR = SMBB.peRows(await win.mdLoad('semis/sox_fwd_ref.json'), await win.mdLoad('semis/soxq_pe.json'));
+  const ST = [{ p: base({}), src: {} }, { p: base(SX.def), src: SX.src, bot: OP.bot ? SX.bot : null }, { p: base(SP.def), src: {} }];
+  const tw = W.reduce((a, b) => a + b, 0), act = W.map((x, i) => x > 0 ? i : -1).filter(i => i >= 0), last = act[act.length - 1]; let left = OP.cap;
+  const A = ST.map((s, i) => {
+    if (!(W[i] > 0)) return null;
+    let u = SMB.used(SMB.knobs(s.p)); if (s.bot && u.indexOf('soxx') < 0) u = u.concat(['soxx']);
+    const Y = {}; u.forEach(k => { Y[k] = MBT.fromCagr(J.series[(s.src[k] || k).toUpperCase()]); });
+    const D = SMB.fromSeries(Y), fx = MBT.fxFor(D.d, Fx), c = i === last ? left : OP.cap * W[i] / tw; if (i !== last) left -= c;
+    const bo = s.bot ? { lv: s.bot.lv.split(',').map(x => -Math.abs(+x) / 100), tr: +s.bot.tr / 100, cap: +s.bot.pe, dd: SMBB.ddArr(D, 'soxx', 252), pe: SMBB.peArr(D, PR.rows, 10) } : null;
+    return { D, p: s.p, cap: c, from: D.d.indexOf(d0), to: D.d.indexOf(d1), fx: OP.tax ? fx : null, bot: bo, fv: D.d[SMB.firstValid(D, s.p, OP.lag)] };
+  });
+  const C = SMB3.run(A, { mode: 'real', lag: OP.lag, fee: OP.fee / 100, sec: 0.0000206, divTax: 0.15, intTax: OP.itax ? 0.154 : 0, tax: OP.tax || null, joint: OP.joint }), st = SMB.stats(C);
+  console.log(JSON.stringify({ fin: C.final, mdd: st.mdd, liq: C.liq, due: C.taxDue, paid: C.taxPaid, it: C.it, acc: C.acc.map(R => R.final), caps: C.act.map(a => a.cap), n: C.n,
+    start: A.filter(Boolean).map(a => a.fv).sort().pop(), sep: C.sepC ? C.sepC.final : null }));
+})();"""
+
+
+def sma3_check(page, base, fail, local):
+    """/sma3-backtest/ 관리자 '3종 SMA 백테스트' (2026-12-06 사용자 요청 — TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 을 비율대로 나눠 각자 굴린 합 · 양도세 합산 신고)
+    · 처음 기본값: 비율 1 : 1 : 1 · 전체 · $100,000 · 실전 · 같은 날 · 0.1% · 선입선출 · 합산 · 이자세 · SOXL 바닥 분할매수 켬 · 첫날 2011-03-07(세 전략 중 가장 늦은 첫 시작 가능일)
+    · 로컬: 화면 결과 = 원본 엔진·자료로 Node 에서 따로 꾸려 계산한 값(합계 평가금·MDD·끝날 전부 팔면·아직 안 낸 양도세·낸 양도세·계좌별 최종·원금 나눔·되풀이 횟수) — 기본 · 비율 2:0:1 · 따로 신고 · 바닥 분할매수 끔 · 하루 늦게
+    · 칸·표(전략별 · 연도별 · 양도세)·상관·그래프(합계 + 계좌)·CSV · 기간 단추 · 틀린 비율 → 1:1:1 · 기본값 단추 · 저장값(s3-set) · 상장 전 포함(배포: 2011년 전 시작) · 설명서 · 넘침
+    (엔진 연결부·합산 신고 몫·고정점·끝날 합산 값·설명서 숫자는 tests/sma200_test.cjs ⑩)"""
+    page.set_viewport_size({'width': 1280, 'height': 900})
+    page.goto(base + 'robots.txt'); page.evaluate("() => { ['s3-set', 's3-scale', 's3-open'].forEach(k => localStorage.removeItem(k)); }")
+    page.goto(base + 'sma3-backtest/', wait_until='load')
+    # 새 결과 = 마지막으로 시작한 계산이 끝남(계산을 시작하면 '자료를 받는 중…' → 끝나면 바뀜 · 앞선 계산 결과를 읽지 않게)
+    ready = "() => window.S3debug && S3debug.last() && S3debug.last() !== window.__s3p && document.querySelector('#s3-kv') && document.getElementById('s3-msg').textContent !== '자료를 받는 중…'"
+    def sel(i, v, ms=90000):   # 고르기 칸(접힌 묶음 안에 있어도) 값 바꾸고 change → 계산
+        page.evaluate("([i, v]) => { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }", [i, v]); wait_new(ms)
+    def setw(w):   # 비율 3칸을 이벤트 없이 한꺼번에 바꾸고 '계산' (칸마다 계산이 따로 돌지 않게)
+        page.evaluate("(w) => w.forEach((x, i) => { document.getElementById('s3-w' + i).value = x; })", w); page.click('#s3-run'); wait_new()
+    def wait_new(ms=90000):
+        page.wait_for_function(ready, timeout=ms); page.evaluate("() => { window.__s3p = S3debug.last(); }"); page.wait_for_timeout(100)
+    try:
+        wait_new()
+    except Exception:
+        fail('sma3-backtest', '3종 SMA 백테스트 결과가 나오지 않음 (90초)'); return
+    def node(w, op):
+        L = page.evaluate("() => { const L = S3debug.last(); return [L.dates[0], L.dates[L.dates.length - 1]]; }")
+        pr = subprocess.run(['node', '-e', SMA3_NODE_JS, ROOT, L[0], L[1], json.dumps(w), json.dumps(op)], capture_output=True, text=True, timeout=180)
+        return json.loads(pr.stdout.strip().splitlines()[-1]) if pr.returncode == 0 and pr.stdout.strip() else {'err': (pr.stderr or '')[-300:]}
+    def page_res():
+        return page.evaluate("""() => { const L = S3debug.last(), C = L.C; return { fin: C.final, mdd: L.st.mdd, liq: C.liq, due: C.taxDue, paid: C.taxPaid, it: C.it, acc: C.acc.map(R => R.final), caps: C.act.map(a => a.cap), n: C.n,
+            start: L.dates[0], sep: C.sepC ? C.sepC.final : null }; }""")
+    def same(a, b):
+        if 'err' in b: return False
+        num = lambda x, y: (x is None and y is None) or (x is not None and y is not None and abs(x - y) <= 1e-9 * max(1, abs(y)))
+        return all(num(a[k], b[k]) for k in ('fin', 'mdd', 'liq', 'due', 'paid', 'sep')) and a['it'] == b['it'] and a['n'] == b['n'] and a['start'] == b['start'] and \
+            len(a['acc']) == len(b['acc']) and all(num(x, y) for x, y in zip(a['acc'], b['acc'])) and all(num(x, y) for x, y in zip(a['caps'], b['caps']))
+    try:
+        d = page.evaluate("""() => { const S = S3debug.S(), L = S3debug.last(), v = id => document.getElementById(id).value;
+            return { S: [S.w.join(), S.per, S.cap, S.mode, S.lag, S.fee, S.tax, S.joint, S.itax, S.bot, S.v], ui: [v('s3-w0'), v('s3-w1'), v('s3-w2'), v('s3-cap'), v('s3-mode'), v('s3-lag'), v('s3-fee'), v('s3-tax'), v('s3-joint'), v('s3-itax'), v('s3-bot')],
+                     pc: [0, 1, 2].map(i => document.getElementById('s3-wp' + i).innerText).join(), from: L.dates[0], per: [...document.querySelectorAll('#s3-per button.on')].map(b => b.dataset.p).join(),
+                     secs: [...document.querySelectorAll('#s3-set details.s2-sec')].map(x => x.dataset.sec).join(), btn: [...document.querySelectorAll('#s3-set .s2-btn')].map(x => x.innerText).join('|'),
+                     title: document.querySelector('#s3-set h3').innerText, bot: !!L.A[1].bot, src: S3debug.ST[1].src.spy, other: !!document.getElementById('s2-root') || !!document.getElementById('sx-root') || !!document.getElementById('sp-root'),
+                     p: S3debug.ST.map(s => JSON.stringify(s.p)), want: [S2CFG, SXCFG, SPCFG].map(C => JSON.stringify(Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8' }, C.def))) }; }""")
+        if d['S'] != ['1,1,1', 'all', 100000, 'real', 0, 0.1, 'fifo', 'on', 'on', 'on', 1] or d['ui'] != ['1', '1', '1', '100000', 'real', '0', '0.1', 'fifo', 'on', 'on', 'on'] or d['pc'] != '33.3%,33.3%,33.3%' or \
+                d['from'] != '2011-03-07' or d['per'] != 'all' or d['secs'] != 'rule,bot,cost' or d['btn'] != '1 : 1 : 1|계산|기본값 (실전)' or not d['title'].startswith('3종 SMA 백테스트') or not d['bot'] or d['src'] != 'IVV' or d['other'] or d['p'] != d['want']:
+            fail('sma3-backtest', '처음 기본값 이상 (기대: 1:1:1 · 전체 · $100,000 · 실전 · 0.1% · 선입선출 · 합산 · 이자세 · 바닥 분할매수 켬 · 첫날 2011-03-07 · 손잡이 = 각 화면 기본값 · SOXL spy = IVV): %s' % {k: d[k] for k in d if k not in ('p', 'want')})
+        k = page.evaluate("""() => { const L = S3debug.last(), C = L.C, st = L.st, kv = {}; document.querySelectorAll('#s3-kv > div').forEach(e => kv[e.querySelector('small').innerText] = e.querySelector('b').innerText);
+            const usd = x => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pct = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(2) + '%';
+            const exp = { '최종 평가금': usd(C.final), '연평균(CAGR)': pct(st.cagr), '최대 낙폭(MDD)': pct(st.mdd), '끝날 전부 팔면': usd(C.liq), '낸 수수료·세금': usd(C.fees + C.taxPaid), '아직 안 낸 양도세': usd(C.taxDue), '따로 신고였다면': pct(L.stSep.cagr) };
+            const acc = [...document.querySelectorAll('#s3-acc tbody tr')].map(r => [...r.children].map(c => c.innerText));
+            return { diff: Object.keys(exp).filter(x => kv[x] !== exp[x]).map(x => [x, kv[x], exp[x]]), nAcc: acc.length, accFin: acc.slice(0, 3).map(r => r[3]).join() === C.acc.map(R => usd(R.final)).join() && acc[3][3] === usd(C.final),
+                     corr: (document.getElementById('s3-corr') || { innerText: '' }).innerText, bad: [...document.querySelectorAll('#s3-root td, #s3-kv b, #s3-kv small')].map(e => e.innerText).filter(x => /undefined|NaN|Infinity/.test(x)).slice(0, 3),
+                     sumCap: Math.abs(C.act.reduce((s, a) => s + a.cap, 0) - 100000) < 1e-6, eqSum: C.eq.every((v, t) => Math.abs(v - C.acc.reduce((s, R) => s + R.eq[t], 0)) < 1e-6) }; }""")
+        if k['diff'] or k['nAcc'] != 4 or not k['accFin'] or 'TQQQ–SOXL' not in k['corr'] or k['bad'] or not k['sumCap'] or not k['eqSum']:
+            fail('sma3-backtest', '합계 칸·전략별 표·상관 이상: %s' % k)
+        if local and shutil.which('node'):
+            got, want = page_res(), node([1, 1, 1], {'cap': 100000, 'lag': 0, 'fee': 0.1, 'tax': 'fifo', 'joint': True, 'itax': True, 'bot': True})
+            if not same(got, want):
+                fail('sma3-backtest', '기본 결과가 Node 에서 따로 꾸린 계산과 다름: 화면 %s · Node %s' % (got, want))
+        page.wait_for_function("() => window.Chart && Chart.getChart('s3-c')", timeout=30000)
+        c = page.evaluate("() => { const ch = Chart.getChart('s3-c'), C = S3debug.last().C; return [ch.data.labels.length === C.n, ch.data.datasets[0].label === '합계' && ch.data.datasets[0].data === C.eq, ch.data.datasets.length === 1 + C.acc.length + (C.sepC ? 1 : 0), !!(window.ChartZoom && ch.options.plugins.zoom)]; }")
+        if not all(c): fail('sma3-backtest', '그래프 이상(점 수 · 합계 · 계좌 선 · 휠 확대): %s' % c)
+        t = page.evaluate("""() => { const L = S3debug.last(), C = L.C, usd = x => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), out = {};
+            let tr = [...document.querySelectorAll('#s3-year tbody tr')]; out.year = tr.length === new Set(L.dates.map(d => d.slice(0, 4))).size && tr[tr.length - 1].children[1].innerText === usd(C.final) && tr[0].children[0].innerText === L.dates[0].slice(0, 4);
+            document.querySelector('#s3-tab button[data-v=tax]').click(); tr = [...document.querySelectorAll('#s3-taxt tbody tr')];
+            out.tax = tr.length === Object.keys(C.A).length + 1 && tr[tr.length - 1].children[0].innerText.indexOf('아직 안 끝남') > 0 && [...document.querySelectorAll('#s3-taxt thead th')].length === 1 + 3 + 2 + 3 + 1 + 1;
+            const r22 = tr.find(x => x.children[0].innerText === '2022'); out.y22 = !!r22 && r22.children[5].innerText === '0원';
+            document.querySelector('#s3-tab button[data-v=year]').click(); out.bad = [...document.querySelectorAll('#s3-tb td')].map(e => e.innerText).filter(x => /undefined|NaN|Infinity/.test(x)).slice(0, 3); return out; }""")
+        if not t['year'] or not t['tax'] or not t['y22'] or t['bad']:
+            fail('sma3-backtest', '표(연도별 · 양도세) 이상: %s' % t)
+        with page.expect_download(timeout=15000) as dl:
+            page.click('#s3-csv')
+        raw = open(dl.value.path(), 'rb').read().decode('utf-8')
+        lines = raw.lstrip('﻿').split('\r\n')
+        cv = page.evaluate("() => { const L = S3debug.last(); return [L.C.n, L.C.final.toFixed(2), L.dates[0], L.dates[L.dates.length - 1]]; }")
+        if not raw.startswith('﻿') or len(lines) != cv[0] + 1 or lines[0] != '날짜,합계 평가금,TQQQ SMA 200 계좌,SOXL SMA 160 계좌,SPXL SMA 200 계좌' or lines[-1].split(',')[1] != cv[1] or \
+                dl.value.suggested_filename != 'sma3-backtest-%s_%s.csv' % (cv[2], cv[3]) or re.search(r'undefined|NaN', raw):
+            fail('sma3-backtest', 'CSV 이상: %d줄(기대 %d) · 이름 %s · 머리 %s' % (len(lines), cv[0] + 1, dl.value.suggested_filename, lines[0]))
+        fin0 = page.evaluate("() => S3debug.last().C.final"); sep0 = page.evaluate("() => S3debug.last().C.sepC.final")
+        # 비율 2 : 0 : 1 — SOXL 빼면 TQQQ 첫날(2010-11-24)부터 · 원금 2/3 · 1/3
+        setw(['2', '0', '1'])
+        q = page.evaluate("() => { const L = S3debug.last(), C = L.C; return [L.dates[0], C.act.length, C.act.map(a => a.cap.toFixed(2)).join(), [...document.querySelectorAll('#s3-acc tbody tr')].length, [0, 1, 2].map(i => document.getElementById('s3-wp' + i).innerText).join(), S3debug.S().w.join()]; }")
+        if q != ['2010-11-24', 2, '66666.67,33333.33', 3, '66.7%,0.0%,33.3%', '2,0,1']:
+            fail('sma3-backtest', '비율 2:0:1 이상 (기대: 2010-11-24 시작 · 계좌 2개 $66,666.67 · $33,333.33 · 표 2줄 + 합계): %s' % q)
+        if local and shutil.which('node'):
+            got, want = page_res(), node([2, 0, 1], {'cap': 100000, 'lag': 0, 'fee': 0.1, 'tax': 'fifo', 'joint': True, 'itax': True, 'bot': True})
+            if not same(got, want): fail('sma3-backtest', '비율 2:0:1 결과가 Node 계산과 다름: 화면 %s · Node %s' % (got, want))
+        # 틀린 비율(모두 0) → 1:1:1 로 계산 + 안내
+        setw(['0', '0', '0'])
+        q = page.evaluate("() => [S3debug.S().w.join(), document.getElementById('s3-w0').value, S3debug.last().C.act.length, S3debug.last().C.final]")
+        if q[0] != '1,1,1' or q[1] != '1' or q[2] != 3 or abs(q[3] - fin0) > 1e-9:
+            fail('sma3-backtest', '비율이 모두 0이면 1:1:1 로 계산해야 함: %s' % q)
+        # 따로 신고 = 기본 결과의 '따로 신고였다면'
+        sel('s3-joint', 'off')
+        q = page.evaluate("() => { const C = S3debug.last().C; return [C.final, C.joint, !!C.sepC, [...document.querySelectorAll('#s3-kv small')].some(e => e.innerText === '따로 신고였다면'), S3debug.S().joint]; }")
+        if abs(q[0] - sep0) > 1e-9 or q[1] or q[2] or q[3] or q[4] != 'off':
+            fail('sma3-backtest', "'전략마다 따로' 결과가 기본 결과의 '따로 신고였다면'과 다름: %s · 기대 %s" % (q, sep0))
+        if local and shutil.which('node'):
+            got, want = page_res(), node([1, 1, 1], {'cap': 100000, 'lag': 0, 'fee': 0.1, 'tax': 'fifo', 'joint': False, 'itax': True, 'bot': True})
+            if not same(got, want): fail('sma3-backtest', '따로 신고 결과가 Node 계산과 다름: 화면 %s · Node %s' % (got, want))
+        sel('s3-joint', 'on')
+        # 바닥 분할매수 끔 · 하루 늦게 · 이동평균
+        sel('s3-bot', 'off')
+        sel('s3-lag', '1')
+        sel('s3-tax', 'avg')
+        q = page.evaluate("() => { const L = S3debug.last(); return [!!L.A[1].bot, L.dates[0], L.o.lag, L.o.tax, L.C.final !== " + repr(fin0) + "]; }")
+        if q != [False, '2011-03-08', 1, 'avg', True]:
+            fail('sma3-backtest', '바닥 분할매수 끔 · 하루 늦게(첫날 하루 뒤) · 이동평균 이상: %s' % q)
+        if local and shutil.which('node'):
+            got, want = page_res(), node([1, 1, 1], {'cap': 100000, 'lag': 1, 'fee': 0.1, 'tax': 'avg', 'joint': True, 'itax': True, 'bot': False})
+            if not same(got, want): fail('sma3-backtest', '바닥 분할매수 끔·하루 늦게·이동평균 결과가 Node 계산과 다름: 화면 %s · Node %s' % (got, want))
+        # 기간 5년 단추 → 끝날에서 5년 · 기본값 단추 → 처음 결과
+        page.click('#s3-per button[data-p="5"]'); wait_new()
+        q = page.evaluate("() => { const L = S3debug.last(); return [S3debug.S().per, L.dates[0], L.dates[L.dates.length - 1]]; }")
+        import datetime as _dt
+        s5 = (_dt.datetime.fromisoformat(q[2]) - _dt.timedelta(days=5 * 365.25)).date()   # 화면: 끝날 − 5 × 365.25일 → 그날 또는 그 뒤 첫 거래일
+        if q[0] != '5' or not (s5.isoformat() <= q[1] <= (s5 + _dt.timedelta(days=5)).isoformat()):
+            fail('sma3-backtest', '기간 5년 단추 이상: %s (기대 시작 %s 무렵)' % (q, s5))
+        page.click('#s3-def'); wait_new()
+        q = page.evaluate("() => [S3debug.last().C.final, S3debug.S().w.join(), S3debug.S().per, S3debug.S().bot, S3debug.S().lag, S3debug.S().tax]")
+        if abs(q[0] - fin0) > 1e-9 or q[1:] != ['1,1,1', 'all', 'on', 0, 'fifo']:
+            fail('sma3-backtest', "'기본값 (실전)' 단추 뒤 결과가 처음과 다름: %s" % q)
+        # 상장 전 포함 — 배포 사이트: 재현으로 2011년 전 시작 · 재현을 못 받은 종목 없음
+        sel('s3-mode', 'pre', 180000)
+        q = page.evaluate("() => { const L = S3debug.last(); return { mode: S3debug.S().mode, from: L.dates[0], pre: L.pre, msg: document.getElementById('s3-msg').innerText }; }")
+        if q['mode'] != 'pre' or (not local and (q['from'] >= '2011-01-01' or '재현을 받지 못해' in q['msg'] or not q['pre'])):
+            fail('sma3-backtest', "자료 칸 '상장 전 포함' 이상 (기대: 재현으로 2011년 전 시작): %s" % q)
+        page.click('#s3-def'); wait_new()
+        g = page.evaluate("() => { const e = document.getElementById('g-sma3'); if (!e) return null; const r = e.getBoundingClientRect(), x = document.getElementById('s3-root').getBoundingClientRect(); return { t: e.textContent.replace(/\\s+/g, ' '), below: r.top >= x.bottom - 1, vis: r.height > 200 }; }")
+        need = ['3종 SMA 백테스트 설명서', '1 : 1 : 1', '$100,000', '2011년 3월 7일', '리밸런싱 없음', '250만 원 공제 한 번', '이익이 난 계좌들 이익 합', '5월 1일', '각 화면의 기본값', '되풀이', '따로 신고였다면', '원금 전부였다면']
+        if not g or not g['below'] or not g['vis'] or [w for w in need if w not in g['t']]:
+            fail('sma3-backtest', '설명서가 없거나 화면 아래가 아니거나 내용이 빠짐: %s' % (g and {'below': g['below'], 'vis': g['vis'], 'miss': [w for w in need if w not in g['t']]}))
+        for w in (360, 768):
+            page.set_viewport_size({'width': w, 'height': 900}); page.wait_for_timeout(250)
+            ov = page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            if ov > 0: fail('sma3-backtest', '%dpx 에서 가로 넘침 %dpx' % (w, ov))
+        page.set_viewport_size({'width': 1280, 'height': 900})
+        st = page.evaluate("() => JSON.parse(localStorage.getItem('s3-set') || 'null')")
+        if not st or st.get('v') != 1 or st.get('w') != [1, 1, 1] or st.get('joint') != 'on':
+            fail('sma3-backtest', '저장값(s3-set) 이상: %s' % st)
+        # 저장값 바로잡기: 틀린 비율·자료 칸·세금 칸 → 기본값
+        page.evaluate("() => localStorage.setItem('s3-set', JSON.stringify({ v: 1, w: [0, 0, 0], mode: 'sim', tax: 'xx', joint: 'maybe', bot: 1, per: 'rnd', cap: 5, fee: 9 }))")
+        page.goto(base + 'sma3-backtest/', wait_until='load'); wait_new()
+        q = page.evaluate("() => { const S = S3debug.S(); return [S.w.join(), S.mode, S.tax, S.joint, S.bot, S.per, S.cap, S.fee]; }")
+        if q != ['1,1,1', 'real', 'fifo', 'on', 'on', 'all', 100000, 0.1]:
+            fail('sma3-backtest', '틀린 저장값이 기본값으로 돌아가지 않음: %s' % q)
+        page.evaluate("() => { ['s3-set', 's3-scale', 's3-open'].forEach(k => localStorage.removeItem(k)); }")
+    except Exception as e:
+        fail('sma3-backtest', '3종 SMA 백테스트 검사 실패: %s' % str(e)[:300])
 
 T72BT_INDEP_JS = """() => { const L = TBdebug.last(), S = TBdebug.S(), D = L.D, cap = S.cap;
     /* 프로그램 cfg72 그대로 (aisma-auto 1cf3df4 src/ui/public/app.js — 2026-11-29 프로그램에서 72루틴을 빼며 지움) + 화면에서 고른 1회 매수금·새 사이클 */
@@ -5146,13 +5326,14 @@ def main():
             a = page.evaluate("() => { const s = document.querySelector('.auto-sum'); return s ? { vis: !!s.offsetParent, rows: s.querySelectorAll('tbody tr').length, li: s.querySelectorAll('.in-auto li').length } : null; }")
             if not a or not a['vis'] or a['rows'] < 4 or a['li'] < 2:
                 fail(r['path'], '자료 화면 자동 요약(.auto-sum)이 안 보이거나 비어 있음: %s' % a)
-        print('[2-3] 관리자 전용 화면 잠금 · 자산 속도 시뮬레이터 · SMA 200 백테스트 · SOXL SMA 160 백테스트 · SPXL SMA 200 백테스트 · 72루틴 백테스트', flush=True)
+        print('[2-3] 관리자 전용 화면 잠금 · 자산 속도 시뮬레이터 · SMA 200 백테스트 · SOXL SMA 160 백테스트 · SPXL SMA 200 백테스트 · 3종 SMA 백테스트 · 72루틴 백테스트', flush=True)
         admin_lock_check(page, base, fail, routes)
         apage = admin_page(ctx, attach)
         aspeed_check(apage, base, fail, local)
         sma200_check(apage, base, fail, local)
         soxl160_check(apage, base, fail, local)
         spxl200_check(apage, base, fail, local)
+        sma3_check(apage, base, fail, local)
         t72bt_check(apage, base, fail, local)
         print('[2-2] 커버드콜 코스피 비교 — 실제 종가(분배금 미반영)', flush=True)
         kcmp_check(page, base, fail, local)

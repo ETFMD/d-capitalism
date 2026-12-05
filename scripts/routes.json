@@ -381,6 +381,15 @@
       "desc": "QQQ가 200일 평균보다 1.4% 위면 SPXL, 10% 아래면 현금. RSI·버블 보험·나눠 사기와 수수료·양도세까지 넣은 백테스트."
     },
     {
+      "path": "sma3-backtest",
+      "admin": true,
+      "tab": "sma3",
+      "group": "invest",
+      "title": "3종 SMA 백테스트 — TQQQ SMA 200 · SOXL SMA 160 · SPXL SMA 200 비율 나눠 투자 · 양도세 합산",
+      "short": "3종 SMA 백테스트",
+      "desc": "원금을 TQQQ·SOXL·SPXL SMA 세 전략에 정한 비율로 나눠 각자 굴린 합의 백테스트. 수수료·양도세 합산 신고까지."
+    },
+    {
       "path": "vr",
       "tab": "vr",
       "group": "invest",
