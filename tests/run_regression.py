@@ -23,6 +23,8 @@
      화면(기본값 = 라이브러리 SMA 200 · 접는 설정 묶음 · 그래프 휠 확대 · 화면 숫자 = 엔진 · 표·CSV · '상장 전 포함' · 검증용 자료 = 투자전략 시뮬레이터) · 잠김(관리자 아니면 빈 화면)
      + 관리자 'SOXL SMA 160 백테스트'(/soxl-sma160/ · 같은 화면 코드 · 2026-11-05 'SOXL SMA 200'에서 이름·기본값 바꿈) — 기본값('SOXL SMA 160' = 시뮬레이터 라이브러리 #45) · 종목 칸 · 자료 칸(실전·상장 전 포함·검증용) ·
        화면 숫자 = 엔진 · 표·CSV · 하루 늦게 · 상장 전 포함(1995년 시작) · 설명서 · 저장 키가 TQQQ 화면과 따로(sx-set) · 예전 판 저장값 옮기기(pv 2)
+     + 관리자 'SPXL SMA 200 백테스트'(/spxl-sma200/ · 같은 화면 코드 · 2026-12-05 셋째 전략 후보 L1) — 기본값('SPXL SMA 200' = 시뮬레이터 라이브러리 #47) · 종목 칸 · 첫날 2008-11-05 · 첫 매수 2009-06-23 ·
+       화면 숫자 = 엔진 · 표·CSV · 하루 늦게 · 상장 전 포함 · 검증용 자료 = 시뮬레이터 · 설명서 · 저장 키 따로(sp-set) · 판이 다른 저장값(pv 1)
  10. 관리자 '72루틴 백테스트'(/72-backtest/) — 설정 = 프로그램 cfg72 · 화면 숫자 = 따로 돌린 MHV(프로그램과 같은 방식) · 표·CSV · 분포 · 상장 전 포함 · 체결 가정
 
 사용법
@@ -1175,7 +1177,8 @@ def admin_lock_check(page, base, fail, routes):
                      as: !!(window.ASPEED && ASPEED.state().ready), t7: (document.getElementById('t7-root') || { innerHTML: '' }).innerHTML.length,
                      s2: (document.getElementById('s2-root') || { innerHTML: '' }).innerHTML.length + (window.S2debug && S2debug.last() ? 1 : 0)
                          + (document.getElementById('tb-root') || { innerHTML: '' }).innerHTML.length + (window.TBdebug && TBdebug.last() ? 1 : 0)
-                         + (document.getElementById('sx-root') || { innerHTML: '' }).innerHTML.length + (window.SXdebug && SXdebug.last() ? 1 : 0),
+                         + (document.getElementById('sx-root') || { innerHTML: '' }).innerHTML.length + (window.SXdebug && SXdebug.last() ? 1 : 0)
+                         + (document.getElementById('sp-root') || { innerHTML: '' }).innerHTML.length + (window.SPdebug && SPdebug.last() ? 1 : 0),
                      robots: (document.querySelector('meta[name=robots]') || {}).content || '' }; }""", 'page-' + r['tab'])
         if not x['pg'] or not x['lock'] or x['vis'] or x['ok'] or '관리자 전용' not in x['txt']:
             fail(r['path'], '관리자 전용 화면이 잠기지 않음: %s' % x)
@@ -2076,6 +2079,160 @@ def soxl160_check(page, base, fail, local):
         page.evaluate("() => { ['sx-set', 'sx-scale', 'sx-open', 's2-set'].forEach(k => localStorage.removeItem(k)); }")
     except Exception as e:
         fail('soxl-sma160', 'SOXL SMA 160 백테스트 검사 실패: %s' % str(e)[:200])
+
+# 'SPXL SMA 200' 손잡이 (사용자 결정 2026-12-05 — 자동매매 셋째 전략 후보 L1 · 화면 SPCFG.def · 시뮬레이터 라이브러리 #47 과 같음) — 검사에 따로 적어 원본과 대조
+SP_C200 = "{ sig: 'qqq', win: '200', ul: 'spxl', eb: '1.4', xb: '10', cb: '10', cs: '10', settle: '5', ohw: '19', oh: '70', coolw: '5', cool: '80', out: 'cash', cr: '0', din: '15', dout: '30', bga: 'qqq', bgw: '300', bg: '30' }"
+SP_INDEP_JS = S2_INDEP_JS.replace('S2debug', 'SPdebug').replace('#s2-kv', '#sp-kv')
+assert 'SMB.run(D, SPdebug.S().p, o)' in SP_INDEP_JS and '#sp-kv' in SP_INDEP_JS
+
+
+def spxl200_check(page, base, fail, local):
+    """/spxl-sma200/ 관리자 'SPXL SMA 200 백테스트' (2026-12-05 사용자 요청 — 자동매매 셋째 전략 후보 L1 · 'TQQQ SMA 200'·'SOXL SMA 160'과 같은 화면 코드(S2PAGE · SPCFG))
+    · 처음 기본값 = 'SPXL SMA 200'(SP_C200 · 시뮬레이터 라이브러리 #47 과 같은 손잡이): 신호 QQQ 200일 · +1.4% · −10% · 확인 10/10 · 결제 5 · RSI(19) 70 · RSI(5) 80 · 시장 밖 현금 · 0% · 나눠 사기 15/30 · 버블 QQQ 300일 +30% · 0.1% · 선입선출 · 이자세
+    · 종목 칸(신호 QQQ·SPY·QLD·SPXL · 사는 종목 SPXL·SSO · 시장 밖 현금·SPY·QQQ·SSO · 버블 QQQ·SPY·SPXL) · 자료 칸 실전·상장 전 포함·시뮬레이터 검증용(로컬: Node 시뮬레이터 엔진과 대조)
+    · 첫 시작 가능일 2008-11-05(SPXL 상장 첫날) = 설명서 · 첫 매수 2009-06-23 = 설명서 · 화면 9칸 = 따로 돌린 엔진 · 그래프·표·CSV · 조건 바꿔 다시 계산 · 하루 늦게 · 상장 전 포함(배포: 재현으로 1990년 전 시작)
+    · 기본값 단추 · 분포(이름 · 경고 문구) · 넘침 · 저장 키 sp-set 따로(TQQQ s2-set · SOXL sx-set 을 건드리지 않음) · 판 1(pv) — 판이 다른 저장 손잡이는 새 기본값으로 · 바닥 분할매수 묶음 없음
+    (엔진 SPXL 자료 독립 검산·실전=시뮬 날짜·라이브러리 프리셋 = 화면 기본값·설명서 숫자는 tests/sma200_test.cjs ⑨)"""
+    page.set_viewport_size({'width': 1280, 'height': 900})
+    page.goto(base + 'robots.txt')   # 처음 여는 화면처럼: 이 화면 저장값을 비우고 TQQQ·SOXL 화면 저장값을 하나씩 넣어 둠 → 끝에서 그대로인지 봄
+    page.evaluate("() => { ['sp-set', 'sp-scale', 'sp-open'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('s2-set', '{\"v\":4,\"mode\":\"real\",\"p\":{\"win\":\"150\"}}'); localStorage.setItem('sx-set', '{\"v\":5,\"pv\":2,\"mode\":\"real\",\"p\":{\"win\":\"170\"}}'); }")
+    page.goto(base + 'spxl-sma200/', wait_until='load')
+    ready = "() => window.SPdebug && SPdebug.last() && SPdebug.last() !== window.__spp && document.querySelector('#sp-kv')"
+    def wait_new(ms=60000):
+        page.wait_for_function(ready, timeout=ms); page.evaluate("() => { window.__spp = SPdebug.last(); }"); page.wait_for_timeout(100)
+    try:
+        wait_new()
+    except Exception:
+        fail('spxl-sma200', 'SPXL SMA 200 백테스트 결과가 나오지 않음 (60초)'); return
+    try:
+        d = page.evaluate("""() => { const S = SPdebug.S(), ui = {}, L = SPdebug.last(); document.querySelectorAll('#sp-root select[data-k]').forEach(e => ui[e.dataset.k] = e.value);
+            const pre = Object.assign({}, SMB.PRESET, """ + SP_C200 + """); delete pre.cost;
+            const op = k => [...document.querySelectorAll('#sp-k-' + k + ' option')].map(o => o.value + (o.disabled ? '!' : '')).join();
+            return { ok: JSON.stringify(Object.keys(ui).sort().map(k => [k, ui[k]])) === JSON.stringify(Object.keys(pre).sort().map(k => [k, pre[k]])),
+                     v: [document.getElementById('sp-cap').value, document.getElementById('sp-mode').value, document.getElementById('sp-fee').value, document.getElementById('sp-tax').value, document.getElementById('sp-itax').value,
+                         [...document.querySelectorAll('#sp-per button.on')].map(b => b.dataset.p).join()],
+                     tk: [op('sig'), op('ul'), op('out'), op('bga')], fv: L.D.d[L.fv], from: L.D.d[L.from], K: [L.R.K.sig, L.R.K.ul, L.R.K.bga, L.R.K.out, L.R.K.win, L.R.K.bgw],
+                     buy0: L.R.periods.length ? L.D.d[L.R.periods[0].from] : null,
+                     title: document.querySelector('#sp-set h3').innerText, other: !!document.getElementById('s2-root') || !!document.getElementById('sx-root'), pv: S.pv, bot: !!S.bot }; }""")
+        if not d['ok'] or d['v'] != ['100000', 'real', '0.1', 'fifo', 'on', 'all'] or d['K'] != ['qqq', 'spxl', 'qqq', 'cash', 200, 300] or d['fv'] != '2008-11-05' or d['from'] != '2008-11-05' or \
+                d['buy0'] != '2009-06-23' or not d['title'].startswith('SPXL SMA 200 백테스트') or d['other'] or d['pv'] != 1 or d['bot']:
+            fail('spxl-sma200', "처음 기본값 이상 (기대: 'SPXL SMA 200' 손잡이 · 신호·버블 QQQ · 사는 종목 SPXL · 시장 밖 현금 · 첫날 2008-11-05 · 첫 매수 2009-06-23 · 판 1 · 바닥 분할매수 없음): %s" % d)
+        if d['tk'] != ['qqq,spy,qld,spxl', 'spxl,sso', 'cash,spy,qqq,sso', 'qqq,spy,spxl']:
+            fail('spxl-sma200', '종목 칸 선택지 이상 (기대: 신호 QQQ·SPY·QLD·SPXL · 사는 종목 SPXL·SSO · 시장 밖 현금·SPY·QQQ·SSO · 버블 QQQ·SPY·SPXL): %s' % d['tk'])
+        u = page.evaluate("""() => ({ secs: [...document.querySelectorAll('#sp-set details.s2-sec')].map(x => x.dataset.sec + (x.open ? '+' : '')).join(),
+            btn: [...document.querySelectorAll('#sp-set .s2-btn')].map(x => x.innerText).join('|'), modes: [...document.querySelectorAll('#sp-mode option')].map(o => o.value).join() })""")
+        if u != {'secs': 'sig,rsi,out,ease,bub,cost', 'btn': '계산|기본값 (실전)', 'modes': 'real,pre,sim'}:
+            fail('spxl-sma200', '설정 묶음·단추·자료 칸 이상 (기대: 접힌 묶음 6개 · 계산|기본값 (실전) · real,pre,sim): %s' % u)
+        g = page.evaluate("() => { const e = document.getElementById('g-spxl200'); if (!e) return null; const r = e.getBoundingClientRect(), x = document.getElementById('sp-root').getBoundingClientRect(); return { t: e.textContent.replace(/\\s+/g, ' '), below: r.top >= x.bottom - 1, vis: r.height > 200 }; }")   # 접힌 질문 답까지
+        need = ['SPXL SMA 200 백테스트 규칙 설명서', '$100,000', '2008년 11월 5일', '2009년 6월 23일에 처음 사요', 'QQQ 200일 이동평균', '19일 RSI 70 이상', '5일 RSI 80 미만', '현금 · 현금 이자 연 0%', 'SPXL을 살 때 15거래일',
+                '1/15, 1/14, 1/13', 'QQQ 300일 이동평균보다 30% 이상', '수수료 0.1%', '종가 × 1.001', '5월 1일', '250만 원', '살 때 완충 1.4%', '팔 때 완충 10%', '10% 넘게', '10거래일 이어진 날', '거래 뒤 5거래일 대기',
+                "투자전략 시뮬레이터 'SPXL SMA 200'과 같음", 'SSO(S&P 500 2배) × 1.5배', '나스닥100 지수']
+        if not g or not g['below'] or not g['vis'] or [w for w in need if w not in g['t']] or 'TQQQ를 살 때' in g['t'] or 'SOXL을 살 때' in g['t'] or '1.0025' in g['t']:
+            fail('spxl-sma200', '규칙 설명서가 없거나 화면 아래가 아니거나 기본 설정 값이 빠짐: %s' % (g and {'below': g['below'], 'vis': g['vis'], 'miss': [w for w in need if w not in g['t']]}))
+        page.click('#sp-set [data-secall="1"]'); page.wait_for_timeout(100)
+        page.wait_for_function("() => window.Chart && Chart.getChart('sp-c')", timeout=30000)
+        z = page.evaluate("() => { const c = Chart.getChart('sp-c'); return !!(window.ChartZoom && c.options.plugins.zoom && c.options.plugins.zoom.zoom.wheel.enabled && c.options.plugins.zoom.pan.enabled); }")
+        if not z: fail('spxl-sma200', '그래프 휠 확대(chartjs-plugin-zoom)가 켜지지 않음')
+        r = page.evaluate(SP_INDEP_JS, ['real', 0.1, 'fifo', True, 0])
+        if r['diff'] or not r['same'] or not r['cnt']:
+            fail('spxl-sma200', '실전 기본 결과가 따로 돌린 엔진과 다름: %s' % {k: r[k] for k in ('diff', 'same', 'cnt', 'from', 'to')})
+        fin0 = r['fin']
+        c = page.evaluate("""() => { const ch = Chart.getChart('sp-c'), R = SPdebug.last().R, ds = ch && ch.data.datasets.map(x => x.label); return ch ? [ch.data.labels.length === R.eq.length, ch.data.datasets[4].data.filter(v => v != null).length === R.rows.filter(r => r.b.length).length,
+            ch.data.datasets[5].data.filter(v => v != null).length === R.nSell, ds[0] === 'QQQ 종가' && ds[1] === '200일 평균' && ds[3] === 'SPXL 그냥 보유'] : null; }""")
+        if not c or not all(c): fail('spxl-sma200', '그래프 점 수·매수·매도 표시·이름이 엔진과 다름: %s' % c)
+        t = page.evaluate("""() => { const L = SPdebug.last(), R = L.R, D = L.D, usd = x => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const out = {}; let tr = [...document.querySelectorAll('#sp-tb tbody tr')];
+            out.year = tr.length === new Set(R.rows.map(r => D.d[r.i].slice(0, 4))).size && tr[tr.length - 1].children[1].innerText === usd(R.final);
+            document.querySelector('#sp-tab button[data-v=per]').click(); tr = [...document.querySelectorAll('#sp-tb tbody tr')]; out.per = tr.length === R.periods.length;
+            let pl = 0; R.periods.forEach(p => { pl += (p.open ? p.net + p.val : p.net) - p.spend; }); out.perSum = Math.abs(R.final - R.cap - (pl + R.divs + R.intr - R.taxPaid)) < 1e-6 * R.final;
+            out.names = tr.length > 0 && tr.every(x => x.children[1].innerText === 'SPXL');
+            document.querySelector('#sp-tab button[data-v=day]').click(); tr = [...document.querySelectorAll('#sp-day tbody tr')]; out.day1 = tr.length === Math.min(50, R.rows.length) && tr[0].children[0].innerText === D.d[R.rows[0].i];
+            out.head = [...document.querySelectorAll('#sp-day thead th')].map(x => x.innerText).indexOf('QQQ 종가') >= 0;
+            const nx = document.querySelector('#sp-tb .s2-pager .dv-pg[data-pg="2"]'); if (nx) { nx.click(); out.day2 = document.querySelector('#sp-day tbody tr').children[0].innerText === D.d[R.rows[50].i]; }
+            const lp = Math.ceil(R.rows.length / 50), lb = document.querySelector('#sp-tb .s2-pager .dv-pg[data-pg="' + lp + '"]'); if (lb) lb.click();
+            tr = [...document.querySelectorAll('#sp-day tbody tr')]; out.dayEnd = tr[tr.length - 1].children[0].innerText === D.d[L.to] && tr[tr.length - 1].children[12].innerText === usd(R.final);
+            out.bad = [...document.querySelectorAll('#sp-root td, #sp-kv b')].map(e => e.innerText).filter(x => /undefined|NaN|Infinity/.test(x)).slice(0, 3);
+            document.querySelector('#sp-tab button[data-v=year]').click(); return out; }""")
+        if not all(t[k] for k in ('year', 'per', 'perSum', 'names', 'day1', 'head', 'dayEnd')) or t.get('day2') is False or t['bad']:
+            fail('spxl-sma200', '표(연도별·보유 구간별·일자별) 이상: %s' % t)
+        with page.expect_download(timeout=15000) as dl:
+            page.click('#sp-csv')
+        raw = open(dl.value.path(), 'rb').read().decode('utf-8')
+        lines = raw.lstrip('﻿').split('\r\n')
+        cv = page.evaluate("() => { const L = SPdebug.last(); return [L.R.rows.length, L.R.final.toFixed(2), L.D.d[L.from], L.D.d[L.to]]; }")
+        if not raw.startswith('﻿') or len(lines) != cv[0] + 1 or not lines[-1].endswith(',' + cv[1]) or re.search(r'undefined|NaN', raw) or \
+                dl.value.suggested_filename != 'spxl-sma200-backtest-%s_%s.csv' % (cv[2], cv[3]) or 'QQQ 종가' not in lines[0]:
+            fail('spxl-sma200', 'CSV 이상: %d줄(기대 %d) · 이름 %s · 끝 %s' % (len(lines), cv[0] + 1, dl.value.suggested_filename, lines[-1][-30:]))
+        page.select_option('#sp-k-win', '180'); page.select_option('#sp-k-out', 'spy'); page.select_option('#sp-k-cs', '5')
+        page.select_option('#sp-tax', 'avg'); page.select_option('#sp-itax', 'off'); page.fill('#sp-fee', '')
+        page.click('#sp-run'); wait_new()
+        r = page.evaluate(SP_INDEP_JS, ['real', 0.1, 'avg', False, 0])
+        q = page.evaluate("() => [document.getElementById('sp-fee').value, SPdebug.S().p.win, SPdebug.S().p.out, SPdebug.last().R.K.out, SPdebug.last().R.K.ul, SPdebug.last().R.K.cs]")
+        if r['diff'] or not r['same'] or q != ['0.1', '180', 'spy', 'spy', 'spxl', 5]:
+            fail('spxl-sma200', '조건을 바꾼 결과가 엔진과 다름: %s · %s' % ({k: r[k] for k in ('diff', 'same')}, q))
+        fv0 = page.evaluate("() => SPdebug.last().fv")
+        page.select_option('#sp-lag', '1'); wait_new()
+        r = page.evaluate(SP_INDEP_JS, ['real', 0.1, 'avg', False, 1])
+        q = page.evaluate("() => [SPdebug.S().lag, SPdebug.last().o.lag, SPdebug.last().fv]")
+        if r['diff'] or not r['same'] or q[0] != 1 or q[1] != 1 or q[2] != fv0 + 1:
+            fail('spxl-sma200', "'하루 늦게' 결과가 엔진(lag 1)과 다르거나 시작 가능일이 하루 뒤가 아님: %s · %s" % ({k: r[k] for k in ('diff', 'same')}, q))
+        page.select_option('#sp-lag', '0'); wait_new()
+        page.click('#sp-def'); wait_new()
+        page.select_option('#sp-mode', 'pre'); wait_new(180000)
+        q = page.evaluate("""() => { const L = SPdebug.last(), S = SPdebug.S(); return { mode: S.mode, fee: S.fee, tax: S.tax, itax: S.itax, lag: S.lag,
+            same: JSON.stringify(S.p) === JSON.stringify(Object.assign({}, SMB.PRESET, """ + SP_C200 + """)), from: L.D.d[L.from], noPre: L.D.noPre,
+            spxl: L.D.lst && L.D.lst.spxl != null ? L.D.d[L.D.lst.spxl] : null, qqq: L.D.lst && L.D.lst.qqq != null ? L.D.d[L.D.lst.qqq] : null }; }""")
+        if q['mode'] != 'pre' or q['fee'] != 0.1 or q['tax'] != 'fifo' or q['itax'] != 'on' or q['lag'] != 0 or not q['same'] or \
+                (not local and (q['noPre'] or q['from'] >= '1990-01-01' or q['spxl'] != '2008-11-05' or q['qqq'] != '1999-03-10')):
+            fail('spxl-sma200', "자료 칸 '상장 전 포함' 이상 (기대: 기본값과 같은 조건 · 상장 전 재현으로 1990년 전 시작 · SPXL 상장 2008-11-05 · QQQ 상장 1999-03-10): %s" % q)
+        page.click('#sp-def'); wait_new()
+        # 검증용 자료(투자전략 시뮬레이터 자료) + 수수료 0.02% · 세금 없음 = 투자전략 시뮬레이터 SMA(같은 손잡이 = 라이브러리 'SPXL SMA 200')
+        page.select_option('#sp-mode', 'sim'); wait_new()
+        page.fill('#sp-fee', '0.02'); page.select_option('#sp-tax', 'none'); page.select_option('#sp-itax', 'off'); page.click('#sp-run'); wait_new()
+        q = page.evaluate("""() => { const L = SPdebug.last(), S = SPdebug.S(); return { from: L.D.d[L.from], to: L.D.d[L.to], fin: L.R.final, mdd: L.st.mdd, n: L.R.eq.length, p: S.p, ul: L.R.K.ul,
+            ui: [S.mode, S.fee, S.tax, S.itax], fv: L.D.d[L.fv] }; }""")
+        if q['ui'] != ['sim', 0.02, 'none', 'off'] or q['ul'] != 'spxl' or q['from'] != q['fv'] or q['from'] >= '1990-01-01':
+            fail('spxl-sma200', "검증용 자료 설정 이상 (기대: 시뮬 방식 · 0.02%% · 세금 미포함 · SPXL · 시뮬레이터 자료 첫 시작 가능일부터(상장 전 재현 포함 — 1990년 전)): %s" % {k: q[k] for k in ('ui', 'ul', 'from', 'fv')})
+        if local and shutil.which('node'):
+            pr = subprocess.run(['node', '-e', S2_SIM_JS, os.path.join(ROOT, 'scripts', 'stratsim_fit.cjs'), q['from'], q['to'], '100000', json.dumps(q['p'])], capture_output=True, text=True, timeout=120)
+            try:
+                sm = json.loads(pr.stdout.strip().splitlines()[-1])
+                if sm['first'] != q['from'] or sm['last'] != q['to'] or sm['n'] != q['n'] or abs(sm['fin'] - q['fin']) > 1e-9 * sm['fin'] or abs(sm['mdd'] - q['mdd']) > 1e-12:
+                    fail('spxl-sma200', "검증용 자료 결과가 투자전략 시뮬레이터와 다름: 화면 %s · 시뮬레이터 %s" % ({k: q[k] for k in ('from', 'to', 'fin', 'mdd')}, sm))
+            except Exception as e:
+                fail('spxl-sma200', '시뮬레이터 엔진 대조 실패: %s %s' % (e, (pr.stderr or pr.stdout)[-200:]))
+        page.click('#sp-def'); wait_new()
+        if abs(page.evaluate("() => SPdebug.last().R.final") - fin0) > 1e-9 or page.evaluate("() => SPdebug.S().mode") != 'real':
+            fail('spxl-sma200', "'기본값 (실전)' 단추 뒤 결과가 처음과 다름")
+        page.wait_for_function("() => document.querySelectorAll('#sp-dbox .r7d-k').length >= 6", timeout=60000)
+        bx = page.evaluate("""() => { const b = document.getElementById('sp-dbox'), t = b.innerText; return /undefined|NaN/.test(t) ? t.slice(0, 200) : t.indexOf('SPXL 그냥 보유') < 0 ? 'SPXL 그냥 보유 칸 없음'
+            : t.indexOf('SPXL SMA 200 이 더 높았던 시작일') < 0 || t.indexOf('SOXL SMA 160 이') >= 0 ? '이름 칸 이상' : t.indexOf('⚠ 200일 · 살 때 +1.4% · 팔 때 −10%') < 0 || t.indexOf('RSI 90/80') >= 0 ? '경고 문구 이상' : ''; }""")
+        if bx: fail('spxl-sma200', '시작일별 분포 상자에 이상한 값: %s' % bx)
+        for w in (360, 768):
+            page.set_viewport_size({'width': w, 'height': 900}); page.wait_for_timeout(250)
+            ov = page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            if ov > 0: fail('spxl-sma200', '%dpx 에서 가로 넘침 %dpx' % (w, ov))
+        page.set_viewport_size({'width': 1280, 'height': 900})
+        ls = page.evaluate("() => [localStorage.getItem('s2-set'), localStorage.getItem('sx-set'), JSON.parse(localStorage.getItem('sp-set') || 'null')]")
+        if ls[0] != '{"v":4,"mode":"real","p":{"win":"150"}}' or ls[1] != '{"v":5,"pv":2,"mode":"real","p":{"win":"170"}}' or not ls[2] or ls[2].get('v') != 5 or ls[2].get('pv') != 1 or ls[2]['p'].get('ul') != 'spxl' or 'bot' in ls[2]:
+            fail('spxl-sma200', '저장값이 TQQQ·SOXL 화면과 섞임 (기대: s2-set · sx-set 그대로 · sp-set 따로 · 판 5 · 기본값 판 1 · 바닥 분할매수 없음): %s' % ls)
+        # 저장값: 이 화면에 없는 종목(TQQQ·SOXL·SQQQ)·없는 자료 칸(xx)이 들어 있으면 기본값으로 (지금 판 1 저장값 — 손잡이는 그대로 씀)
+        page.evaluate("() => localStorage.setItem('sp-set', JSON.stringify({ v: 5, pv: 1, mode: 'xx', p: { ul: 'tqqq', sig: 'soxl', bga: 'tqqq', out: 'sqqq', win: '180' } }))")
+        page.goto(base + 'spxl-sma200/', wait_until='load'); wait_new()
+        q = page.evaluate("() => { const S = SPdebug.S(); return [S.mode, S.p.ul, S.p.sig, S.p.bga, S.p.out, S.p.win, S.p.eb, S.pv]; }")
+        if q != ['real', 'spxl', 'qqq', 'qqq', 'cash', '180', '1.4', 1]:
+            fail('spxl-sma200', '저장값 바로잡기 이상 (기대: real · spxl · qqq · qqq · cash · 180 · 빈 손잡이는 기본값 1.4 · 판 1): %s' % q)
+        # 판이 다른 저장값(pv 없음) → 손잡이는 모두 기본값 · 기간·원금·체결·수수료·세금은 그대로 · 다시 저장하면 판 1
+        page.evaluate("""() => localStorage.setItem('sp-set', JSON.stringify({ v: 5, per: '5', from: '', to: '', cap: 50000, mode: 'real', lag: 1, fee: 0.25, tax: 'avg', itax: 'off',
+            p: Object.assign({}, SMB.PRESET, """ + SP_C200 + """, { win: '210', eb: '3' }) }))""")
+        page.goto(base + 'spxl-sma200/', wait_until='load'); wait_new()
+        q = page.evaluate("""() => { const S = SPdebug.S(), want = Object.assign({}, SMB.PRESET, """ + SP_C200 + """), st = JSON.parse(localStorage.getItem('sp-set') || 'null');
+            return { p: JSON.stringify(S.p) === JSON.stringify(want), keep: [S.per, S.cap, S.mode, S.lag, S.fee, S.tax, S.itax], pv: S.pv, st: st && st.pv === 1 && st.p.win === '200' && st.p.eb === '1.4', K: SPdebug.last().R.K.sig + SPdebug.last().R.K.win }; }""")
+        if not q['p'] or q['keep'] != ['5', 50000, 'real', 1, 0.25, 'avg', 'off'] or q['pv'] != 1 or not q['st'] or q['K'] != 'qqq200':
+            fail('spxl-sma200', "판이 다른 저장값 옮기기 이상 (기대: 손잡이 = 'SPXL SMA 200' · 기간 5년·원금 50000·하루 늦게·0.25%%·이동평균·이자세 끔 그대로 · 판 1 로 저장): %s" % q)
+        page.evaluate("() => { ['sp-set', 'sp-scale', 'sp-open', 's2-set', 'sx-set'].forEach(k => localStorage.removeItem(k)); }")
+    except Exception as e:
+        fail('spxl-sma200', 'SPXL SMA 200 백테스트 검사 실패: %s' % str(e)[:200])
 
 T72BT_INDEP_JS = """() => { const L = TBdebug.last(), S = TBdebug.S(), D = L.D, cap = S.cap;
     /* 프로그램 cfg72 그대로 (aisma-auto 1cf3df4 src/ui/public/app.js — 2026-11-29 프로그램에서 72루틴을 빼며 지움) + 화면에서 고른 1회 매수금·새 사이클 */
@@ -4989,12 +5146,13 @@ def main():
             a = page.evaluate("() => { const s = document.querySelector('.auto-sum'); return s ? { vis: !!s.offsetParent, rows: s.querySelectorAll('tbody tr').length, li: s.querySelectorAll('.in-auto li').length } : null; }")
             if not a or not a['vis'] or a['rows'] < 4 or a['li'] < 2:
                 fail(r['path'], '자료 화면 자동 요약(.auto-sum)이 안 보이거나 비어 있음: %s' % a)
-        print('[2-3] 관리자 전용 화면 잠금 · 자산 속도 시뮬레이터 · SMA 200 백테스트 · SOXL SMA 160 백테스트 · 72루틴 백테스트', flush=True)
+        print('[2-3] 관리자 전용 화면 잠금 · 자산 속도 시뮬레이터 · SMA 200 백테스트 · SOXL SMA 160 백테스트 · SPXL SMA 200 백테스트 · 72루틴 백테스트', flush=True)
         admin_lock_check(page, base, fail, routes)
         apage = admin_page(ctx, attach)
         aspeed_check(apage, base, fail, local)
         sma200_check(apage, base, fail, local)
         soxl160_check(apage, base, fail, local)
+        spxl200_check(apage, base, fail, local)
         t72bt_check(apage, base, fail, local)
         print('[2-2] 커버드콜 코스피 비교 — 실제 종가(분배금 미반영)', flush=True)
         kcmp_check(page, base, fail, local)

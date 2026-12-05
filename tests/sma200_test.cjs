@@ -7,6 +7,7 @@
    · ③ 자료: 실제 일봉 달력(빠진 날 0 · 달력 밖 날 0) · 프리셋 첫 시작 가능일 = 쓰는 지표가 모두 나온 첫날(따로 계산)
    · ④ 도우미: clean(선택지 밖 → 프리셋) · stats(연평균·낙폭 식) · bh(그냥 보유 세전·세후 따로 계산) · plan(매월 첫 거래일 · 끝 20거래일 전) · one = run + stats + bh
    · ⑥ SOXL 화면(/soxl-sma160/ 'SOXL SMA 160' · 원본 SXCFG): 자료 · 기본값(= 시뮬레이터 라이브러리 'SOXL SMA 160' 손잡이) · 첫 시작 가능일 · SOXL·SOXX 를 더해도 TQQQ 쪽 결과 그대로 · ②·⑤ 를 SOXL 자료로 한 번 더
+   · ⑨ SPXL 화면(/spxl-sma200/ 'SPXL SMA 200' · 원본 SPCFG · 2026-12-05): 기본값(= 시뮬레이터 라이브러리 #47) · 종목 칸 · 첫 시작 가능일 · 설명서 숫자 · ②·⑤ 를 SPXL 자료로
    · ⑧ 바닥 분할매수 덧붙이기([SMA200-BOT] SMBB · SOXL 화면 SXCFG.bot · 2026-12-01): 끄면 SMB.run·one 과 모든 값이 같음 · 시뮬 방식 = 주 전략 계좌 + 따로 든 SOXL 계산 · 실전·세금 검산(②)에 바닥 분할매수 거래까지 · 산 날 규칙 · 도우미(낙폭 · 선행 PER 이어 붙이기 · 그날 전 값)
    실패가 있으면 'FAIL …' 줄과 종료 코드 1 */
 'use strict';
@@ -479,6 +480,60 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       check('바닥 분할매수 규칙 (단계 ' + nst + ' · 하락장 ' + nEp + ' · 합침 ' + nMg + ')', !bad.length && nst > 100 && nMg > 10, bad.slice(0, 5));
     }
   }
+  /* ── ⑨ SPXL 자료 — 관리자 'SPXL SMA 200 백테스트'(/spxl-sma200/ · src/index.html SPCFG · 2026-12-05 사용자 요청 — 자동매매 셋째 전략 후보 L1) ──
+       · 화면 설정(SPCFG)을 원본에서 그대로 꺼내 씀 · 기본값 = 시뮬레이터 라이브러리 #47 'SPXL SMA 200' 손잡이 · 종목 칸 · 첫 시작 가능일 = 설명서 글
+       · 설명서의 실제 일봉 숫자(2026-12-04 까지: 첫 매수일 · 판 까닭별 횟수 · 버블 보험 켜진 횟수·날 비율) · 실전·세금 독립 검산(②) · 실전 = 시뮬 방식 날짜(⑤) */
+  let runsP = 0;
+  const ip = src.indexOf('var SPCFG = '), SPX = ip < 0 ? null : new Function('return ' + src.slice(ip + 12, src.indexOf('};', ip) + 1))();
+  /* 'SPXL SMA 200' 손잡이 (사용자 결정 2026-12-05 — 탐색 L1 · 설정 키 qqq,200,spxl,1.4,10,10,10,5,19,70,5,80,cash,15,30,qqq,30,300) — 여기 따로 적어 원본(SPCFG.def · 라이브러리 #47)과 대조 */
+  const C200S = { sig: 'qqq', win: '200', ul: 'spxl', eb: '1.4', xb: '10', cb: '10', cs: '10', settle: '5', ohw: '19', oh: '70', coolw: '5', cool: '80', out: 'cash', cr: '0', din: '15', dout: '30', bga: 'qqq', bgw: '300', bg: '30' };
+  check('SPCFG 를 원본에서 꺼냄 (기본값 = SPXL SMA 200 · 저장 판 1 · 이름 · 주소 · 자료 칸 3가지 · 바닥 분할매수·자료 바꾸기·예전 저장값 옮기기 없음)', !!SPX && SPX.id === 'sp' && sortJ(SPX.def) === sortJ(C200S) && SPX.pv === 1 &&
+    SPX.nm === 'SPXL SMA 200' && SPX.page === 'page-spxl200' && SPX.render === 'spRender' && SPX.debug === 'SPdebug' && SPX.csv === 'spxl-sma200-backtest' && JSON.stringify(SPX.modes) === '["real","pre","sim"]' &&
+    /^SPXL SMA 200 백테스트 /.test(SPX.title) && !SPX.bot && !SPX.src && SPX.mig === false && JSON.stringify(SPX.need) === '["qqq","spxl"]', SPX);
+  {   /* 투자전략 시뮬레이터 라이브러리 'SPXL SMA 200'(#47) 프리셋 = 이 화면 기본값 (손잡이 전부 · 비용 0.1% · 양도세 22% · 원천징수 15%) · 시뮬레이터 선택지 안의 값 */
+    const vm = require('vm'), lc = { console, Math, Date, JSON, Number, String, Array, Object, Boolean, RegExp, Error, Map, Set, parseFloat, parseInt, isFinite, Infinity, NaN,
+      document: { getElementById() { return null; }, addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; } }, window: { addEventListener() {} } };
+    vm.createContext(lc); vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'stratsim', '30-library.js'), 'utf8') + ';globalThis.__L = SS_LIBRARY;', lc);
+    const L = lc.__L.filter(e => e.name === 'SPXL SMA 200'), pr = L[0] && L[0].preset, pp = pr ? Object.assign({}, pr.params) : {};
+    const cost = pp.cost, tx2 = pp.tax, wh2 = pp.wht; delete pp.cost; delete pp.tax; delete pp.wht;
+    const pe = Object.assign({}, pr ? pr.params : {}); delete pe.tax; delete pe.wht;
+    check("라이브러리 'SPXL SMA 200'(#47) 프리셋 = SPXL 화면 기본값 (손잡이 전부 · 비용 0.1% · 양도세 22% · 원천징수 15% · 번호 하나뿐 · 선택지 안)", L.length === 1 && L[0].n === 47 && pr.type === 'sma' && cost === '0.1' && tx2 === '22' && wh2 === '15' &&
+      !!SPX && sortJ(pp) === sortJ(SPX.def) && lc.__L.filter(e => e.n === 47).length === 1 && sortJ(SMB.clean(pe)) === sortJ(Object.assign({}, SMB.PRESET, pe)), [L.length, pr]);
+  }
+  if (SPX) {
+    const PS = Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8' }, SPX.def), TKS = SPX.tk;
+    check('SPXL 화면 종목은 모두 엔진이 받는 값 · 실제 일봉 있음 · 시뮬레이터 자료에도 있음 (신호 QQQ·SPY·QLD·SPXL · 사는 종목 SPXL·SSO · 시장 밖 현금·SPY·QQQ·SSO · 버블 QQQ·SPY·SPXL)',
+      ['sig', 'ul', 'out', 'bga'].every(k => TKS[k].every(v => SMB.XOPTS[k].some(o => o[0] === v) && (v === 'cash' || SPX.real.indexOf(v) >= 0 && SPX.sim.indexOf(v) >= 0 && J.series[v.toUpperCase()] && Dsim.px[v]))) &&
+      JSON.stringify(TKS) === '{"sig":["qqq","spy","qld","spxl"],"ul":["spxl","sso"],"out":["cash","spy","qqq","sso"],"bga":["qqq","spy","spxl"]}' && ['sig', 'ul', 'out', 'bga'].every(k => TKS[k].indexOf(C200S[k]) >= 0), TKS);
+    const XP = {}; for (const k of SPX.real) XP[k] = MBT.fromCagr(J.series[k.toUpperCase()]);
+    const DP = SMB.fromSeries(XP), NP = DP.d.length, fxP = MBT.fxFor(DP.d, Fx);
+    check('SPXL 자료: 상장 뒤 빠진 날 0 · 달력 밖 날 0 · 끝 = 모든 종목의 가장 이른 끝', DP.gaps.length === 0 && DP.extra.length === 0 && DP.d[NP - 1] === Object.values(DP.ends).sort()[0], [DP.gaps.slice(0, 5), DP.extra.slice(0, 5), DP.ends]);
+    const fv = SMB.firstValid(DP, PS), s200 = SMB.sma(DP.px.qqq, 200), b300 = SMB.sma(DP.px.qqq, 300), r19 = SMB.rsi(DP.px.qqq, 19), r5 = SMB.rsi(DP.px.qqq, 5);
+    let e = -1; for (let i = 0; i < NP; i++) if (s200[i] != null && b300[i] != null && r19[i] != null && r5[i] != null && DP.px.qqq[i] > 0 && DP.px.spxl[i] > 0) { e = i; break; }
+    const lst = DP.px.spxl.findIndex(v => v > 0);
+    check('SPXL 기본값 첫 시작 가능일 = 지표가 모두 나온 첫날 = SPXL 상장 첫날 2008-11-05 (QQQ 200·300일 평균 · RSI 는 QQQ 상장 1999-03 부터 이미 나옴) = 설명서 글', fv === e && fv === lst && DP.d[fv] === '2008-11-05' &&
+      src.indexOf('모든 지표가 처음 갖춰지는 2008년 11월 5일부터') > 0 && src.indexOf('2009년 6월 23일에 처음 사요') > 0, [DP.d[fv], DP.d[e], DP.d[lst]]);
+    {   /* 설명서 글의 실제 일봉 숫자 — 2026-12-04 까지 기본값 실전(수수료 0.1% · 선입선출 · 이자세)으로 셈 (자료가 늘어도 이 기간은 그대로) */
+      const to = DP.d.indexOf('2026-12-04'), R = SMB.run(DP, PS, { from: fv, to, capital: 1e5, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => fxP[i], method: 'fifo' }, rows: true });
+      const why = {}; R.periods.filter(p => p.why !== 'open').forEach(p => { why[p.why] = (why[p.why] || 0) + 1; });   /* 'open' = 끝날까지 들고 있는 구간 */
+      const hot = R.periods.filter(p => p.why === 'hot').map(p => DP.d[p.to].slice(0, 7)).join(), bel = R.periods.filter(p => p.why === 'below').map(p => DP.d[p.to]).join();
+      let on = 0, st = 0, pv = false, nd = 0; for (let i = fv; i <= to; i++) { const b = b300[i] && DP.px.qqq[i] / b300[i] - 1 >= 0.3; nd++; if (b) on++; if (b && !pv) st++; pv = b; }
+      let pk = -1, pi = 0, mdd = 0, ma = 0, mb = 0; R.eq.forEach((v, j) => { if (v > pk) { pk = v; pi = j; } if (v / pk - 1 < mdd) { mdd = v / pk - 1; ma = pi; mb = j; } });
+      check('SPXL 설명서 숫자 (2026-12-04 까지 — 첫 매수 2009-06-23 · 판 16번 = 과열 7 · 평균 아래 1(2022-05-05) · 버블 8 · 버블 보험 10번 켜짐 · 켜진 날 약 0.8% · 최대 낙폭 2011-04-29 → 2011-10-03 −54.7%)', to > 0 && DP.d[R.periods[0].from] === '2009-06-23' && R.nSell === 16 &&
+        JSON.stringify(why) === '{"bubble":8,"hot":7,"below":1}' && hot === '2010-11,2012-03,2017-02,2017-05,2018-01,2020-01,2026-05' && bel === '2022-05-05' && st === 10 && Math.round(on / nd * 1000) === 8 &&
+        DP.d[fv + ma] === '2011-04-29' && DP.d[fv + mb] === '2011-10-03' && (mdd * 100).toFixed(1) === '-54.7' &&
+        ['SPXL을 판 16번 중 과열', '7번(2010-11 · 2012-03 · 2017-02 · 2017-05 · 2018-01 · 2020-01 · 2026-05)', '200일 평균 −10% 아래가 1번(2022-05-05)', '버블 보험이 8번', '버블 보험(QQQ가 300일 평균 +30% 이상)은 10번 켜졌고 켜져 있던 날은 약 0.8%뿐', '2011년 4~10월 −54.7%'].every(t => src.indexOf(t) > 0),
+        [DP.d[R.periods[0].from], R.nSell, why, hot, bel, st, on, nd, DP.d[fv + ma], DP.d[fv + mb], mdd]);
+    }
+    const genP = (mix, every) => t => {
+      const p = {}; for (const k in SMB.OPTS) p[k] = rnd() < mix ? PS[k] : TKS[k] ? pick(TKS[k]) : pick(SMB.OPTS[k])[0];
+      if (every === 4 && t % 4 === 0) Object.assign(p, PS);
+      if (every === 3 && t % 3 === 0) p.settle = pick(['2', '3', '4', '5']);
+      return p;
+    };
+    runsP = recheck(DP, fxP, FULL ? 1200 : 250, genP(0.6, 4), 'SPXL ');
+    simDates(DP, fxP, FULL ? 800 : 200, PS, genP(0.5, 3), 'SPXL ');
+  }
   /* ── ⑦ 투자전략 시뮬레이터 세금 (2026-11-28 — 양도세 22% · 분배금 미국 원천징수 15% 선택 · SMA 추세 · 그냥 보유) ──
        · 양도세: 시뮬레이터 엔진(ssRunSma) = 이 엔진 시뮬 방식 + 양도세(선입선출) — 분배금 자료를 끄면 끝 금액·낸 세금·세후 청산이 같아야 함(무작위 손잡이 × 기간)
        · 원천징수: 늘 들고 있는 설정 = 그냥 보유 — 끝 금액 = 원금 × 가격 비 × 누적 배수 · 그냥 보유 선(ssRun9) · 요약(ssRun9 r.bhTax)과 같음
@@ -683,6 +738,6 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       check('원천징수 몫 = 실제 종가로 셈한 그날 분배금 몫 (0.1% 안 · ' + ng + '건)', ng >= 300 && wg < 1e-3, [ng, wg]);
     }
   }
-  console.log((bad ? 'FAIL ' : '') + 'sma200_test: ' + ok + '개 통과 · ' + bad + '개 실패 (시뮬레이터 대조 ' + n1 + '번 · 실전·세금 검산 TQQQ ' + runs + '번 · SOXL ' + runsX + '번 · 시뮬레이터 세금 대조 ' + taxN + '번)');
+  console.log((bad ? 'FAIL ' : '') + 'sma200_test: ' + ok + '개 통과 · ' + bad + '개 실패 (시뮬레이터 대조 ' + n1 + '번 · 실전·세금 검산 TQQQ ' + runs + '번 · SOXL ' + runsX + '번 · SPXL ' + runsP + '번 · 시뮬레이터 세금 대조 ' + taxN + '번)');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL 예외 ' + (e && e.stack || e)); process.exit(1); });

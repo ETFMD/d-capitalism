@@ -372,6 +372,15 @@
       "desc": "SOXL이 160일 평균보다 5% 위면 SOXL, 0.8% 아래면 SPY. RSI·버블 보험·나눠 사기와 수수료·양도세까지 넣은 백테스트."
     },
     {
+      "path": "spxl-sma200",
+      "admin": true,
+      "tab": "spxl200",
+      "group": "invest",
+      "title": "SPXL SMA 200 백테스트 — QQQ 200일선 SPXL 추세 매매 · 수수료·양도세 포함",
+      "short": "SPXL SMA 200 백테스트",
+      "desc": "QQQ가 200일 평균보다 1.4% 위면 SPXL, 10% 아래면 현금. RSI·버블 보험·나눠 사기와 수수료·양도세까지 넣은 백테스트."
+    },
+    {
       "path": "vr",
       "tab": "vr",
       "group": "invest",
