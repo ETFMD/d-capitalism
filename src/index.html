@@ -36263,7 +36263,9 @@ var SMB3 = (function () {
       for (it = 1; ; it++) {
         if (it > MAX) throw new Error('양도세 합산 계산이 맞춰지지 않았어요');
         Rs = act.map(function (a, i) { return one(a, o, dueOf(A, i)); });
-        var A2 = alloc(Rs); if (sameA(A, A2)) break; A = A2;
+        /* 몫이 그대로면 끝 — 끝 결과(C.A)는 마지막 계산(Rs)에서 다시 나눈 A2(같은 몫 · 차익 g 는 Rs 그대로)로: 예전엔 한 번 앞 계산의 차익이 남아
+           세액 0 인 해(몫 0 그대로)에 계좌별 차익이 몇백 원 다르게 보일 수 있었음(2026-12-06 — 분배금 때를 바꾸며 무작위 시험이 찾음) */
+        var A2 = alloc(Rs), same = sameA(A, A2); A = A2; if (same) break;
       }
     }
     var eq = new Array(n), t, i;
