@@ -1290,7 +1290,7 @@ def t72_public_check(page, base, fail, routes):
 
 ADS_TAG = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8051182229751523'
 STATIC_PAGES = ('about/', 'terms/', 'privacy/', 'disclaimer/')
-AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
+AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx', 'fedind': 'fedind'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
 HUB_GUIDE = ('me', 'pay', 'realty', 'capital')                              # 단계 해설 [HUB-GUIDE] 을 넣은 허브(영역)
 
 
@@ -4821,6 +4821,267 @@ def rates_check(page, base, fail, errs, ignorable):
     page.set_viewport_size({'width': 1440, 'height': 900})
 
 
+FEDIND_JS = """async (mock) => {
+  const W = ms => new Promise(r => setTimeout(r, ms)), R = [], ok = (n, c, i) => R.push({ name: n, ok: !!c, info: i }), $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
+  for (let i = 0; i < 100 && !(window.FIdebug && FIdebug.S.d && FIdebug.S.ch); i++) await W(100);
+  const F = FIdebug, S = F.S, d = S.d;
+  if (!d) { ok('자료를 불러오지 못함', false); return { R }; }
+  for (let i = 0; i < 100 && !S.liveAt && S.liveErr === 0; i++) await W(100);   /* 실시간 선물(배포: Worker /q · 로컬: 가짜 응답) */
+  const out = { R, live: S.liveAt > 0, rowsLive: F.futRows().filter(r => r.live).length };
+  const pn = F.pathNow();
+  out.path = pn ? { rows: pn.rows.map(r => [r.ym, r.p]), meets: pn.meets, effr: pn.effr, lo: pn.lo, hi: pn.hi, P: pn.P.map(x => ({ d: x.d, mid: x.mid, o: x.o.map(o => [o.mid, o.p]) })) } : null;
+  out.kpis = $$('#fi-kpis .fi-kpi').map(e => e.innerText);
+  out.cards = $$('#fi-grid .fi-ind').map(e => [e.getAttribute('data-ind'), e.querySelector('.fi-ind-v').childNodes[0].textContent, (e.querySelector('.fi-sig') || {}).className || '', e.innerText]);
+  out.pathRows = $$('#fi-path-t tr').map(r => r.innerText);
+  out.sepCells = $$('#fi-sep-t tbody tr').map(r => [...r.cells].map(c => (c.querySelector('b') || c).textContent.trim()));
+  out.seph = $$('#fi-seph tr').map(r => [...r.cells].map(c => c.textContent.trim()));
+  out.cal = $$('#fi-cal tr').map(r => [r.cells[0].textContent, r.cells[1].querySelector('b') ? r.cells[1].querySelector('b').textContent : '']);
+  out.dots = S.dch ? S.dch.data.datasets[0].data.length : -1;
+  out.trOut = $('#fi-tr-out') ? $('#fi-tr-out').innerText : '';
+  /* 큰 차트 */
+  const ds = k => S.ch.data.datasets.find(x => x._k === k);
+  const pc = d.ind.pcec.s, last = pc[pc.length - 1];
+  ok('처음 차트 = 근원 PCE · 기준금리(범위 위·아래) · 2% 선 · 예상치(연준 중앙값·나우캐스트·선물 경로·점도표 금리)', S.sel === 'pcec' && ds('main') && ds('pol') && ds('pol2') && ds('ref') && ds('sep') && ds('pfut') && ds('psep'),
+     S.ch.data.datasets.map(x => x._k));
+  const m = ds('main').data, ml = m[m.length - 1];
+  ok('차트 마지막 점 = 자료 마지막 달 값', ml.x === Date.parse(last[0] + '-01') / 864e5 && Math.abs(ml.y - last[1]) < 1e-9, [ml, last]);
+  ok('2% 목표 선', ds('ref').data.every(p => p.y === 2));
+  const sepD = ds('sep').data, P = d.sep, yi = P.cols.indexOf(String(new Date(sepD[0].x * 864e5).getUTCFullYear()));
+  ok('연준 전망 점 = SEP 근원 PCE 중앙값 · 중심 경향 막대', yi >= 0 && sepD[0].y === P.v.pcec.md[yi] && sepD[0].lo === P.v.pcec.ct[yi][0] && sepD[0].hi === P.v.pcec.ct[yi][1], [sepD[0], P.v.pcec]);
+  const T = d.tgt[d.tgt.length - 1], pol = ds('pol').data, pol2 = ds('pol2').data;
+  ok('기준금리 선 끝 = 지금 목표 범위', pol[pol.length - 1].y === T[2] && pol2[pol2.length - 1].y === T[1], [pol.slice(-1), T]);
+  const x10 = S.ch.scales.x.min;
+  ok('10년 기간(시작 = 마지막 자료 − 10년)', Math.abs(x10 - (Date.parse(last[0] + '-01') / 864e5 - 3653)) <= 1, x10);
+  $('#fi-per [data-per="ALL"]').click(); await W(60);
+  ok('전체 → 첫 자료부터', S.ch.scales.x.min === Date.parse(pc[0][0] + '-01') / 864e5, S.ch.scales.x.min);
+  $('#fi-per [data-per="1Y"]').click(); await W(60);
+  ok('1년 → 예상치(내년 말까지) 포함 · 시작 = 마지막 − 1년', Math.abs(S.ch.scales.x.min - (Date.parse(last[0] + '-01') / 864e5 - 365)) <= 1 && S.ch.scales.x.max > Date.parse(last[0] + '-01') / 864e5 + 30, [S.ch.scales.x.min, S.ch.scales.x.max]);
+  $('#fi-fc').click(); await W(60);
+  ok('예상치 끄기 → 예상 점·선 없음 · 끝 = 마지막 자료', !ds('sep') && !ds('nc') && !ds('pfut') && S.ch.scales.x.max === Date.parse(last[0] + '-01') / 864e5, S.ch.data.datasets.map(x => x._k));
+  $('#fi-fc').click(); $('#fi-ovl').click(); await W(60);
+  ok('기준금리 끄기 → 기준금리 선 없음', !ds('pol') && !ds('pfut'), S.ch.data.datasets.map(x => x._k));
+  $('#fi-ovl').click(); await W(60);
+  const sel = $('#fi-sel'); sel.value = 'nfp'; sel.dispatchEvent(new Event('change', { bubbles: true })); await W(80);
+  const nf = d.ind.nfp.s, nl = nf[nf.length - 1];
+  ok('비농업 일자리: 막대 · 만 명(천 명 ÷ 10) · 기준금리는 오른쪽 축', ds('main').type === 'bar' && Math.abs(ds('main').data[ds('main').data.length - 1].y - nl[1] / 10) < 1e-9 && ds('pol').yAxisID === 'y2' && S.ch.options.scales.y2.display, [ds('main').type, ds('pol').yAxisID]);
+  $('#fi-alt-c').click(); await W(80);
+  const a3 = d.ind.nfp.a3;
+  ok('3개월 평균 켜기 → 보조 선 = a3', ds('alt') && Math.abs(ds('alt').data[ds('alt').data.length - 1].y - a3[a3.length - 1][1] / 10) < 1e-9);
+  sel.value = 'jolts'; sel.dispatchEvent(new Event('change', { bubbles: true })); await W(80); $('#fi-alt-c').click(); await W(80);
+  const vu = d.ind.jolts.vu;
+  ok('구인 건수 → 실업자 1명당 구인(배) 로 바꿔 보기 · 1배 선', Math.abs(ds('main').data[ds('main').data.length - 1].y - vu[vu.length - 1][1]) < 1e-9 && ds('ref').data[0].y === 1, ds('main').data.slice(-1));
+  sel.value = 'cpi'; sel.dispatchEvent(new Event('change', { bubbles: true })); await W(80);
+  ok('CPI: 기준선 2.4%(2% 목표와 맞는 CPI) · 나우캐스트 점(아직 발표 안 된 달)', ds('ref').data[0].y === 2.4 && (!ds('nc') || ds('nc').data.length >= 2), ds('nc') && ds('nc').data);
+  sel.value = 'pcec'; sel.dispatchEvent(new Event('change', { bubbles: true })); $('#fi-per [data-per="10Y"]').click(); await W(80);
+  /* 손가락 값 */
+  const cv = $('#fi-chart'), rc = cv.getBoundingClientRect(), a = S.ch.chartArea;
+  cv.dispatchEvent(new MouseEvent('mousemove', { clientX: rc.left + a.left + (a.right - a.left) * 0.5, clientY: rc.top + a.top + 30, bubbles: true })); await W(60);
+  ok('차트 위 손가락 값(근원 PCE · 기준금리)', $('#fi-tip').style.display === 'block' && /근원 PCE/.test($('#fi-tip').innerText) && /기준금리/.test($('#fi-tip').innerText), $('#fi-tip').innerText);
+  cv.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
+  /* 카드 누르기 → 차트 */
+  $('[data-ind="unrate"]').click(); await W(80);
+  ok('실업률 카드 누르기 → 차트가 실업률 · 기준선 = 연준 장기 실업률', S.sel === 'unrate' && ds('ref').data[0].y === P.v.unrate.md[P.cols.indexOf('LR')] && $('#fi-sel').value === 'unrate', [S.sel, ds('ref').data[0]]);
+  $('#fi-grp [data-grp="job"]').click(); await W(60);
+  ok('고용 묶음 → 고용 카드 5개', $$('#fi-grid .fi-ind').length === 5 && $$('#fi-grid .fi-ind').every(e => ['unrate', 'nfp', 'claims', 'jolts', 'sahm'].includes(e.getAttribute('data-ind'))), $$('#fi-grid .fi-ind').map(e => e.getAttribute('data-ind')));
+  $('#fi-grp [data-grp="all"]').click(); await W(60);
+  /* 테일러 준칙 — 값 바꾸기 */
+  const rs = $('#fi-tr-rs'); rs.value = '1'; rs.dispatchEvent(new Event('input', { bubbles: true })); await W(60);
+  out.trOut1 = $('#fi-tr-out').innerText;
+  $('#fi-tr-r').value = 'bal'; $('#fi-tr-r').dispatchEvent(new Event('change', { bubbles: true })); await W(60);
+  out.trOutBal = $('#fi-tr-out').innerText;
+  $('#fi-tr-reset').click(); await W(60);
+  ok('테일러 기본값으로 → 처음 값', $('#fi-tr-out').innerText === out.trOut && rs.value === '', [$('#fi-tr-out').innerText.slice(0, 80)]);
+  /* 공유 상태 */
+  const X = window.dcStateX && window.dcStateX['fed-indicators'];
+  X.set({ sel: 'gdp', per: '5Y', grp: 'gro', ovl: 0, alt: 0, fc: 1, ti: 'cpic', tr: 'bal', rs: '0.8', us: '4.4' }); await W(80);
+  const g = X.get();
+  ok('공유 링크·내 저장함 상태 왕복', g.sel === 'gdp' && g.per === '5Y' && g.grp === 'gro' && !g.ovl && g.ti === 'cpic' && g.tr === 'bal' && g.rs === '0.8' && S.sel === 'gdp' && !ds('pol') && $$('#fi-grid .fi-ind').length === 1, g);
+  X.set(X.def); await W(80);
+  ok('기본값으로 되돌리기', S.sel === 'pcec' && S.per === '10Y' && S.ovl === 1 && $$('#fi-grid .fi-ind').length === 14, X.get());
+  /* 미국 서머타임 → 한국 시간 */
+  const k = ms => new Date(ms + 9 * 3600e3).toISOString().slice(0, 16);
+  ok('미국 동부 → 한국 시간 (서머타임 시작·끝 주변)', k(F.et2ms('2027-03-12', 8, 30)) === '2027-03-12T22:30' && k(F.et2ms('2027-03-15', 8, 30)) === '2027-03-15T21:30'
+     && k(F.et2ms('2026-10-30', 14, 0)) === '2026-10-31T03:00' && k(F.et2ms('2026-11-02', 14, 0)) === '2026-11-03T04:00' && k(F.et2ms('2027-01-05', 10, 0)) === '2027-01-06T00:00',
+     [k(F.et2ms('2027-03-12', 8, 30)), k(F.et2ms('2027-03-15', 8, 30)), k(F.et2ms('2026-10-30', 14, 0)), k(F.et2ms('2026-11-02', 14, 0))]);
+  const txt = $('#page-fedind').innerText;
+  ok('화면에 NaN·undefined·null·Infinity 없음', !/NaN|undefined|null|Infinity/.test(txt), (txt.match(/.{0,30}(NaN|undefined|null|Infinity).{0,30}/) || [''])[0]);
+  ok('설명글 · 자주 묻는 질문 8개 · 자동 요약', $$('#page-fedind .guide .g-faq').length === 8 && !!$('#asum-fedind') && $('#asum-fedind').innerText.length > 600, [$$('#page-fedind .guide .g-faq').length]);
+  out.trDef = F.trDefaults();
+  /* 경로 계산 합성 예: 앞에서 풀기(이른 날 회의가 잇달아)·달 마지막 날 회의·선물이 끊긴 달 — 지금 일정만으로는 안 쓰이는 길까지 */
+  const mk = (a, n, f) => { const r = []; for (let i = 0; i < n; i++) { const y = +a.slice(0, 4), mo = +a.slice(5, 7) - 1 + i; r.push({ ym: (y + Math.floor(mo / 12)) + '-' + ('0' + (mo % 12 + 1)).slice(-2), p: f(i) }); } return r; };
+  out.syn = [
+    { rows: mk('2027-02', 6, i => 96.10 - 0.11 * i - (i % 2) * 0.013), meets: ['2027-03-03', '2027-04-02', '2027-05-30'], effr: 3.90 },
+    { rows: mk('2027-01', 5, i => 96.00 - 0.07 * i), meets: ['2027-01-31', '2027-03-18', '2027-04-30'], effr: 3.95 },
+    { rows: mk('2027-01', 4, i => 95.80 + 0.05 * i), meets: ['2027-01-27', '2027-02-10', '2027-03-24', '2027-06-16'], effr: 4.12 },
+    { rows: mk('2026-12', 13, i => 96.11 - 0.03 * i * i / 4), meets: ['2026-12-09', '2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-10-27', '2027-11-17'], effr: 3.89 }
+  ].map(sc => ({ rows: sc.rows.map(r => [r.ym, r.p]), meets: sc.meets, effr: sc.effr, got: F.pathCalc(sc.rows, sc.meets, sc.effr, '0000').map(x => [x.d, x.post, x.how]) }));
+  return out;
+}"""
+
+
+def _fi_path(rows, meets, effr):
+    """[FEDIND] 시장 예상 경로 — 화면(pathCalc)과 따로 짠 같은 방식 (CME 고정점 · 앞·뒤 풀기 중 오차 덜 커지는 쪽)"""
+    import calendar as _cal
+    R = {ym: 100 - p for ym, p in rows}
+    ymadd = lambda m, k: '%04d-%02d' % (int(m[:4]) + (int(m[5:7]) - 1 + k) // 12, (int(m[5:7]) - 1 + k) % 12 + 1)
+    M = sorted(d for d in meets if d[:7] in R)
+    has = {d[:7] for d in M}
+    X = []
+    for d in M:
+        ym = d[:7]; N = _cal.monthrange(int(ym[:4]), int(ym[5:]))[1]; a = int(d[8:]); nx, pv = ymadd(ym, 1), ymadd(ym, -1)
+        X.append(dict(d=d, ym=ym, N=N, a=a, b=N - a, A=R[ym], postA=R[nx] if nx not in has and nx in R else None, preA=R[pv] if pv not in has and pv in R else None))
+    INF = 1e9
+    for i, x in enumerate(X):
+        if x['preA'] is not None: pr, ep = x['preA'], 1
+        elif i == 0: pr, ep = effr, 0.5
+        elif X[i - 1]['ym'] == ymadd(x['ym'], -1) and X[i - 1]['pf'] is not None: pr, ep = X[i - 1]['pf'], X[i - 1]['ef']
+        else: pr, ep = None, INF
+        x['prf'] = pr
+        if x['postA'] is not None: x['pf'], x['ef'] = x['postA'], 1
+        elif pr is not None and x['b'] > 0: x['pf'], x['ef'] = (x['A'] * x['N'] - pr * x['a']) / x['b'], x['N'] / x['b'] + x['a'] / x['b'] * ep
+        else: x['pf'], x['ef'] = None, INF
+    for i in range(len(X) - 1, -1, -1):
+        x = X[i]; y = X[i + 1] if i + 1 < len(X) else None
+        if x['postA'] is not None: x['pb'], x['eb'] = x['postA'], 1
+        elif y and y['ym'] == ymadd(x['ym'], 1) and y['qb'] is not None: x['pb'], x['eb'] = y['qb'], y['eq']
+        else: x['pb'], x['eb'] = None, INF
+        if x['preA'] is not None: x['qb'], x['eq'] = x['preA'], 1
+        elif x['pb'] is not None: x['qb'], x['eq'] = (x['A'] * x['N'] - x['pb'] * x['b']) / x['a'], x['N'] / x['a'] + x['b'] / x['a'] * x['eb']
+        else: x['qb'], x['eq'] = None, INF
+    out = []
+    for x in X:
+        post = x['pf'] if x['ef'] <= x['eb'] else x['pb']
+        if post is None:
+            break
+        out.append((x['d'], post))
+    return out
+
+
+def fedind_check(page, base, fail, errs, ignorable, local):
+    """[FEDIND] 연준 금리 결정 지표 (/fed-indicators/) — 카드·차트·선물 경로 확률(따로 계산과 비교)·점도표·SEP·테일러 준칙(따로 계산)·한국 시간(서머타임)
+    · 발표 일정 · 공유 상태 · 실시간 선물(배포 = Worker /q · 로컬 = 가짜 시세) · 휴대폰 넘침 · 콘솔 오류 · 자료 신선도(배포)"""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo as _Z
+    errs.clear()
+    d = json.load(open(os.path.join(ROOT, 'data', 'fedind.json'), encoding='utf-8')) if local else json.loads(http_text(base + 'data/fedind.json'))
+    bump = {}
+    if local:   # 실시간 경로: Worker /q 대신 가짜 시세(자료 값 + 0.01 · 첫 달만 −0.02) — 화면이 실시간 값으로 다시 계산하는지
+        for i, r in enumerate(d['fut']['rows']):
+            bump[r[1]] = round(r[2] + (-0.02 if i == 0 else 0.01), 4)
+        def h(route):
+            s = urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query).get('s', [''])[0]
+            if s in bump:
+                route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}, body=json.dumps({'s': s, 'p': bump[s], 't': int(time.time()), 'ses': 'reg'}))
+            else:
+                route.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}')
+        page.route(re.compile(r'.*/q\?s=.*'), h)
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(base + 'fed-indicators/', wait_until='load'); page.wait_for_timeout(600)
+    o = page.evaluate(FEDIND_JS, bool(local))
+    for t in o['R']:
+        if not t['ok']:
+            fail('fedind', '%s%s' % (t['name'], (' — ' + str(t.get('info'))[:300]) if t.get('info') else ''))
+    if 'path' not in o:
+        return
+    # 실시간 선물
+    if not o['live'] or o['rowsLive'] < len(d['fut']['rows']) - 1:
+        fail('fedind', '실시간 선물 시세를 받지 못함 (live %s · %d/%d)' % (o['live'], o['rowsLive'], len(d['fut']['rows'])))
+    P = o['path']
+    if local and P and abs(P['rows'][0][1] - bump[d['fut']['rows'][0][1]]) > 1e-9:
+        fail('fedind', '화면 계산이 실시간(가짜) 시세가 아닌 자료 값을 씀 %s' % P['rows'][:2])
+    # 시장 예상 경로 = 따로 계산
+    if not P or not P['P']:
+        fail('fedind', '시장 예상 경로가 비었음')
+    else:
+        T = d['tgt'][-1]; mid0 = (T[1] + T[2]) / 2; spread = P['effr'] - mid0
+        mine = _fi_path(P['rows'], P['meets'], P['effr'])
+        nyd = _dt.datetime.now(_Z('America/New_York'))
+        want_m = [m['d'] for m in d['meet'] if m['d'] > nyd.date().isoformat() or (m['d'] == nyd.date().isoformat() and nyd.hour < 14)]
+        if P['meets'] != want_m:
+            fail('fedind', '경로 계산에 쓴 회의 목록 ≠ 앞으로 회의(미국 동부 14시 전 포함) %s / %s' % (P['meets'][:3], want_m[:3]))
+        got = [(x['d'], x['mid']) for x in P['P']]
+        exp = [(dd, post - spread) for dd, post in mine if dd in [g[0] for g in got]]
+        if len(got) < 6 or [g[0] for g in got] != [e[0] for e in exp] or any(abs(g[1] - e[1]) > 1e-9 for g, e in zip(got, exp)):
+            fail('fedind', '시장 예상 경로 ≠ 따로 계산 %s / %s' % (got[:4], exp[:4]))
+        for x in P['P']:
+            s_ = sum(q[1] for q in x['o'])
+            m_ = sum(q[0] * q[1] for q in x['o'])
+            if abs(s_ - 1) > 1e-9 or abs(m_ - x['mid']) > 0.0013 or any(abs((q[0] - mid0) / 0.25 - round((q[0] - mid0) / 0.25)) > 1e-9 for q in x['o']):
+                fail('fedind', '%s 확률 합·기댓값·범위 단위 이상 %s mid %.4f' % (x['d'], x['o'], x['mid'])); break
+        hows = set()
+        for sc in o.get('syn', []):
+            exp = _fi_path(sc['rows'], sc['meets'], sc['effr'])
+            got = [(g[0], g[1]) for g in sc['got']]; hows |= {g[2] for g in sc['got']}
+            if [g[0] for g in got] != [e[0] for e in exp] or any(abs(g[1] - e[1]) > 1e-9 for g, e in zip(got, exp)):
+                fail('fedind', '경로 계산(합성 예 %s) ≠ 따로 계산 %s / %s' % (sc['meets'][:2], got[:3], exp[:3])); break
+        if o.get('syn') and not {'fwd', 'back', 'next'} <= hows:
+            fail('fedind', '합성 예가 앞에서·뒤에서·다음 달 고정 풀기를 모두 거치지 않음 %s' % hows)
+        if not re.search(r'\d+%', o['pathRows'][0]) or len(o['pathRows']) != len(P['P']):
+            fail('fedind', '회의별 확률 표 줄 수·확률 %s' % o['pathRows'][:2])
+    # 위 카드: 기준금리 · 다음 FOMC(한국 시간)
+    T = d['tgt'][-1]
+    if not o['kpis'] or ('%.2f~%.2f%%' % (T[1], T[2])) not in o['kpis'][0]:
+        fail('fedind', '기준금리 카드 ≠ 자료 %s / %s' % (o['kpis'][:1], T))
+    now = _dt.datetime.now(_dt.timezone.utc)
+    nxt = next((m for m in d['meet'] if _dt.datetime(*map(int, m['d'].split('-')), 14, tzinfo=_Z('America/New_York')) > now - _dt.timedelta(hours=1)), None)
+    if nxt:
+        kt = _dt.datetime(*map(int, nxt['d'].split('-')), 14, tzinfo=_Z('America/New_York')).astimezone(_Z('Asia/Seoul'))
+        want = '%d월 %d일(%s) %02d:%02d' % (kt.month, kt.day, '월화수목금토일'[kt.weekday()], kt.hour, kt.minute)
+        if len(o['kpis']) < 2 or want not in o['kpis'][1]:
+            fail('fedind', '다음 FOMC 한국 시간 ≠ %s (%s)' % (want, o['kpis'][1:2]))
+    # 지표 카드 값 = 자료 마지막 값
+    cards = {c[0]: c for c in o['cards']}
+    if len(cards) != 14:
+        fail('fedind', '지표 카드 %d개 (기대 14)' % len(cards))
+    for k, fmt in (('pcec', lambda v: '%.1f%%' % v), ('unrate', lambda v: '%.1f%%' % v), ('nfp', lambda v: ('+' if v > 0 else '−' if v < 0 else '') + '%.1f만 명' % abs(v / 10)), ('gdp', lambda v: ('−' if v < 0 else '') + '%.1f%%' % abs(v))):
+        v = d['ind'][k]['s'][-1][1]
+        if k in cards and cards[k][1].strip() != fmt(v):
+            fail('fedind', '%s 카드 값 %r ≠ 자료 %r' % (k, cards[k][1], fmt(v)))
+    pv = d['ind']['pcec']['s'][-1][1]
+    want_sig = 'fi-sig-hawk' if pv - 2 > 0.5 else 'fi-sig-dove' if pv - 2 < -0.5 else 'fi-sig-neu'
+    if 'pcec' in cards and want_sig not in cards['pcec'][2]:
+        fail('fedind', '근원 PCE 신호 %s ≠ 기대 %s (값 %.2f)' % (cards['pcec'][2], want_sig, pv))
+    # 점도표 · SEP 표
+    S = d['sep']
+    if o['dots'] != sum(sum(r) for r in S['dots']['n']):
+        fail('fedind', '점도표 점 수 %d ≠ 자료 %d' % (o['dots'], sum(sum(r) for r in S['dots']['n'])))
+    ff = o['sepCells'][0] if o['sepCells'] else []
+    want = ['%.1f' % v if v is not None else '—' for v in S['v']['ff']['md']]
+    if ff[1:] != want:
+        fail('fedind', 'SEP 표 기준금리 줄 %s ≠ 자료 %s' % (ff, want))
+    if len(o['seph']) != min(8, len(d['seph'])) or o['seph'][0][0] != '%d.%d.%d' % tuple(map(int, d['seph'][-1]['d'].split('-'))):
+        fail('fedind', '지난 점도표 표 %s' % o['seph'][:1])
+    # 테일러 준칙 = 따로 계산 (기본: r* = 장기 기준금리 − 2 · u* = 장기 실업률 · 근원 PCE · 테일러 1993)
+    LR = S['cols'].index('LR'); rs = round((S['v']['ff']['md'][LR] - 2) * 100) / 100; us = S['v']['unrate']['md'][LR]
+    pi = dict(map(tuple, d['ind']['pcec']['s'])); u = dict(map(tuple, d['ind']['unrate']['s']))
+    m_ = max(k for k in pi if k in u)
+    for txt, r_, b_ in ((o['trOut'], rs, 1), (o['trOut1'], 1.0, 1), (o['trOutBal'], 1.0, 2)):
+        rule = r_ + pi[m_] + 0.5 * (pi[m_] - 2) + b_ * (us - u[m_])
+        mm = re.search(r'규칙 금리.*?\n?.*?(−?\d+\.\d\d)%', txt, re.S)
+        if not mm or abs(float(mm.group(1).replace('−', '-')) - round(rule, 2)) > 0.0051:
+            fail('fedind', '테일러 규칙 금리 %s ≠ 따로 계산 %.2f (r*=%s · ×%d)' % (mm and mm.group(1), rule, r_, b_))
+    # 발표 일정: 시간 순 · 다음 FOMC 줄
+    if not o['cal'] or not any('FOMC' in c[1] for c in o['cal']):
+        fail('fedind', '발표 일정에 FOMC 없음 %s' % o['cal'][:3])
+    # 휴대폰
+    for w in (360, 390):
+        page.set_viewport_size({'width': w, 'height': 800}); page.wait_for_timeout(300)
+        r = page.evaluate("() => [document.documentElement.scrollWidth, innerWidth, getComputedStyle(document.querySelector('#fi-cal tr')).display, getComputedStyle(document.querySelector('#fi-path-t tr')).display]")
+        if r[0] > r[1] + 1:
+            fail('fedind', '휴대폰(%d)에서 가로 넘침 %s' % (w, r))
+        if r[2] != 'grid' or r[3] != 'grid':
+            fail('fedind', '휴대폰(%d) 발표 일정·확률 표가 카드 줄이 아님 %s' % (w, r))
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    for t in [t for t, u_ in errs if not ignorable(t, u_)][:3]:
+        fail('fedind', '콘솔 오류: ' + t[:200])
+    if local:
+        page.unroute(re.compile(r'.*/q\?s=.*'))
+    else:   # 자료 신선도: 하루 한 번은 반드시 다시 씀(선물 6시간 규칙) → 36시간 넘으면 갱신 멈춤
+        age = (now - _dt.datetime.fromisoformat(d['updated'].replace('Z', '+00:00'))).total_seconds() / 3600
+        if age > 36:
+            fail('fedind', '연준 지표 자료가 %.0f시간 동안 갱신되지 않음 (update-fedind 워크플로 확인)' % age)
+
+
 def semis_check(page, base, fail, errs, ignorable):
     """[SEMIS] SOX와 NYSE 반도체 지수 분석 (/semiconductor-index/) — 화면 흐름 SEMIS_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류 · 자료 갱신 멈춤"""
     errs.clear()
@@ -5198,6 +5459,13 @@ def main():
         print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'rates_test: 출력 없음', flush=True)
         if _r.returncode != 0:
             fail('rates', '전세계 금리 자료 검사 실패: ' + (' | '.join(l for l in _r.stdout.splitlines() if l.startswith('FAIL')) or _r.stderr.strip())[:400])
+
+    # [FEDIND] 연준 금리 결정 지표: data/fedind.json 형식·값 범위·SEP·점도표 중앙값·선물 · 읽기·계산 함수 — 네트워크 없이
+    if not a.etf_audit:
+        _r = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'fedind_test.py')], capture_output=True, text=True, timeout=120)
+        print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'fedind_test: 출력 없음', flush=True)
+        if _r.returncode != 0:
+            fail('fedind', '연준 지표 자료 검사 실패: ' + (' | '.join(l for l in _r.stdout.splitlines() if l.startswith('FAIL')) or _r.stderr.strip())[:400])
 
     # [SEMIS] 반도체 지수 분석: data/semis/*.json 형식·기준일까지 = 파이프라인 게시본·기준일 뒤 PER = 가격 변화·기업 표·시가총액 단위 — 네트워크 없이
     if not a.etf_audit:
@@ -6269,6 +6537,10 @@ def main():
         if 'world-rates/' in paths:
             print('[5b] 전세계 금리', flush=True)
             rates_check(page, base, fail, errs, ignorable)
+        # [FEDIND] 연준 금리 결정 지표 — 카드 = 자료 · 차트(기간·지표·보조 선·예상치·기준금리) · 선물 경로 확률 = 따로 계산 · 실시간 선물 · 점도표·SEP · 테일러 준칙 = 따로 계산 · 한국 시간(서머타임) · 공유 상태 · 휴대폰
+        if 'fed-indicators/' in paths:
+            print('[5b-1] 연준 금리 결정 지표', flush=True)
+            fedind_check(page, base, fail, errs, ignorable, local)
         # [SEMIS] SOX와 NYSE 반도체 지수 분석 — 카드 = summary · 구성 종목 표(정렬·찾기·분야)·기업 상세(타일·14차트·기간 표·분기/연간)·PER 추이(요약 = summary·기간·선 끄기·설명창·기준일 뒤 표시)·SOXQ 상장선·공유 상태·주소 #·휴대폰 넘침
         if 'semiconductor-index/' in paths:
             print('[5b-2] 반도체 지수 분석', flush=True)

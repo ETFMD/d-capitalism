@@ -299,6 +299,14 @@
       "desc": "미국·한국·일본·중국·대만·유럽 등 50여 나라 기준금리를 처음부터 비교하고 금리 발표 일정과 지난 모든 결정을 봅니다."
     },
     {
+      "path": "fed-indicators",
+      "tab": "fedind",
+      "group": "invest",
+      "title": "연준 금리 결정 지표 — PCE·CPI 물가, 실업률·일자리, 점도표, 금리 인상·인하 확률",
+      "short": "연준 금리 결정 지표",
+      "desc": "연준(FOMC)이 기준금리를 정할 때 보는 물가·고용·성장 지표와 점도표, 연방기금 선물 금리 확률을 과거·현재·예상치까지 봅니다."
+    },
+    {
       "path": "semiconductor-index",
       "tab": "semis",
       "group": "invest",

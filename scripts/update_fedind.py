@@ -31,7 +31,7 @@
   · 파생 값은 여기서 계산해 화면은 그리기만: 전년 대비(%) · 3개월 연율(%) · 전월 대비 증감(천 명) · 3개월 평균 · 4주 평균 · 구인/실업자 비율
   · 달 사이에 빠진 달(예: 2025-10 정부 업무 정지로 CPI 미발표)은 메우지 않음 — 그 달·그 달을 기준으로 하는 전년 대비는 비움
   · 선물만 바뀐 경우(장중) 6시간에 한 번만 파일을 다시 씀 — 화면은 실시간 시세를 따로 받으므로 커밋이 너무 잦지 않게
-  · BLS API v1 은 하루 25번 제한 → 발표일(BLS 일정의 CPI·고용·JOLTS 당일·다음 날)에는 3시간마다, 그 밖에는 하루 한 번만 부름
+  · BLS API v1 은 하루 25번 제한 → CPI·고용·JOLTS 발표 시각이 지났는데 받아 둔 자료에 그 달이 없을 때(발표 뒤 첫 실행 = 1시간 안)와 20시간마다만 부름
 """
 import csv, datetime, hashlib, html, io, json, os, re, sys, time, urllib.request
 import concurrent.futures as cf
@@ -136,6 +136,23 @@ def bls_update(raw, year, full=False):
                 raise ValueError('BLS %s %d~%d 비어 있음' % (k, y0, y1))
             have.setdefault(k, {}).update(got.get(k, {}))
     raw['bls_at'] = int(time.time())
+
+
+BLS_REL = {'cpi': ('CUUR0000SA0', 8, 30), 'jobs': ('LNS14000000', 8, 30), 'jolts': ('JTS000000000000000JOL', 10, 0)}   # 발표 종류 → 확인할 계열 · 발표 시각(미국 동부)
+
+
+def bls_due(raw, cal, now):
+    """('cpi' 같은 이름 | '', 마지막으로 받은 뒤 초) — 이미 발표 시각이 지났는데(3분 여유) 받아 둔 자료에 그 기준 달이 아직 없으면 그 발표 이름"""
+    have = raw.get('bls', {})
+    for c in cal:
+        k = BLS_REL.get(c['k'])
+        if not k or not re.match(r'^\d{4}-\d{2}$', c.get('ref', '')):
+            continue
+        y, m, dd = map(int, c['d'].split('-'))
+        t = datetime.datetime(y, m, dd, k[1], k[2], tzinfo=NYT) + datetime.timedelta(minutes=3)
+        if t <= now <= t + datetime.timedelta(days=3) and c['ref'] not in have.get(k[0], {}):
+            return c['k'], time.time() - raw.get('bls_at', 0)
+    return '', time.time() - raw.get('bls_at', 0)
 
 
 def parse_bea_line(line, codes):
@@ -730,14 +747,12 @@ def main():
     d['cal'] = step('발표 일정', lambda: calendar(today), None)
     if d['cal'] is None:
         d['cal'] = [c for c in old.get('cal', []) if c['d'] >= today.isoformat()]
-    # BLS: 발표일(미국 날짜 기준 당일·다음 날)이면 3시간마다 · 아니면 20시간마다 (v1 하루 25번 제한)
-    rel = {c['d'] for c in d['cal'] + old.get('cal', []) if c['k'] in ('cpi', 'jobs', 'jolts')}
-    hot = today_ny.isoformat() in rel or (today_ny - datetime.timedelta(1)).isoformat() in rel
-    gap = time.time() - raw.get('bls_at', 0)
-    if gap > (3 if hot else 20) * 3600 or any(not raw.get('bls', {}).get(k) for k in BLS_IDS) or os.environ.get('FEDIND_BLS'):
-        step('BLS 물가·고용', lambda: bls_update(raw, today_ny.year))
+    # BLS(v1 하루 25번 제한): 발표가 났는데 아직 그 달 자료가 없으면 매 실행(발표 뒤 첫 실행 = 1시간 안) · 아니면 20시간마다
+    due, gap = bls_due(raw, d['cal'] + old.get('cal', []), now)
+    if due or gap > 20 * 3600 or any(not raw.get('bls', {}).get(k) for k in BLS_IDS) or os.environ.get('FEDIND_BLS'):
+        step('BLS 물가·고용' + (' (' + due + ' 발표 뒤)' if due else ''), lambda: bls_update(raw, today_ny.year))
     else:
-        log('· BLS 건너뜀 (%.1f시간 전에 받음 · 발표일 %s)' % (gap / 3600, '예' if hot else '아니오'))
+        log('· BLS 건너뜀 (%.1f시간 전에 받음 · 기다리는 발표 없음)' % (gap / 3600))
 
     def bea():
         E_ = raw.setdefault('bea', {}); lm = raw.setdefault('bea_lm', {})

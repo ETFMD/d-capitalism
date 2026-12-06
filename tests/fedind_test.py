@@ -116,6 +116,12 @@ cj = [{'chart': {'subcaption': '2026-11', '_comment': '2026-12-04 00:00'}, 'data
     {'seriesname': 'PCE Inflation', 'data': [{'value': '3.9'}]}, {'seriesname': 'Actual PCE Inflation', 'data': [{'value': '4.0'}]}]}]
 ok(U.parse_clev(cj) == [{'p': '2026-11', 'at': '2026-12-04', 'v': {'cpi': 3.73, 'pcec': 3.38}, 'act': {}}, {'p': '2026-Q4', 'at': '2026-12-04', 'v': {'pce': 3.9}, 'act': {'pce': 4.0}}],
    '클리블랜드 나우캐스트 읽기 (마지막 값 · 실제 발표값)', U.parse_clev(cj))
+now_ = datetime.datetime(2026, 12, 10, 13, 40, tzinfo=datetime.timezone.utc)                     # 미국 동부 8:40 (CPI 8:30 발표 10분 뒤)
+cal_ = [{'k': 'cpi', 'd': '2026-12-10', 'ref': '2026-11'}, {'k': 'claims', 'd': '2026-12-10', 'ref': ''}]
+ok(U.bls_due({'bls': {'CUUR0000SA0': {'2026-10': 1.0}}, 'bls_at': 0}, cal_, now_)[0] == 'cpi', 'BLS: 발표 시각이 지났는데 그 달 자료가 없으면 받음')
+ok(U.bls_due({'bls': {'CUUR0000SA0': {'2026-11': 1.0}}, 'bls_at': 0}, cal_, now_)[0] == '', 'BLS: 이미 받았으면 다시 부르지 않음(하루 25번 제한)')
+ok(U.bls_due({'bls': {'CUUR0000SA0': {'2026-10': 1.0}}, 'bls_at': 0}, cal_, now_ - datetime.timedelta(minutes=20))[0] == '', 'BLS: 발표 시각 전에는 부르지 않음')
+ok(U.bls_due({'bls': {}, 'bls_at': 0}, [{'k': 'jolts', 'd': '2026-07-07', 'ref': '2026-05'}], datetime.datetime(2026, 7, 7, 14, 5, tzinfo=datetime.timezone.utc))[0] == 'jolts', 'BLS: JOLTS 10:00(서머타임 14:00 UTC) 뒤')
 ok(U.fut_months(datetime.datetime(2026, 12, 5), 3) == [('2026-12', 'ZQZ26.CBT'), ('2027-01', 'ZQF27.CBT'), ('2027-02', 'ZQG27.CBT')], '선물 월물 기호')
 
 if '--no-data' in sys.argv:

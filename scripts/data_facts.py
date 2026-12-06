@@ -897,7 +897,67 @@ def autosum_usidx():
                 '위 표·차트는 페이지를 열 때 최신 자료로 다시 그려집니다.')
 
 
-AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx}
+def autosum_fedind():
+    """[FEDIND] 연준 금리 결정 지표 — 기준금리 · 핵심 지표 최근 값·1년 전 · 연준 전망(점도표) · 나우캐스트 · 다가오는 발표"""
+    r = _load('fedind.json')
+    I, T, P = r.get('ind') or {}, r.get('tgt') or [], r.get('sep')
+    need = ('pcec', 'pce', 'cpi', 'cpic', 'unrate', 'nfp', 'ahe', 'gdp', 'dgs2')
+    if any(not (I.get(k) or {}).get('s') for k in need) or not T or not P:
+        raise ValueError('fedind.json 지표·기준금리·SEP 부족')
+    td = datetime.date.fromisoformat(r['today'])
+    per = lambda k, p: (f'{p[:4]}년 {(int(p[5:7]) - 1) // 3 + 1}분기' if k == 'gdp' else f'{p[:4]}년 {int(p[5:7])}월')
+    pc = lambda v, d=1: ('−' if v < 0 else '') + f'{abs(v):.{d}f}%'
+    yago = lambda s: next((x for x in reversed(s) if x[0] <= f'{int(s[-1][0][:4]) - 1}{s[-1][0][4:]}'), None)
+    sepv = lambda v, y: (P['v'].get(v) or {}).get('md', [None] * len(P['cols']))[P['cols'].index(str(y))] if str(y) in P['cols'] else None
+    lr = lambda v: sepv(v, 'LR')
+    NM = [('pcec', '근원 PCE 물가(전년 대비)', '연준 목표 2%'), ('pce', 'PCE 물가(전년 대비)', '연준 목표 2%'), ('cpi', '소비자물가 CPI(전년 대비)', ''),
+          ('cpic', '근원 CPI(전년 대비)', ''), ('unrate', '실업률', f'장기 실업률 {lr("unrate"):.1f}%' if lr('unrate') is not None else ''),
+          ('nfp', '비농업 일자리 증감(전월 대비)', ''), ('ahe', '평균 시간당 임금(전년 대비)', ''), ('gdp', '실질 GDP 성장률(전분기 대비 연율)', f'장기 성장률 {lr("gdp"):.1f}%' if lr('gdp') is not None else ''),
+          ('dgs2', '미국 2년 국채 금리(달 평균)', '')]
+    y = td.year
+    rows = []
+    for k, nm, ref in NM:
+        s = I[k]['s']; L = s[-1]; Y = yago(s)
+        f = lambda v: (('+' if v > 0 else '−' if v < 0 else '') + f'{abs(v) / 10:.1f}만 명') if k == 'nfp' else pc(v, 2 if k == 'dgs2' else 1)
+        sp = sepv({'pcec': 'pcec', 'pce': 'pce', 'unrate': 'unrate', 'gdp': 'gdp'}.get(k, ''), y) if k in ('pcec', 'pce', 'unrate', 'gdp') else None
+        rows.append([esc(nm), (f(L[1]), 'n'), (per(k, L[0]), 'n'), (f(Y[1]) if Y else '—', 'n'),
+                     esc(ref + (f' · 연준 {y}년 전망 {sp:.1f}%' if sp is not None else '')) or '—'])
+    li = []
+    t = T[-1]
+    prev = next((x for x in reversed(T[:-1]) if x[2] != t[2]), None)
+    ch = (t[2] - prev[2]) if prev else 0
+    e = r.get('effr') or {}
+    li.append(f'{ymd_ko(td)} 기준 미국 연준 기준금리(연방기금 목표 범위)는 {t[1]:.2f}~{t[2]:.2f}%' + (f', 실효금리는 {e["v"]:.2f}%({ymd_dot(e["d"])})' if e else '')
+              + (f'이며 마지막 변경은 {ymd_ko(t[0])} {abs(ch):.2f}%p {"인상" if ch > 0 else "인하"}입니다.' if prev else '입니다.'))
+    nx = next((m for m in r.get('meet', []) if m['d'] >= td.isoformat()), None)
+    if nx:
+        li.append(f'다음 FOMC 금리 결정은 미국 동부 기준 {ymd_ko(nx["d"])}(오후 2시)' + (' — 위원들의 경제 전망·점도표(SEP)도 함께 발표되는 회의' if nx['sep'] else '')
+                  + '입니다. 회의별 인상·동결·인하 확률은 위 \'시장이 예상하는 금리 경로\'에서 연방기금 선물 시세로 실시간 계산합니다.')
+    ff = [(c, v) for c, v in zip(P['cols'], P['v']['ff']['md']) if v is not None]
+    li.append(f'{ymd_ko(P["d"])} 점도표의 기준금리 중앙값은 ' + ', '.join((f'{c}년 말 {v:.1f}%' if c != 'LR' else f'장기 {v:.1f}%') for c, v in ff)
+              + f'이고, 근원 PCE 물가 전망은 ' + ', '.join(f'{c}년 {v:.1f}%' for c, v in zip(P['cols'], P['v']['pcec']['md']) if v is not None and c != 'LR')
+              + f', 실업률 전망은 ' + ', '.join(f'{c}년 {v:.1f}%' for c, v in zip(P['cols'], P['v']['unrate']['md']) if v is not None and c != 'LR') + '입니다.')
+    N = (r.get('now') or {}).get('yoy') or []
+    lm = {k: (I[k].get('lm') or I[k]['s'][-1][0]) for k in ('cpi', 'pcec')}
+    nc = [x for x in N if x['p'] > lm['pcec'] and x['v'].get('pcec') is not None]
+    if nc:
+        x = nc[0]
+        li.append(f'클리블랜드 연은 물가 나우캐스트({ymd_dot(x["at"])})는 {x["p"][:4]}년 {int(x["p"][5:7])}월 물가를 전년 대비 '
+                  + ', '.join(f'{n} {x["v"][k]:.1f}%' for k, n in (('pcec', '근원 PCE'), ('pce', 'PCE'), ('cpi', 'CPI'), ('cpic', '근원 CPI')) if x['v'].get(k) is not None) + '로 예측합니다.')
+    g = r.get('gdpnow')
+    if g:
+        li.append(f'애틀랜타 연은 GDPNow 는 {g["q"][:4]}년 {g["q"][5]}분기 실질 GDP 성장률을 연율 {pc(g["v"])}로 추정합니다' + (f'({ymd_dot(g["d"])}).' if g.get('d') else '.'))
+    KN = {'cpi': '소비자물가(CPI)', 'jobs': '고용보고서', 'pce': 'PCE 물가', 'gdp': 'GDP', 'jolts': '구인 건수(JOLTS)'}
+    up = [c for c in r.get('cal', []) if c['k'] in KN and 0 <= (datetime.date.fromisoformat(c['d']) - td).days <= 31]
+    if up:
+        li.append('앞으로 한 달 안의 주요 발표(미국 날짜): ' + ', '.join(f'{_md(c["d"])} {KN[c["k"]]}' for c in up) + '.')
+    inner = _tbl(['지표', ('최근 값', 'n'), ('기간', 'n'), ('1년 전', 'n'), '연준 기준 · 전망'], rows) + _ul(li)
+    return _sec('fedind', '연준 금리 결정 지표 요약 — 지금 값과 연준 전망', f'핵심 지표 <small>{_when(r["updated"])} 갱신 · 자동 갱신</small>', inner,
+                f'자료: {esc(r.get("src", ""))} (data/fedind.json). CPI 전년 대비는 계절조정 전 지수 기준(발표 숫자와 같음)이며 2025년 10월은 미국 정부 업무 정지로 발표되지 않아 비어 있습니다. '
+                '위 카드·차트·확률은 페이지를 열 때 최신 자료로 다시 그려집니다.')
+
+
+AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind}
 
 
 def autosum(key, src_text=None):
