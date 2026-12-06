@@ -35,7 +35,7 @@ var SITE_EN = (document.documentElement.getAttribute('lang') || '').indexOf('en'
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
   }
   /* 파일별 갱신 주기(신선도)와 다운로드 제한 시간 — 큰 파일을 불필요하게 두 번 받지 않도록 */
-  var FRESH_MS = { 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) */
+  var FRESH_MS = { 'fedind.json': 3 * 3600e3, 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) */
   var BIG = { 'apt_rank.json': 1, 'dxy.json': 1, 'etfcagr.json': 1, 'history.json': 1, 'compare.json': 1, 'muhan.json': 1, 'whatif.json': 1, 'etf_list.json': 1, 'usdkrw.json': 1, 'earnings_kr.json': 1, 'earnings_us.json': 1, 'rates.json': 1, 'semis/soxx_fin.json': 1, 'semis/soxq_fin.json': 1, 'semis/soxx_pe.json': 1, 'semis/soxq_pe.json': 1, 'usidx/ndx_fin.json': 1, 'usidx/spx_fin.json': 1, 'usidx/ndx_pe.json': 1, 'usidx/spx_pe.json': 1 };
   function getJSON(url, ms) {
     return timeout(nativeFetch(url, { cache: 'no-cache' }), ms || 6000)
@@ -6744,6 +6744,661 @@ var TAX = (function () {
 })();
 
 /* ════════════════════════════════════════
+   [FEDIND] 연준 금리 결정 지표 — data/fedind.json (scripts/update_fedind.py · Actions '연준 금리 결정 지표 갱신' 미국 평일 낮 매시간)
+   · 위 카드 4개: 지금 기준금리 · 다음 FOMC(한국 시간) · 다음 회의 시장 예상(선물 확률) · 1년 뒤 시장 예상 금리 vs 점도표
+   · 핵심 지표 카드(물가·고용·성장·시장 기대) — 지금 값·지난 값·1년 전·연준 기준선과 비교한 신호·예상치(나우캐스트·SEP)·다음 발표(한국 시간)
+   · 큰 차트: 고른 지표의 과거 + 기준금리(목표 범위) + 예상치(SEP 중앙값·중심 경향 막대 / 물가 나우캐스트 / GDPNow / 선물 경로)
+   · 시장 예상 금리 경로: 연방기금 선물 달 평균 금리(= 100 − 가격) → 회의마다 결정 뒤 금리(CME FedWatch 와 같은 앞·뒤 달 고정 방식)
+     → 확률은 결정 뒤 금리를 이웃한 두 목표 범위로 나눔(단순화) · 실효금리와 범위 가운데의 차이(spread)를 빼고 계산
+     화면이 열려 있는 동안 Worker /q 로 선물 13개를 1분마다 다시 받음(실시간) · 못 받으면 자료 파일의 값(자료 시각 표시)
+   · 점도표·SEP 표 · 지난 SEP 중앙값 변화 · 테일러 준칙(물가 지표·규칙·중립 금리·자연 실업률 바꾸기) · 발표 일정(한국 시간 · 미국 서머타임 반영)
+   · 공유 링크·내 저장함: window.dcStateX['fed-indicators']
+════════════════════════════════════════ */
+(function () {
+  var DEF = { sel: 'pcec', per: '10Y', grp: 'all', ovl: 1, alt: 0, fc: 1, ti: 'pcec', tr: 't93', rs: '', us: '' };
+  var S = { d: null, sel: DEF.sel, per: DEF.per, grp: DEF.grp, ovl: DEF.ovl, alt: DEF.alt, fc: DEF.fc, ti: DEF.ti, tr: DEF.tr, rs: DEF.rs, us: DEF.us,
+            ch: null, pch: null, dch: null, tch: null, live: {}, liveAt: 0, liveErr: 0, liveTimer: null, liveBusy: null, ep: null, loading: null, timer: null };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var RED = '#f04452', BLUE = '#3182f6', ORANGE = '#f5a524', GREEN = '#12b886', PURPLE = '#7950f2';
+  var GRP = { inf: '물가', job: '고용', gro: '성장', exp: '시장 기대' };
+  /* 지표 정의 — u: 단위(화면) · sc: 자료 값에 곱해 화면 단위로(천 → 만) · ref: 기준선(숫자 · 'ulr' 연준 장기 실업률 · 'glr' 장기 성장률)
+     kind: 신호 판단 방식 · sep: SEP 변수 · nc: 클리블랜드 나우캐스트 키 · cal: 발표 일정 키 · alt: 보조 계열 · pax: 기준금리를 그릴 축 */
+  var IND = {
+    pcec: { g: 'inf', n: '근원 PCE 물가', s: '전년 대비 · 연준이 가장 중시', u: '%', d: 1, ref: 2, rn: '연준 목표 2%', kind: 'inf', src: 'BEA', sep: 'pcec', nc: 'pcec', cal: 'pce', alt: 'a3', an: '3개월 연율', pax: 'y',
+            w: '식료품·에너지를 뺀 개인소비지출(PCE) 물가입니다. 연준의 2% 물가 목표는 PCE 기준이고, 흐름은 들쭉날쭉한 식료품·에너지를 뺀 근원 PCE 로 가장 많이 판단합니다.' },
+    pce: { g: 'inf', n: 'PCE 물가', s: '전년 대비 · 2% 목표의 기준', u: '%', d: 1, ref: 2, rn: '연준 목표 2%', kind: 'inf', src: 'BEA', sep: 'pce', nc: 'pce', cal: 'pce', pax: 'y',
+           w: '미국 가계가 실제로 쓰는 상품·서비스 전체의 물가입니다. 연준이 2012년 공식 목표로 정한 물가 지표(전년 대비 2%)입니다.' },
+    cpi: { g: 'inf', n: '소비자물가(CPI)', s: '전년 대비 · 가장 먼저 나오는 물가', u: '%', d: 1, ref: 2.4, rn: '2% 목표와 맞는 CPI 약 2.4%', kind: 'inf', src: 'BLS', nc: 'cpi', cal: 'cpi', alt: 'a3', an: '3개월 연율', pax: 'y',
+           w: '노동통계국이 매달 중순 발표하는 소비자물가입니다. PCE 보다 2주쯤 먼저 나와 시장이 가장 크게 반응합니다. 집값(주거비) 비중이 커서 보통 PCE 보다 조금 높습니다.' },
+    cpic: { g: 'inf', n: '근원 CPI', s: '전년 대비 · 식료품·에너지 뺌', u: '%', d: 1, ref: 2.4, rn: '2% 목표와 맞는 CPI 약 2.4%', kind: 'inf', src: 'BLS', nc: 'cpic', cal: 'cpi', alt: 'a3', an: '3개월 연율', pax: 'y',
+            w: 'CPI 에서 식료품·에너지를 뺀 물가입니다. 일시적인 유가·작황 변화를 걷어 내고 물가의 바탕 흐름을 봅니다.' },
+    ahe: { g: 'inf', n: '평균 시간당 임금', s: '전년 대비 · 임금발 물가 압력', u: '%', d: 1, kind: 'wage', cal: 'jobs', pax: 'y',
+           w: '민간 일자리의 시간당 임금 상승률입니다. 임금이 생산성보다 빨리 오르면 서비스 물가를 밀어 올립니다. 흔히 생산성 증가(약 1~1.5%)를 더한 3~3.5% 를 물가 2% 와 맞는 수준으로 봅니다(어림셈).' },
+    unrate: { g: 'job', n: '실업률', s: '최대 고용 목표의 대표 지표', u: '%', d: 1, ref: 'ulr', rn: '연준 장기 실업률', kind: 'unemp', sep: 'unrate', cal: 'jobs', pax: 'y',
+              w: '일할 뜻이 있는데 일자리가 없는 사람의 비율입니다. 연준 위원들이 보는 장기(자연) 실업률보다 낮으면 노동시장이 과열, 높으면 둔화로 봅니다.' },
+    nfp: { g: 'job', n: '비농업 일자리 증감', s: '전월 대비 · 고용보고서', u: '만 명', sc: 0.1, d: 1, kind: 'jobs', cal: 'jobs', alt: 'a3', an: '3개월 평균', bar: 1, pax: 'y2', sign: 1,
+           w: '농업을 뺀 일자리가 한 달 동안 몇 개 늘었는지입니다. 매달 첫 금요일 고용보고서로 나오며, 뒤 두 달 값이 고쳐지는 일이 많아 3개월 평균을 함께 봅니다.' },
+    claims: { g: 'job', n: '신규 실업수당 청구', s: '주간 · 해고 흐름을 가장 빨리', u: '만 건', sc: 0.1, d: 1, kind: 'claims', src: '노동부', cal: 'claims', alt: 'a4', an: '4주 평균', wk: 1, pax: 'y2',
+              w: '처음 실업수당을 신청한 사람 수(계절조정)입니다. 매주 목요일 나와 해고가 늘기 시작하는지를 가장 빨리 보여 줍니다. 주마다 들쭉날쭉해 4주 평균을 함께 봅니다.' },
+    jolts: { g: 'job', n: '구인 건수(JOLTS)', s: '노동 수요 · 실업자 1명당 구인', u: '만 건', sc: 0.1, d: 1, kind: 'jolts', cal: 'jolts', alt: 'vu', an: '실업자 1명당 구인(배)', pax: 'y2',
+             w: '기업이 채우려는 빈 일자리 수입니다. 실업자 1명당 구인 건수가 1보다 크면 사람이 모자라 임금이 오르기 쉽고, 1보다 작으면 일자리가 모자란 상태입니다.' },
+    sahm: { g: 'job', n: '삼의 법칙 경기침체 지표', s: '0.5%p 넘으면 침체 신호', u: '%p', d: 2, ref: 0.5, rn: '침체 신호선 0.5%p', kind: 'sahm', cal: 'jobs', pax: 'y2',
+            w: '최근 3개월 평균 실업률이 지난 12개월 중 가장 낮았던 3개월 평균보다 0.5%p 이상 오르면 경기침체가 시작된 경우가 많았다는 경험 법칙(클로디아 삼)입니다. 위 실업률로 직접 계산합니다.' },
+    gdp: { g: 'gro', n: '실질 GDP 성장률', s: '전분기 대비 연율', u: '%', d: 1, ref: 'glr', rn: '연준 장기 성장률', kind: 'gdp', sep: 'gdp', cal: 'gdp', q: 1, pax: 'y',
+           w: '물가를 뺀 경제 성장 속도(분기 성장률을 1년으로 환산)입니다. 연준이 보는 장기 성장률보다 빠르면 경기 과열·물가 압력, 느리면 둔화 쪽으로 봅니다.' },
+    mich: { g: 'exp', n: '1년 기대 인플레이션', s: '미시간대 소비자 조사', u: '%', d: 1, ref: 'm1519', rn: '코로나 전(2015~2019) 평균', kind: 'inf', src: '미시간대', pax: 'y',
+            w: '가계가 앞으로 1년 물가가 얼마나 오를 거라고 보는지(중앙값)입니다. 기대 인플레이션이 높아지면 임금·가격 결정에 번져 물가가 굳어질 수 있어 연준이 경계합니다.' },
+    bei5: { g: 'exp', n: '5년 기대 인플레이션(BEI)', s: '5년 국채 − 물가연동국채 금리', u: '%', d: 2, ref: 2.4, rn: '2% 목표와 맞는 CPI 약 2.4%', kind: 'inf', src: '재무부', pax: 'y',
+            w: '5년 만기 국채 금리에서 물가연동국채(TIPS) 실질 금리를 뺀 값으로, 채권 시장이 앞으로 5년 평균 물가를 얼마로 보는지를 나타냅니다(CPI 기준).' },
+    dgs2: { g: 'exp', n: '미국 2년 국채 금리', s: '앞으로 2년 기준금리 기대', u: '%', d: 2, kind: 'y2', pax: 'y',
+            w: '2년 만기 국채 금리는 앞으로 2년 동안의 기준금리 예상이 대부분 담겨 있어 금리 결정에 가장 민감한 시장 금리입니다. 기준금리보다 낮으면 시장이 인하를, 높으면 인상을 내다보는 것입니다.' }
+  };
+  var ORDER = ['pcec', 'pce', 'cpi', 'cpic', 'ahe', 'unrate', 'nfp', 'claims', 'jolts', 'sahm', 'gdp', 'mich', 'bei5', 'dgs2'];
+  var CAL = { fomc: ['FOMC 금리 결정', 14, 0], cpi: ['소비자물가(CPI)', 8, 30], jobs: ['고용보고서(실업률·일자리·임금)', 8, 30], pce: ['개인소득·지출(PCE 물가)', 8, 30],
+              gdp: ['GDP', 8, 30], jolts: ['구인·이직 보고서(JOLTS)', 10, 0], claims: ['신규 실업수당 청구', 8, 30] };
+  var SEPN = { gdp: '실질 GDP 성장률', unrate: '실업률', pce: 'PCE 물가', pcec: '근원 PCE 물가', ff: '기준금리(연말)' };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dn(s) { var a = String(s).split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +(a[2] || 1)) / 864e5); }
+  function ds(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function ymAdd(m, k) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + k; return (y + Math.floor(mo / 12)) + '-' + ('0' + ((mo % 12 + 12) % 12 + 1)).slice(-2); }
+  function dim(ym) { return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(); }
+  function kst(ms) { return new Date(ms + 9 * 3600e3); }
+  function today() { return kst(Date.now()).toISOString().slice(0, 10); }
+  function nyToday() { return new Date(Date.now() + nyOffAt(Date.now()) * 3600e3).toISOString().slice(0, 10); }
+  /* 미국 동부 시간 — 서머타임: 3월 둘째 일요일 ~ 11월 첫 일요일 (현지 02:00 기준) */
+  function nyOff(y, m, d, h) {
+    var mar = new Date(Date.UTC(y, 2, 1)).getUTCDay(), nov = new Date(Date.UTC(y, 10, 1)).getUTCDay();
+    var a = Date.UTC(y, 2, (7 - mar) % 7 + 8, 2), b = Date.UTC(y, 10, (7 - nov) % 7 + 1, 2), t = Date.UTC(y, m - 1, d, h == null ? 12 : h);
+    return t >= a && t < b ? -4 : -5;
+  }
+  function nyOffAt(ms) { var d = new Date(ms - 5 * 3600e3); return nyOff(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours()); }
+  function et2ms(day, hh, mm) { var a = day.split('-'); return Date.UTC(+a[0], +a[1] - 1, +a[2], hh - nyOff(+a[0], +a[1], +a[2], hh), mm || 0); }
+  function kTime(ms, full) {   /* 한국 시간 '12월 10일(목) 04:00' (24시간 — 자정 00:00 이 '오전 12:00' 처럼 헷갈리지 않게) */
+    var d = kst(ms), t = ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
+    return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일(' + WD[d.getUTCDay()] + ')' + (full === false ? '' : ' ' + t);
+  }
+  function dday(ms) { var a = dn(kst(ms).toISOString().slice(0, 10)) - dn(today()); return a === 0 ? '오늘' : a > 0 ? 'D-' + a : '지남'; }
+  function md(s) { var d = new Date(dn(s) * 864e5); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일(' + WD[d.getUTCDay()] + ')'; }
+  function ymd(s) { return s.slice(0, 4) + '.' + (+s.slice(5, 7)) + '.' + (+s.slice(8, 10)); }
+  function perLbl(k, p) {   /* 자료 기간 이름 */
+    var I = IND[k] || {};
+    if (I.q) return p.slice(0, 4) + '년 ' + (Math.floor((+p.slice(5, 7) - 1) / 3) + 1) + '분기';
+    if (I.wk || p.length > 7) return (+p.slice(5, 7)) + '월 ' + (+p.slice(8, 10)) + '일 주';
+    return p.slice(0, 4) + '년 ' + (+p.slice(5, 7)) + '월';
+  }
+  function num(v, d) { if (v == null || !isFinite(v)) return '—'; var t = Math.abs(v).toFixed(d); if (Math.abs(v) >= 1000) t = Number(t).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); return (v < 0 && +t !== 0 ? '−' : '') + t; }
+  function fv(k, v, dd) { var I = IND[k]; if (v == null) return '—'; var x = v * (I.sc || 1), d = dd == null ? I.d : dd;
+    return (I.sign && x > 0 ? '+' : '') + num(x, d) + (I.u === '%' ? '%' : I.u === '%p' ? '%p' : I.u === '배' ? '배' : I.u); }
+  function dv(k, v) { var I = IND[k], x = v * (I.sc || 1), d = I.d; if (Math.abs(x) < Math.pow(10, -d) / 2) return '0'; return (x > 0 ? '+' : '−') + num(Math.abs(x), d) + (I.u === '%' ? '%p' : I.u === '%p' ? '%p' : I.u); }
+  function pct(v, d) { return v == null || !isFinite(v) ? '—' : num(v, d == null ? 2 : d) + '%'; }
+  function serOf(k, alt) { var X = S.d && S.d.ind && S.d.ind[k]; if (!X) return []; return (alt && IND[k].alt ? X[IND[k].alt] : X.s) || []; }
+  function last(a) { return a && a.length ? a[a.length - 1] : null; }
+  function sepCol(y) { var P = S.d && S.d.sep; if (!P) return -1; return P.cols.indexOf(String(y)); }
+  function sepLR(v) { var P = S.d && S.d.sep; if (!P || !P.v[v]) return null; var i = P.cols.indexOf('LR'); return i >= 0 ? P.v[v].md[i] : null; }
+  function refOf(k) { var r = IND[k].ref; return r === 'ulr' ? sepLR('unrate') : r === 'glr' ? sepLR('gdp') : r === 'm1519' ? avgOf(k, '2015-01', '2019-12') : r == null ? null : r; }
+  function avgOf(k, a, b) { var v = serOf(k).filter(function (x) { return x[0] >= a && x[0] <= b; }).map(function (x) { return x[1]; }); return v.length ? Math.round(v.reduce(function (s, x) { return s + x; }, 0) / v.length * 100) / 100 : null; }
+  function tgtNow() { var T = S.d && S.d.tgt; return T && T.length ? T[T.length - 1] : null; }
+  function tgtAt(day) { var T = S.d.tgt, r = null; for (var i = 0; i < T.length && T[i][0] <= day; i++) r = T[i]; return r; }
+
+  /* ── 시장 예상 금리 경로 (연방기금 선물) ── */
+  function futRows() {
+    var F = S.d && S.d.fut; if (!F || !F.rows) return [];
+    return F.rows.map(function (r) {
+      var q = S.live[r[1]], ok = q && q.p > 90 && q.p <= 100.5 && Math.abs(q.p - r[2]) < 1.5;
+      return { ym: r[0], sym: r[1], p: ok ? q.p : r[2], live: !!ok, t: ok ? q.t : r[3] };
+    });
+  }
+  /* rows [{ym, p}] · meets ['YYYY-MM-DD' 결정일(미국)] · effr 지금 실효금리 · from 이 날짜 이후 회의만
+     → [{d, ym, pre, post, how}] 회의마다 결정 전·뒤 금리 (CME FedWatch 와 같은 고정점)
+       · 다음 달에 회의가 없으면 다음 달 선물 평균 = 결정 뒤 금리(고정) · 앞 달에 회의가 없으면 앞 달 평균 = 결정 전 금리(고정) · 첫 회의의 결정 전 = 지금 실효금리
+       · 회의가 잇달아(연속한 달) 있으면 앞에서 풀기(그 달 평균·결정 전 → 결정 뒤)와 뒤에서 풀기(다음 회의 달 평균·결정 뒤 → 그 회의 결정 전)를 모두 계산해
+         오차가 덜 커지는 쪽(달 일수 ÷ 남은 일수로 커짐)을 씀 — 예: 27일 회의는 앞에서 풀면 31÷4 배로 커져 뒤에서 풂 */
+  function pathCalc(rows, meets, effr, from) {
+    var R = {}; rows.forEach(function (r) { R[r.ym] = 100 - r.p; });
+    var M = meets.filter(function (d) { return d >= from && R[d.slice(0, 7)] != null; }).sort();
+    var has = {}; M.forEach(function (d) { has[d.slice(0, 7)] = 1; });
+    var X = M.map(function (d) {
+      var ym = d.slice(0, 7), N = dim(ym), a = +d.slice(8, 10), nx = ymAdd(ym, 1), pv = ymAdd(ym, -1);
+      return { d: d, ym: ym, N: N, a: a, b: N - a, A: R[ym], postA: !has[nx] && R[nx] != null ? R[nx] : null, preA: !has[pv] && R[pv] != null ? R[pv] : null };
+    });
+    var n = X.length, INF = 1e9;
+    for (var i = 0; i < n; i++) {   /* 앞에서 풀기 */
+      var x = X[i], pr, ep;
+      if (x.preA != null) { pr = x.preA; ep = 1; }
+      else if (i === 0) { pr = effr; ep = 0.5; }
+      else if (X[i - 1].ym === ymAdd(x.ym, -1) && X[i - 1].pf != null) { pr = X[i - 1].pf; ep = X[i - 1].ef; }
+      else { pr = null; ep = INF; }
+      x.prf = pr; x.epf = ep;
+      if (x.postA != null) { x.pf = x.postA; x.ef = 1; }
+      else if (pr != null && x.b > 0) { x.pf = (x.A * x.N - pr * x.a) / x.b; x.ef = x.N / x.b + x.a / x.b * ep; }
+      else { x.pf = null; x.ef = INF; }
+    }
+    for (i = n - 1; i >= 0; i--) {   /* 뒤에서 풀기 */
+      x = X[i]; var y = X[i + 1];
+      if (x.postA != null) { x.pb = x.postA; x.eb = 1; }
+      else if (y && y.ym === ymAdd(x.ym, 1) && y.qb != null) { x.pb = y.qb; x.eb = y.eq; }
+      else { x.pb = null; x.eb = INF; }
+      if (x.preA != null) { x.qb = x.preA; x.eq = 1; }
+      else if (x.pb != null) { x.qb = (x.A * x.N - x.pb * x.b) / x.a; x.eq = x.N / x.a + x.b / x.a * x.eb; }
+      else { x.qb = null; x.eq = INF; }
+    }
+    var out = [];
+    for (i = 0; i < n; i++) {
+      x = X[i];
+      var post = x.ef <= x.eb ? x.pf : x.pb, how = x.postA != null ? 'next' : x.ef <= x.eb ? 'fwd' : 'back';
+      var pre = x.preA != null ? x.preA : i === 0 ? effr : X[i - 1].ym === ymAdd(x.ym, -1) ? out[i - 1] && out[i - 1].post : x.prf;
+      if (pre == null && i > 0 && out[i - 1]) pre = out[i - 1].post;
+      if (post == null || !isFinite(post)) break;          /* 더 풀 수 없으면 거기까지 */
+      out.push({ d: x.d, ym: x.ym, pre: pre, post: post, how: how });
+    }
+    return out;
+  }
+  /* 결정 뒤 금리 → 범위 확률 (이웃한 두 범위로 나눔) */
+  function probs(post, spread, mid0) {
+    var m = post - spread, x = (m - mid0) / 0.25, k = Math.floor(x + 1e-9), f = x - k;
+    if (f < 0.005) f = 0; if (f > 0.995) { k += 1; f = 0; }
+    var out = [{ mid: mid0 + k * 0.25, p: 1 - f, n: k }];
+    if (f > 0) out.push({ mid: mid0 + (k + 1) * 0.25, p: f, n: k + 1 });
+    return { mid: m, chg: m - mid0, o: out };
+  }
+  function pathNow() {
+    var T = tgtNow(), E = S.d && S.d.effr; if (!T || !E || !S.d.fut) return null;
+    var mid0 = (T[1] + T[2]) / 2, effr = E.v, spread = effr - mid0;
+    var nowNy = Date.now(), tdy = nyToday();
+    var meets = (S.d.meet || []).map(function (m) { return m.d; }).filter(function (d) { return d > tdy || (d === tdy && nowNy < et2ms(d, 14, 0)); });
+    var rows = futRows(), P = pathCalc(rows, meets, effr, '0000');
+    return { rows: rows, meets: meets, mid0: mid0, effr: effr, spread: spread, lo: T[1], hi: T[2], P: P.map(function (x) { var pr = probs(x.post, spread, mid0); pr.d = x.d; pr.post = x.post; pr.pre = x.pre; pr.how = x.how; pr.sep = ((S.d.meet || []).filter(function (m) { return m.d === x.d; })[0] || {}).sep; return pr; }) };
+  }
+  function rng(mid) { return num(mid - 0.125, 2) + '~' + num(mid + 0.125, 2) + '%'; }
+  function moveName(n) { return n === 0 ? '동결' : (n > 0 ? '인상 ' : '인하 ') + Math.abs(n) * 25 + 'bp'; }
+
+  /* ── 신호 · 예상 · 다음 발표 ── */
+  function sig(k) {
+    var I = IND[k], s = serOf(k), L = last(s); if (!L) return null;
+    var v = L[1], r = refOf(k), o = function (c, t) { return { c: c, t: t }; };
+    if (I.kind === 'inf' && r != null) { var g = v - r, rn = (r === 2 ? '목표 2%' : I.rn.replace(/ 약 /, ' ').replace(/평균$/, '평균 ' + num(r, 1) + '%')); return g > 0.5 ? o('hawk', rn + '보다 ' + dv(k, g).replace('+', '') + ' 높음 · 긴축 쪽') : g < -0.5 ? o('dove', rn + '보다 ' + dv(k, -g).replace('+', '') + ' 낮음 · 완화 쪽') : o('neu', rn + ' 근처 (' + dv(k, g) + ')'); }
+    if (I.kind === 'wage') return v > 4 ? o('hawk', '물가 2%와 맞는 수준(약 3~3.5%)보다 높음 · 긴축 쪽') : v < 3 ? o('dove', '약 3~3.5%보다 낮음 — 임금발 물가 압력 약함') : o('neu', '물가 2%와 대체로 맞는 수준(약 3~3.5%)');
+    if (I.kind === 'unemp' && r != null) { var gu = v - r; return gu < -0.3 ? o('hawk', '장기 실업률 ' + r.toFixed(1) + '%보다 낮음 · 과열·긴축 쪽') : gu > 0.3 ? o('dove', '장기 실업률 ' + r.toFixed(1) + '%보다 높음 · 둔화·완화 쪽') : o('neu', '장기 실업률 ' + r.toFixed(1) + '% 근처 — 최대 고용에 가까움'); }
+    if (I.kind === 'jobs') { var a3 = last(serOf(k, 1)); return a3 && a3[1] < 0 ? o('dove', '최근 3개월 평균 ' + fv(k, a3[1]) + ' — 일자리 감소') : o('neu', '최근 3개월 평균 ' + (a3 ? fv(k, a3[1]) : '—')); }
+    if (I.kind === 'claims') { var a4 = serOf(k, 1), la = last(a4); if (!la) return null; var y1 = a4.slice(-52).map(function (x) { return x[1]; }), mn = Math.min.apply(null, y1);
+      return la[1] > mn * 1.15 ? o('dove', '4주 평균이 1년 최저보다 ' + Math.round((la[1] / mn - 1) * 100) + '% 많음 — 해고 증가') : o('neu', '4주 평균 ' + fv(k, la[1]) + ' — 1년 최저 근처'); }
+    if (I.kind === 'jolts') { var vu = last(serOf(k, 1)); if (!vu) return null; return vu[1] >= 1.2 ? o('hawk', '실업자 1명당 구인 ' + vu[1].toFixed(2) + '배 · 사람이 모자람(긴축 쪽)') : vu[1] < 0.9 ? o('dove', '실업자 1명당 구인 ' + vu[1].toFixed(2) + '배 · 일자리가 모자람(완화 쪽)') : o('neu', '실업자 1명당 구인 ' + vu[1].toFixed(2) + '배 — 균형 근처'); }
+    if (I.kind === 'sahm') return v >= 0.5 ? o('dove', '0.5%p 이상 — 경기침체 신호 켜짐') : v >= 0.3 ? o('neu', '0.5%p 에 다가가는 중') : o('neu', '신호 없음 (0.5%p 미만)');
+    if (I.kind === 'gdp' && r != null) { var gg = v - r; return gg > 1 ? o('hawk', '장기 성장률 ' + r.toFixed(1) + '%보다 빠름 · 과열·긴축 쪽') : gg < -1 ? o('dove', '장기 성장률 ' + r.toFixed(1) + '%보다 느림 · 둔화·완화 쪽') : o('neu', '장기 성장률 ' + r.toFixed(1) + '% 근처'); }
+    if (I.kind === 'y2') { var T = tgtNow(), nw = S.d.ind.dgs2.now, y2 = nw ? nw[1] : v, E = S.d.effr; if (!E) return null; var gy = y2 - E.v;
+      return gy < -0.25 ? o('dove', '실효금리 ' + E.v.toFixed(2) + '%보다 낮음 — 시장이 인하를 예상') : gy > 0.25 ? o('hawk', '실효금리 ' + E.v.toFixed(2) + '%보다 높음 — 시장이 인상을 예상') : o('neu', '실효금리 ' + E.v.toFixed(2) + '% 근처 — 큰 변화 예상 없음'); }
+    return null;
+  }
+  function ncOf(k) {   /* 클리블랜드 연은 나우캐스트 — 아직 발표 안 된 달(자료 마지막 달 뒤) */
+    var I = IND[k], N = S.d.now && S.d.now.yoy; if (!I.nc || !N) return [];
+    var X = S.d.ind[k] || {}, lm = X.lm || (last(X.s) || [''])[0];
+    return N.filter(function (x) { return x.p > lm && x.v[I.nc] != null && !(x.act && x.act[I.nc] != null); }).map(function (x) { return { p: x.p, v: x.v[I.nc], at: x.at }; });
+  }
+  function sepOf(k) {   /* 올해·내년 SEP 중앙값 */
+    var I = IND[k], P = S.d.sep; if (!I.sep || !P || !P.v[I.sep]) return [];
+    var y = +today().slice(0, 4), out = [];
+    P.cols.forEach(function (c, i) { if (c !== 'LR' && +c >= y && out.length < 2 && P.v[I.sep].md[i] != null) out.push({ y: +c, v: P.v[I.sep].md[i] }); });
+    return out;
+  }
+  function nextRel(key) {
+    var C = (S.d.cal || []).filter(function (c) { return c.k === key; }).map(function (c) { var t = CAL[key]; return { c: c, ms: et2ms(c.d, t[1], t[2]) }; });
+    C = C.filter(function (x) { return x.ms > Date.now() - 6 * 3600e3; }).sort(function (a, b) { return a.ms - b.ms; });
+    return C[0] || null;
+  }
+
+  /* ── 위 카드 ── */
+  function kpis() {
+    var T = tgtNow(), E = S.d.effr, h = '';
+    if (T) {
+      var prev = null; for (var i = S.d.tgt.length - 2; i >= 0; i--) { if (S.d.tgt[i][2] !== T[2]) { prev = S.d.tgt[i]; break; } }
+      var ch = prev ? T[2] - prev[2] : 0;
+      h += '<div class="card fi-kpi"><span class="fi-kpi-n">지금 기준금리 <small>연방기금 목표 범위</small></span><b class="fi-kpi-v">' + num(T[1], 2) + '~' + num(T[2], 2) + '%</b>' +
+        '<span class="fi-kpi-c">' + (E ? '실효금리 ' + num(E.v, 2) + '% <small>(' + ymd(E.d) + ')</small>' : '') + '</span>' +
+        '<span class="fi-kpi-x">마지막 변경 ' + ymd(T[0]) + ' <span class="' + (ch > 0 ? 'fi-up' : 'fi-dn') + '">' + (ch > 0 ? '+' : '−') + num(Math.abs(ch), 2) + '%p ' + (ch > 0 ? '인상' : '인하') + '</span></span></div>';
+    }
+    var pn = pathNow(), nm = pn && pn.P[0];
+    var fm = (S.d.meet || []).filter(function (m) { return et2ms(m.d, 14, 0) > Date.now() - 3600e3; })[0];
+    if (fm) {
+      var ms = et2ms(fm.d, 14, 0), on = Date.now() >= ms;
+      h += '<div class="card fi-kpi"><span class="fi-kpi-n">다음 FOMC 결정 <small>한국 시간</small></span><b class="fi-kpi-v fi-kpi-sm">' + kTime(ms) + '</b>' +
+        '<span class="fi-kpi-c"><span class="fi-dday">' + (on ? '발표됨 · 곧 반영' : dday(ms)) + '</span>' + (fm.sep ? ' · 점도표(SEP) 발표 회의' : '') + (fm.note ? ' · ' + esc(fm.note) : '') + '</span>' +
+        '<span class="fi-kpi-x">미국 동부 ' + md(fm.d) + ' 14:00 발표 · 30분 뒤 의장 기자회견</span></div>';
+    }
+    if (nm) {
+      var o = nm.o.slice().sort(function (a, b) { return b.p - a.p; });
+      h += '<div class="card fi-kpi"><span class="fi-kpi-n">다음 회의 시장 예상 <small>' + md(nm.d) + ' · 선물</small></span><b class="fi-kpi-v">' + moveName(o[0].n) + ' <small>' + Math.round(o[0].p * 100) + '%</small></b>' +
+        '<span class="fi-kpi-c">' + (o[1] ? moveName(o[1].n) + ' ' + Math.round(o[1].p * 100) + '%' : '거의 확실') + ' · 결정 뒤 예상 ' + num(nm.mid, 2) + '%</span>' +
+        '<span class="fi-kpi-x">' + liveTxt() + '</span></div>';
+      var yr = null; pn.P.forEach(function (x) { if (dn(x.d) - dn(today()) <= 380) yr = x; });
+      var y1 = +today().slice(0, 4) + 1, ci = sepCol(y1), sv = ci >= 0 ? S.d.sep.v.ff.md[ci] : null;
+      if (yr) h += '<div class="card fi-kpi"><span class="fi-kpi-n">1년 안 시장 예상 금리 <small>' + md(yr.d) + ' 회의 뒤</small></span><b class="fi-kpi-v">' + num(yr.mid, 2) + '%</b>' +
+        '<span class="fi-kpi-c">지금보다 <span class="' + (yr.chg > 0.005 ? 'fi-up' : yr.chg < -0.005 ? 'fi-dn' : '') + '">' + (yr.chg >= 0 ? '+' : '−') + num(Math.abs(yr.chg), 2) + '%p</span> (25bp 약 ' + num(yr.chg / 0.25, 1) + '번)</span>' +
+        '<span class="fi-kpi-x">' + (sv != null ? '연준 점도표 ' + y1 + '년 말 중앙값 ' + num(sv, 1) + '%' : '') + '</span></div>';
+    }
+    $('fi-kpis').innerHTML = h;
+  }
+  function liveTxt() {
+    var R = futRows(), lv = R.filter(function (r) { return r.live; }).length;
+    if (lv) return '<span class="fi-live-dot"></span>실시간 ' + kst(S.liveAt).toISOString().slice(11, 16) + ' 기준 · 선물 ' + lv + '/' + R.length + '개';
+    return '자료 ' + (S.d.fut ? kTime(S.d.fut.t * 1000) : '') + ' 기준 (실시간 못 받음)';
+  }
+
+  /* ── 지표 카드 ── */
+  function stale(k, L) {   /* 원본 기관 발표가 늦어 최신 자료가 오래됐는지 (주간 19일 · 월간 그달 끝에서 75일 · 분기 끝에서 125일) */
+    var I = IND[k], t = dn(today()), end = I.wk ? dn(L[0]) : I.q ? dn(ymAdd(L[0], 3) + '-01') - 1 : dn(ymAdd(L[0], 1) + '-01') - 1, lim = I.wk ? 19 : I.q ? 125 : 75;
+    if ((k === 'cpi' || k === 'cpic') && S.d.ind[k].lm && S.d.ind[k].lm > L[0]) return '';
+    return t - end > lim ? '원본' + (I.src ? '(' + I.src + ')' : '') + ' 자료 갱신이 늦어지고 있습니다 — 마지막 자료 ' + perLbl(k, L[0]) : '';
+  }
+  function chg(k, g) {   /* 지난 값보다 ▲0.1%p / ▼… / 그대로 (화면 자릿수로 반올림해 0 이면 '그대로') */
+    var t = dv(k, g); if (t === '0') return '<span class="fi-0">그대로</span>';
+    return '<span class="' + (g > 0 ? 'fi-up' : 'fi-dn') + '">' + (g > 0 ? '▲' : '▼') + t.replace(/^[+−]/, '') + '</span>';
+  }
+  function spark(k) {
+    var s = serOf(k).slice(-36); if (s.length < 3) return '';
+    var ys = s.map(function (x) { return x[1]; }), r = refOf(k), lo = Math.min.apply(null, ys.concat(r != null ? [r] : [])), hi = Math.max.apply(null, ys.concat(r != null ? [r] : [])), W = 120, H = 30;
+    if (hi - lo < 1e-9) hi = lo + 1;
+    var P = function (i, v) { return (i / (s.length - 1) * W).toFixed(1) + ',' + (H - 2 - (v - lo) / (hi - lo) * (H - 4)).toFixed(1); };
+    var path = s.map(function (x, i) { return P(i, x[1]); }).join(' ');
+    var rl = r != null ? '<line x1="0" x2="' + W + '" y1="' + P(0, r).split(',')[1] + '" y2="' + P(0, r).split(',')[1] + '" class="fi-sp-r"/>' : '';
+    return '<svg class="fi-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + rl + '<polyline points="' + path + '"/></svg>';
+  }
+  function cards() {
+    var h = ORDER.filter(function (k) { return (S.grp === 'all' || IND[k].g === S.grp) && S.d.ind[k] && S.d.ind[k].s && S.d.ind[k].s.length; }).map(function (k) {
+      var I = IND[k], s = serOf(k), L = last(s), P = s[s.length - 2], step = I.wk ? 52 : I.q ? 4 : 12, Y = s.length > step ? s[s.length - 1 - step] : null;
+      if (I.wk) { Y = null; for (var i = s.length - 1; i >= 0; i--) if (dn(s[i][0]) <= dn(L[0]) - 364) { Y = s[i]; break; } }
+      var sg = sig(k), nc = ncOf(k), sp = sepOf(k), nr = I.cal ? nextRel(I.cal) : null, f = [];
+      nc.forEach(function (x) { f.push(perLbl(k, x.p).replace(/^\d{4}년 /, '') + ' ' + fv(k, x.v) + '<small>(클리블랜드 연은)</small>'); });
+      if (k === 'gdp' && S.d.gdpnow) f.push(S.d.gdpnow.q.slice(0, 4) + '년 ' + S.d.gdpnow.q.slice(5) + '분기 ' + num(S.d.gdpnow.v, 1) + '%<small>(GDPNow' + (S.d.gdpnow.d ? ' ' + md(S.d.gdpnow.d).replace(/\(.\)/, '') : '') + ')</small>');
+      if (sp.length) f.push('연준 ' + sp.map(function (x) { return x.y + '년 말 ' + num(x.v, 1) + (I.u === '%' ? '%' : ''); }).join(' · '));
+      if (k === 'dgs2') { var pn = pathNow(), yr = null; if (pn) pn.P.forEach(function (x) { if (dn(x.d) - dn(today()) <= 380) yr = x; }); if (yr) f.push('선물: 1년 안 기준금리 ' + num(yr.mid, 2) + '%'); }
+      var gap = k === 'cpi' || k === 'cpic' ? (S.d.ind[k].lm && S.d.ind[k].lm > L[0] ? '<span class="fi-ind-gap">' + perLbl(k, S.d.ind[k].lm) + ' 지수는 나왔지만 1년 전(2025년 10월) 지수가 미국 정부 업무 정지로 발표되지 않아 전년 대비를 계산할 수 없습니다</span>' : '') : '';
+      var nowv = k === 'dgs2' || k === 'bei5' ? S.d.ind[k].now : null, st = stale(k, L);
+      if (st) gap += '<span class="fi-ind-gap">' + st + '</span>';
+      return '<button type="button" class="card fi-ind' + (S.sel === k ? ' on' : '') + '" data-ind="' + k + '" title="' + esc(I.w) + '">' +
+        '<span class="fi-ind-h"><b>' + esc(I.n) + '</b><em>' + esc(I.s) + '</em></span>' +
+        '<span class="fi-ind-v">' + fv(k, nowv ? nowv[1] : L[1]) + '<small>' + (nowv ? ymd(nowv[0]) + ' · 달 평균 ' + fv(k, L[1]) : perLbl(k, L[0])) + '</small></span>' +
+        '<span class="fi-ind-c">' + (P ? chg(k, L[1] - P[1]) + ' 지난 ' + (I.wk ? '주' : I.q ? '분기' : '달') + ' ' + fv(k, P[1]) : '') + (Y ? ' · 1년 전 ' + fv(k, Y[1]) : '') + '</span>' +
+        (sg ? '<span class="fi-sig fi-sig-' + sg.c + '">' + esc(sg.t) + '</span>' : '') + spark(k) + gap +
+        (f.length ? '<span class="fi-ind-f"><i>예상</i>' + f.join(' · ') + '</span>' : '') +
+        (nr ? '<span class="fi-ind-n">다음 발표 ' + kTime(nr.ms) + ' · ' + (nr.ms < Date.now() ? '발표됨 · 곧 반영' : dday(nr.ms)) + '</span>' : '') + '</button>';
+    }).join('');
+    $('fi-grid').innerHTML = h || '<p class="fi-empty">자료를 불러오는 중…</p>';
+    document.querySelectorAll('#fi-grp .chart-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-grp') === S.grp); });
+  }
+
+  /* ── 큰 차트 ── */
+  function css(n, f) { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || f; }
+  function xRange() {
+    var s = serOf(S.sel), L = last(s), x1 = L ? dn(L[0]) : dn(today()), yrs = S.per === 'ALL' ? 99 : parseInt(S.per, 10) || 10;
+    var x0 = S.per === 'ALL' ? (s.length ? dn(s[0][0]) : x1 - 3650) : x1 - Math.round(yrs * 365.25);
+    var fx = x1;
+    if (S.fc) { var y = +today().slice(0, 4), lim = yrs <= 3 ? y + 1 : y + 9; fcPts().forEach(function (p) { if (p.x > fx && new Date(p.x * 864e5).getUTCFullYear() <= lim) fx = p.x; }); }
+    return { x0: x0, x1: Math.max(x1, fx) + (fx > x1 ? 20 : 0) };
+  }
+  function fcPts() {   /* 고른 지표의 예상치 점 [{x, y, lo, hi, kind, lbl}] (화면 단위) */
+    var k = S.sel, I = IND[k], sc = I.sc || 1, out = [], P = S.d.sep, L = last(serOf(k));
+    if (I.sep && P && P.v[I.sep]) P.cols.forEach(function (c, i) {
+      var v = P.v[I.sep].md[i]; if (c === 'LR' || v == null) return;
+      var ct = P.v[I.sep].ct[i], x = I.q ? dn(c + '-10-01') : dn(c + '-12-01');
+      if (L && x < dn(L[0])) return;
+      out.push({ x: x, y: v * sc, lo: ct ? ct[0] * sc : null, hi: ct ? ct[1] * sc : null, kind: 'sep', lbl: c + '년 ' + (I.q ? '4분기' : '말') + ' 연준 중앙값 (' + ymd(P.d) + ' 점도표 회의)' });
+    });
+    ncOf(k).forEach(function (x) { out.push({ x: dn(x.p + '-01'), y: x.v * sc, kind: 'nc', lbl: perLbl(k, x.p) + ' 클리블랜드 연은 예측 (' + ymd(x.at) + ')' }); });
+    if (k === 'gdp' && S.d.gdpnow) { var g = S.d.gdpnow; if (!L || g.q > L[0].slice(0, 4) + 'Q' + (Math.floor((+L[0].slice(5, 7) - 1) / 3) + 1)) out.push({ x: dn(g.q.slice(0, 4) + '-' + ('0' + ((+g.q.slice(5) - 1) * 3 + 1)).slice(-2) + '-01'), y: g.v, kind: 'nc', lbl: g.q.slice(0, 4) + '년 ' + g.q.slice(5) + '분기 애틀랜타 연은 GDPNow' }); }
+    return out.sort(function (a, b) { return a.x - b.x; });
+  }
+  function polPts(x0, x1) {   /* 기준금리 목표 범위 계단 [{x, lo, hi}] */
+    var T = S.d.tgt, out = [], a = tgtAt(ds(x0));
+    if (a) out.push({ x: x0, lo: a[1], hi: a[2] });
+    T.forEach(function (t) { var x = dn(t[0]); if (x > x0 && x <= x1) out.push({ x: x, lo: t[1], hi: t[2] }); });
+    var e = Math.min(x1, dn(today())), b = tgtAt(ds(e)); if (b) out.push({ x: e, lo: b[1], hi: b[2] });
+    return out;
+  }
+  function polFc() {   /* 기준금리 예상: 선물 경로(회의마다) + SEP 연말 중앙값 */
+    var pn = pathNow(), out = { fut: [], sep: [] }; if (!pn) return out;
+    var T = tgtNow(); out.fut.push({ x: dn(today()), y: pn.mid0 });
+    pn.P.forEach(function (x) { out.fut.push({ x: dn(x.d) + 1, y: x.mid }); });
+    var P = S.d.sep; if (P) P.cols.forEach(function (c, i) { var v = P.v.ff.md[i]; if (c !== 'LR' && v != null && dn(c + '-12-31') >= dn(today())) out.sep.push({ x: dn(c + '-12-15'), y: v, lo: P.v.ff.ct[i] ? P.v.ff.ct[i][0] : null, hi: P.v.ff.ct[i] ? P.v.ff.ct[i][1] : null }); });
+    return out;
+  }
+  var errBar = { id: 'fiErr', afterDatasetsDraw: function (ch) {
+    var c = ch.ctx; ch.data.datasets.forEach(function (d, di) { if (!d._err || !ch.isDatasetVisible(di)) return; var ax = ch.scales[d.yAxisID || 'y'];
+      c.save(); c.strokeStyle = d.borderColor; c.lineWidth = 1.6;
+      d.data.forEach(function (p) { if (p.lo == null) return; var x = ch.scales.x.getPixelForValue(p.x), a = ax.getPixelForValue(p.lo), b = ax.getPixelForValue(p.hi);
+        c.beginPath(); c.moveTo(x, a); c.lineTo(x, b); c.moveTo(x - 4, a); c.lineTo(x + 4, a); c.moveTo(x - 4, b); c.lineTo(x + 4, b); c.stroke(); });
+      c.restore(); });
+    if (ch._fx != null) { var a = ch.chartArea, px = ch.scales.x.getPixelForValue(ch._fx); if (px >= a.left && px <= a.right) { c.save(); c.strokeStyle = 'rgba(128,128,128,.55)'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(px, a.top); c.lineTo(px, a.bottom); c.stroke(); c.restore(); } }
+    var nx = dn(today()), xs = ch.scales.x; if (nx > xs.min && nx < xs.max) { var p2 = xs.getPixelForValue(nx), A = ch.chartArea; c.save(); c.fillStyle = 'rgba(128,128,128,.07)'; c.fillRect(p2, A.top, A.right - p2, A.bottom - A.top); c.fillStyle = css('--text3', '#888'); c.font = '11px sans-serif'; c.fillText('예상 →', p2 + 6, A.top + 13); c.restore(); }
+  } };
+  function tickYears(ax) {
+    var y0 = new Date(ax.min * 864e5).getUTCFullYear(), y1 = new Date(ax.max * 864e5).getUTCFullYear(), span = y1 - y0 + 1, w = ax.width || 600;
+    var maxN = Math.max(3, Math.floor(w / 62)), st = [1, 2, 5, 10, 20].find(function (s) { return span / s <= maxN; }) || 20, t = [];
+    if (span <= 3) { for (var y = y0; y <= y1; y++) for (var m = 0; m < 12; m += (span <= 2 ? 3 : 6)) { var x = Math.round(Date.UTC(y, m, 1) / 864e5); if (x >= ax.min && x <= ax.max) t.push({ value: x }); } }
+    else for (var yy = Math.ceil(y0 / st) * st; yy <= y1; yy += st) { var xx = Math.round(Date.UTC(yy, 0, 1) / 864e5); if (xx >= ax.min && xx <= ax.max) t.push({ value: xx }); }
+    ax.ticks = t.length ? t : [{ value: ax.min }];
+  }
+  function chartData() {
+    var k = S.sel, I = IND[k], sc = I.sc || 1, r = xRange(), useAlt = S.alt && I.alt, altSame = useAlt && k !== 'jolts';
+    var main = (k === 'jolts' && useAlt ? serOf(k, 1) : serOf(k)).filter(function (p) { return dn(p[0]) >= r.x0 - 40; }).map(function (p) { return { x: dn(p[0]), y: k === 'jolts' && useAlt ? p[1] : p[1] * sc }; });
+    var D = [{ label: k === 'jolts' && useAlt ? I.an : I.n, _k: 'main', type: I.bar && !useAlt ? 'bar' : 'line', data: main, borderColor: BLUE, backgroundColor: I.bar ? 'rgba(49,130,246,.55)' : BLUE, borderWidth: 2, pointRadius: 0, yAxisID: 'y', order: 2,
+              barPercentage: 1, categoryPercentage: 1, maxBarThickness: 14 }];
+    if (altSame) D.push({ label: I.an, _k: 'alt', data: serOf(k, 1).filter(function (p) { return dn(p[0]) >= r.x0 - 40; }).map(function (p) { return { x: dn(p[0]), y: p[1] * sc }; }), borderColor: ORANGE, backgroundColor: ORANGE, borderWidth: 1.8, pointRadius: 0, yAxisID: 'y', order: 1 });
+    var rf = refOf(k); if (rf != null && !(k === 'jolts' && useAlt)) D.push({ label: /\d%/.test(I.rn) ? I.rn : I.rn + ' ' + num(rf, 1) + I.u, _k: 'ref', data: [{ x: r.x0, y: rf * sc }, { x: r.x1, y: rf * sc }], borderColor: GREEN, borderDash: [6, 4], borderWidth: 1.4, pointRadius: 0, yAxisID: 'y', order: 3 });
+    if (k === 'jolts' && useAlt) D.push({ label: '균형 1배', _k: 'ref', data: [{ x: r.x0, y: 1 }, { x: r.x1, y: 1 }], borderColor: GREEN, borderDash: [6, 4], borderWidth: 1.4, pointRadius: 0, yAxisID: 'y', order: 3 });
+    var pax = k === 'jolts' && useAlt ? 'y2' : I.pax;
+    if (S.ovl) {
+      var pp = polPts(r.x0, Math.min(r.x1, dn(today())));
+      D.push({ label: '기준금리 상단', _k: 'pol', data: pp.map(function (p) { return { x: p.x, y: p.hi }; }), borderColor: RED, backgroundColor: 'rgba(240,68,82,.10)', borderWidth: 1.6, pointRadius: 0, stepped: 'before', yAxisID: pax, fill: '+1', order: 4 });
+      D.push({ label: '기준금리 하단', _k: 'pol2', data: pp.map(function (p) { return { x: p.x, y: p.lo }; }), borderColor: 'rgba(240,68,82,.55)', borderWidth: 1, pointRadius: 0, stepped: 'before', yAxisID: pax, order: 4 });
+      if (S.fc) { var pf = polFc();
+        if (pf.fut.length > 1) D.push({ label: '시장 예상 기준금리(선물 · 범위 가운데)', _k: 'pfut', data: pf.fut, borderColor: RED, borderDash: [5, 4], borderWidth: 1.6, pointRadius: 2, stepped: 'before', yAxisID: pax, order: 4 });
+        if (pf.sep.length) D.push({ label: '연준 점도표 기준금리 중앙값', _k: 'psep', data: pf.sep, _err: 1, showLine: false, borderColor: '#c2255c', backgroundColor: '#c2255c', pointStyle: 'rectRot', pointRadius: 5, yAxisID: pax, order: 0 }); }
+    }
+    if (S.fc) {
+      var F = fcPts(), Ls = last(main), sep = F.filter(function (p) { return p.kind === 'sep'; }), nc = F.filter(function (p) { return p.kind === 'nc'; });
+      if (nc.length) D.push({ label: k === 'gdp' ? 'GDPNow 예측' : '클리블랜드 연은 예측', _k: 'nc', data: (Ls ? [Ls] : []).concat(nc), borderColor: BLUE, backgroundColor: BLUE, borderDash: [4, 4], borderWidth: 1.6, pointRadius: function (c) { return c.dataIndex === 0 && Ls ? 0 : 4; }, pointStyle: 'circle', yAxisID: 'y', order: 0 });
+      if (sep.length) D.push({ label: '연준 전망 중앙값 (막대 = 중심 경향)', _k: 'sep', data: sep, _err: 1, showLine: false, borderColor: PURPLE, backgroundColor: PURPLE, pointStyle: 'rectRot', pointRadius: 5, yAxisID: 'y', order: 0 });
+    }
+    return { D: D, r: r, pax: pax };
+  }
+  function chart() {
+    var cv = $('fi-chart'); if (!cv || typeof Chart === 'undefined' || !S.d) return;
+    var k = S.sel, I = IND[k], cd = chartData(), tick = css('--text3', '#888'), grid = 'rgba(128,128,128,0.14)';
+    var two = cd.pax === 'y2' && S.ovl;
+    var unit = function (v) { return k === 'jolts' && S.alt ? num(v, 1) + '배' : I.u === '%' ? num(v, 1) + '%' : I.u === '%p' ? num(v, 1) : num(v, 0) + (I.u.indexOf('만') === 0 ? '만' : ''); };
+    var opt = { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, normalized: true, events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
+      plugins: { legend: { display: false }, tooltip: { enabled: false } }, layout: { padding: { right: 6, top: 6 } },
+      scales: { x: { type: 'linear', min: cd.r.x0, max: cd.r.x1, grid: { display: false }, border: { color: grid }, afterBuildTicks: tickYears,
+                     ticks: { color: tick, maxRotation: 0, autoSkip: false, font: { size: 11 }, callback: function (v) { var d = new Date(v * 864e5); return (cd.r.x1 - cd.r.x0) < 4 * 366 ? d.getUTCFullYear() + '.' + (d.getUTCMonth() + 1) : String(d.getUTCFullYear()); } } },
+                y: { grid: { color: grid }, border: { display: false }, ticks: { color: tick, font: { size: 11 }, maxTicksLimit: 7, callback: unit } },
+                y2: { display: two, position: 'right', grid: { display: false }, border: { display: false }, ticks: { color: RED, font: { size: 11 }, maxTicksLimit: 6, callback: function (v) { return num(v, 1) + '%'; } } } } };
+    if (S.ch) { S.ch.destroy(); S.ch = null; }
+    S.ch = new Chart(cv.getContext('2d'), { type: 'line', data: { datasets: cd.D }, options: opt, plugins: [errBar] });
+    S.ch._cd = cd;
+    $('fi-ch-name').textContent = I.n + (k === 'jolts' && S.alt ? ' — 실업자 1명당 구인' : '');
+    $('fi-leg').innerHTML = cd.D.filter(function (d) { return d._k !== 'pol2'; }).map(function (d) {
+      var c = d._k === 'pol' ? 'rgba(240,68,82,.35)' : d.borderColor, dash = d.borderDash ? ' fi-leg-dash' : '', dot = d._k === 'sep' || d._k === 'psep' ? ' fi-leg-dia' : d._k === 'nc' ? ' fi-leg-dot' : '';
+      return '<span><i class="' + dash + dot + '" style="--c:' + c + '"></i>' + esc(d._k === 'pol' ? '기준금리 목표 범위' + (two ? ' (오른쪽 축)' : '') : d.label) + '</span>';
+    }).join('');
+    document.querySelectorAll('#fi-per .chart-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-per') === S.per); });
+    var a = $('fi-alt'); if (a) { a.hidden = !I.alt; a.querySelector('span').textContent = I.alt ? I.an : ''; a.querySelector('input').checked = !!S.alt; }
+    $('fi-ovl').checked = !!S.ovl; $('fi-fc').checked = !!S.fc;
+    var sel = $('fi-sel'); if (sel.value !== k) sel.value = k;
+    $('fi-ch-note').innerHTML = esc(I.w) + chNote(k);
+  }
+  function chNote(k) {
+    var t = '';
+    if (k === 'cpi' || k === 'cpic' || k === 'unrate') t += ' 2025년 10월은 미국 정부 업무 정지로 발표되지 않아 비어 있습니다' + (k !== 'unrate' ? '(그 달을 1년 전으로 하는 2026년 10월 전년 대비도 비어 있음)' : '') + '.';
+    if (k === 'nfp') t += ' 2020년 4월(코로나19 −2,050만 명 안팎)처럼 큰 값은 기간을 넓히면 그래프를 눌러 보이게 합니다.';
+    if (S.fc && IND[k].sep) t += ' 보라색 마름모 = 연준 위원 전망 중앙값(물가·성장은 그해 4분기 전년 대비, 실업률은 4분기 평균), 세로 막대 = 중심 경향(가장 높은·낮은 3명씩 뺀 범위).';
+    return t ? ' <span class="fi-note2">' + esc(t) + '</span>' : '';
+  }
+  function valNear(data, x, tol) { var b = null, bd = 1e9; for (var i = 0; i < data.length; i++) { var dd = Math.abs(data[i].x - x); if (dd < bd) { bd = dd; b = data[i]; } } return b && bd <= tol ? b : null; }
+  function stepAt(data, x) { var r = null; for (var i = 0; i < data.length && data[i].x <= x; i++) r = data[i]; return r; }
+  function tip(e) {
+    var ch = S.ch, a = ch && ch.chartArea, t = $('fi-tip'); if (!a) return;
+    var rc = ch.canvas.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY), px = cx - rc.left, py = cy - rc.top;
+    if (px < a.left || px > a.right || py < a.top || py > a.bottom) { t.style.display = 'none'; if (ch._fx != null) { ch._fx = null; ch.draw(); } return; }
+    var x = ch.scales.x.getValueForPixel(px), k = S.sel, I = IND[k], tol = I.wk ? 4 : I.q ? 50 : 17, rows = [], head = '';
+    ch.data.datasets.forEach(function (d) {
+      if (d._k === 'ref' || d._k === 'pol2') return;
+      var p = d._k === 'pol' || d._k === 'pfut' ? stepAt(d.data, x) : valNear(d.data, x, d._k === 'sep' || d._k === 'psep' ? 25 : tol);
+      if (!p) return;
+      if (d._k === 'main' && !head) head = perLbl(k, ds(p.x).slice(0, I.wk ? 10 : 7));
+      if (d._k === 'pol') { var lo = stepAt(ch.data.datasets.filter(function (q) { return q._k === 'pol2'; })[0].data, x); rows.push([d.borderColor, '기준금리', (lo ? num(lo.y, 2) + '~' : '') + num(p.y, 2) + '%']); return; }
+      var v = d._k === 'pfut' || d._k === 'psep' ? num(p.y, 2) + '%' : (k === 'jolts' && S.alt ? num(p.y, 2) + '배' : (I.u === '%' ? num(p.y, I.d + 1) + '%' : I.u === '%p' ? num(p.y, 2) + '%p' : (I.sign && p.y > 0 ? '+' : '') + num(p.y, 1) + I.u));
+      var lb = d._k === 'sep' || d._k === 'nc' || d._k === 'psep' ? (fcLbl(d._k, p) || d.label) : d.label;
+      rows.push([d.borderColor, lb, v + (p.lo != null ? ' <small>(' + num(p.lo, 1) + '~' + num(p.hi, 1) + ')</small>' : '')]);
+    });
+    if (!head) { var dd = new Date(Math.round(x) * 864e5); head = dd.getUTCFullYear() + '년 ' + (dd.getUTCMonth() + 1) + '월'; }
+    t.innerHTML = '<b>' + esc(head) + '</b>' + (rows.length ? rows.map(function (r) { return '<div><span><i style="background:' + r[0] + '"></i>' + esc(r[1]) + '</span><em>' + r[2] + '</em></div>'; }).join('') : '<div>자료 없음</div>');
+    t.style.display = 'block';
+    var bw = $('fi-chartbox').clientWidth, tw = t.offsetWidth, left = px + 14 + tw > bw ? px - tw - 14 : px + 14;
+    t.style.left = Math.max(0, left) + 'px'; t.style.top = Math.max(0, Math.min(py - 20, a.bottom - t.offsetHeight)) + 'px';
+    ch._fx = x; ch.draw();
+  }
+  function fcLbl(kind, p) { var F = kind === 'psep' ? null : fcPts(); if (kind === 'psep') { var y = new Date(p.x * 864e5).getUTCFullYear(); return y + '년 말 점도표 중앙값'; } var m = F.filter(function (q) { return q.x === p.x && q.kind === kind; })[0]; return m ? m.lbl : null; }
+
+  /* ── 시장 예상 경로 카드 ── */
+  function pathCard() {
+    var pn = pathNow(), tb = $('fi-path-t'); if (!tb) return;
+    if (!pn || !pn.P.length) { tb.innerHTML = '<tr><td colspan="5" class="fi-empty">선물 자료가 없습니다</td></tr>'; return; }
+    tb.innerHTML = pn.P.map(function (x, i) {
+      var o = x.o.slice().sort(function (a, b) { return b.p - a.p; });
+      return '<tr' + (i === 0 ? ' class="fi-next"' : '') + '><td>' + md(x.d) + (x.sep ? '<span class="fi-sepb" title="점도표(SEP) 발표 회의">점도표</span>' : '') + '<small>한국 ' + kTime(et2ms(x.d, 14, 0)).replace(/^\d+월 /, '') + '</small></td>' +
+        '<td class="n" data-l="결정 뒤 예상">' + num(x.mid, 2) + '%</td><td class="n ' + (x.chg > 0.005 ? 'fi-up' : x.chg < -0.005 ? 'fi-dn' : '') + '" data-l="지금보다">' + (x.chg >= 0 ? '+' : '−') + num(Math.abs(x.chg * 100), 0) + 'bp</td>' +
+        '<td data-l="범위별 확률">' + o.map(function (q) { return '<span class="fi-pb' + (q.n > 0 ? ' up' : q.n < 0 ? ' dn' : '') + '"><b>' + Math.round(q.p * 100) + '%</b> ' + rng(q.mid) + '</span>'; }).join('') + '</td></tr>';
+    }).join('');
+    $('fi-path-live').innerHTML = liveTxt();
+    $('fi-path-src').innerHTML = '지금 범위 ' + num(pn.lo, 2) + '~' + num(pn.hi, 2) + '% · 실효금리 ' + num(pn.effr, 2) + '%(범위 가운데보다 ' + (pn.spread >= 0 ? '+' : '−') + num(Math.abs(pn.spread * 100), 1) + 'bp — 이 차이를 빼고 계산) · ' +
+      '선물 ' + pn.rows.length + '개월(' + pn.rows[0].ym + '~' + pn.rows[pn.rows.length - 1].ym + '). 확률은 결정 뒤 예상 금리를 이웃한 두 범위로 나눈 값으로, CME FedWatch 의 회의별 확률과 조금 다를 수 있습니다.';
+    var cv = $('fi-path-c'); if (!cv || typeof Chart === 'undefined') return;
+    var tick = css('--text3', '#888'), grid = 'rgba(128,128,128,0.14)', pts = [{ x: 0, y: pn.mid0 }].concat(pn.P.map(function (x, i) { return { x: i + 1, y: x.mid }; }));
+    var labels = ['지금'].concat(pn.P.map(function (x) { return (+x.d.slice(5, 7)) + '월' + (x.d.slice(2, 4) !== today().slice(2, 4) ? "'" + x.d.slice(2, 4) : ''); }));
+    var sepPts = []; var P = S.d.sep; if (P) pn.P.forEach(function (x, i) { var nx = pn.P[i + 1]; if (x.d.slice(0, 4) !== (nx ? nx.d.slice(0, 4) : '')) { var ci = P.cols.indexOf(x.d.slice(0, 4)); if (ci >= 0 && P.v.ff.md[ci] != null) sepPts.push({ x: i + 1, y: P.v.ff.md[ci] }); } });
+    var ys = pts.map(function (p) { return p.y; }).concat(sepPts.map(function (p) { return p.y; })), lo = Math.floor((Math.min.apply(null, ys) - 0.15) * 4) / 4, hi = Math.ceil((Math.max.apply(null, ys) + 0.15) * 4) / 4;
+    if (S.pch) { S.pch.destroy(); S.pch = null; }
+    S.pch = new Chart(cv.getContext('2d'), { type: 'line', data: { datasets: [
+      { label: '시장 예상(선물)', data: pts, borderColor: RED, backgroundColor: RED, borderWidth: 2, pointRadius: 3, stepped: 'before' },
+      { label: '점도표 연말 중앙값', data: sepPts, showLine: false, borderColor: PURPLE, backgroundColor: PURPLE, pointStyle: 'rectRot', pointRadius: 6 } ] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (c) { return labels[c[0].raw.x] || ''; }, label: function (c) { return c.dataset.label + ' ' + num(c.raw.y, 2) + '%'; } } } },
+        scales: { x: { type: 'linear', min: 0, max: pts.length - 1, grid: { display: false }, ticks: { color: tick, stepSize: 1, autoSkip: true, maxRotation: 0, font: { size: 11 }, callback: function (v) { return labels[v] || ''; } } },
+                  y: { min: lo, max: hi, grid: { color: grid }, ticks: { color: tick, stepSize: 0.25, font: { size: 11 }, callback: function (v) { return num(v, 2) + '%'; } } } } } });
+  }
+
+  /* ── 점도표 · SEP ── */
+  function dotCard() {
+    var P = S.d.sep; if (!P) return;
+    $('fi-sep-d').textContent = ymd(P.d) + ' FOMC · 위원 ' + P.dots.n.reduce(function (s, r) { return s + r[0]; }, 0) + '명';
+    var cv = $('fi-dots');
+    if (cv && typeof Chart !== 'undefined') {
+      var D = P.dots, pts = [];
+      var mx = Math.max.apply(null, D.n.map(function (r) { return Math.max.apply(null, r); })), gap = Math.min(0.075, 0.6 / Math.max(1, mx - 1));   /* 한 칸에 점이 많아도 옆 칸·시장 예상 표시와 겹치지 않게 */
+      D.lv.forEach(function (lv, li) { D.n[li].forEach(function (c, ci) { for (var j = 0; j < c; j++) pts.push({ x: ci + (j - (c - 1) / 2) * gap, y: lv }); }); });
+      var med = P.cols.map(function (c, i) { return { x: i, y: P.v.ff.md[i] }; }).filter(function (p) { return p.y != null; });
+      var pn = pathNow(), mk = [];
+      if (pn) P.cols.forEach(function (c, i) { if (c === 'LR') return; var r = null; pn.P.forEach(function (x) { if (x.d.slice(0, 4) === c) r = x; }); if (r) mk.push({ x: i + 0.44, y: r.mid }); });   /* 점과 겹치지 않게 오른쪽에 */
+      var all = pts.map(function (p) { return p.y; }).concat(mk.map(function (p) { return p.y; })), lo = Math.min.apply(null, all) - 0.25, hi = Math.max.apply(null, all) + 0.25, tick = css('--text3', '#888');
+      var mline = { id: 'fiMed', afterDatasetsDraw: function (ch) { var c = ch.ctx; c.save(); c.strokeStyle = PURPLE; c.lineWidth = 2; med.forEach(function (p) { var x = ch.scales.x.getPixelForValue(p.x), y = ch.scales.y.getPixelForValue(p.y); c.beginPath(); c.moveTo(x - 26, y); c.lineTo(x + 26, y); c.stroke(); }); c.restore(); } };
+      if (S.dch) { S.dch.destroy(); S.dch = null; }
+      S.dch = new Chart(cv.getContext('2d'), { type: 'scatter', data: { datasets: [
+        { label: '위원 1명', data: pts, backgroundColor: BLUE, borderColor: BLUE, pointRadius: 4.2, pointHoverRadius: 5 },
+        { label: '시장 예상(선물)', data: mk, backgroundColor: RED, borderColor: RED, pointStyle: 'triangle', pointRadius: 7 } ] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (c) { var cc = P.cols[Math.round(c[0].raw.x - (c[0].datasetIndex === 1 ? 0.44 : 0))]; return cc === 'LR' ? '장기' : cc + '년 말'; },
+            label: function (c) { if (c.datasetIndex === 1) return '시장 예상(선물 · 그해 마지막 회의 뒤) ' + num(c.raw.y, 2) + '%'; var li = D.lv.indexOf(c.raw.y), ci = Math.round(c.raw.x); return num(c.raw.y, 3) + '% — ' + (li >= 0 ? D.n[li][ci] : '') + '명'; } } } },
+          scales: { x: { type: 'linear', min: -0.6, max: P.cols.length - 0.4, grid: { display: false }, afterBuildTicks: function (ax) { ax.ticks = P.cols.map(function (c, i) { return { value: i }; }); },
+                         ticks: { color: tick, autoSkip: false, maxRotation: 0, font: { size: 12 }, callback: function (v) { var c = P.cols[v]; return c == null ? '' : c === 'LR' ? '장기' : c; } } },
+                    y: { min: Math.floor(lo * 4) / 4, max: Math.ceil(hi * 4) / 4, grid: { color: 'rgba(128,128,128,0.14)' }, ticks: { color: tick, stepSize: 0.25, font: { size: 11 }, callback: function (v) { return num(v, 2) + '%'; } } } } },
+        plugins: [mline] });
+    }
+    var cols = P.cols, h = '<thead><tr><th>변수 <small>중앙값 · (중심 경향)</small></th>' + cols.map(function (c) { return '<th class="n">' + (c === 'LR' ? '장기' : c) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    ['ff', 'pcec', 'pce', 'unrate', 'gdp'].forEach(function (v) {
+      var X = P.v[v]; if (!X) return;
+      h += '<tr><td>' + SEPN[v] + '</td>' + cols.map(function (c, i) {
+        var m = X.md[i], p = X.pmd ? X.pmd[i] : null, ct = X.ct[i];
+        if (m == null) return '<td class="n">—</td>';
+        var ch = p != null ? m - p : null;
+        return '<td class="n"><b>' + num(m, 1) + '</b>' + (ch != null && Math.abs(ch) > 0.04 ? '<span class="' + (ch > 0 ? 'fi-up' : 'fi-dn') + '">' + (ch > 0 ? '▲' : '▼') + num(Math.abs(ch), 1) + '</span>' : '') + (ct ? '<small>' + (ct[0] === ct[1] ? num(ct[0], 1) : num(ct[0], 1) + '~' + num(ct[1], 1)) + '</small>' : '') + '</td>';
+      }).join('') + '</tr>';
+    });
+    $('fi-sep-t').innerHTML = h + '</tbody>';
+    var pw = (P.v.ff && P.v.ff.pwhen) || '';
+    $('fi-sep-note').innerHTML = '▲▼ = 지난 전망(' + esc({ March: '3월', June: '6월', September: '9월', December: '12월' }[pw] || pw) + ')보다 바뀐 폭 · 물가·성장 = 그해 4분기의 1년 전 대비, 실업률 = 4분기 평균, 기준금리 = 연말 적정 금리(범위 가운데) · 중심 경향 = 가장 높은·낮은 3명씩 뺀 범위. 자료: 연준 「Summary of Economic Projections」(' + ymd(P.d) + ').';
+    var H = (S.d.seph || []).slice(-8).reverse();
+    $('fi-seph').innerHTML = H.map(function (x) {
+      var y0 = +x.d.slice(0, 4), cell = function (yy) { var i = x.cols.indexOf(String(yy)); return i >= 0 && x.ff[i] != null ? num(x.ff[i], 1) + '%' : '—'; }, li = x.cols.indexOf('LR');
+      return '<tr><td>' + ymd(x.d) + '</td><td class="n">' + cell(y0) + '</td><td class="n">' + cell(y0 + 1) + '</td><td class="n">' + cell(y0 + 2) + '</td><td class="n">' + (li >= 0 && x.ff[li] != null ? num(x.ff[li], 1) + '%' : '—') + '</td><td class="n">' + (x.pcec && x.pcec[0] != null ? num(x.pcec[0], 1) + '%' : '—') + '</td></tr>';
+    }).join('');
+  }
+
+  /* ── 테일러 준칙 ── */
+  function trDefaults() { var ff = sepLR('ff'), u = sepLR('unrate'); return { rs: ff != null ? Math.round((ff - 2) * 100) / 100 : 0.5, us: u != null ? u : 4.2 }; }
+  function trInputs() { var d = trDefaults(), rs = parseFloat(S.rs), us = parseFloat(S.us); return { rs: isFinite(rs) ? rs : d.rs, us: isFinite(us) ? us : d.us, b: S.tr === 'bal' ? 2 : 1, k: S.ti }; }
+  function taylor(pi, u, p) { return p.rs + pi + 0.5 * (pi - 2) + p.b * (p.us - u); }
+  function trSeries(p) {   /* 달마다 [YYYY-MM, 규칙 금리, 실제 범위 가운데] — 물가·실업률이 둘 다 있는 달 */
+    var pi = {}, u = {}, out = []; serOf(p.k).forEach(function (x) { pi[x[0]] = x[1]; }); serOf('unrate').forEach(function (x) { u[x[0]] = x[1]; });
+    Object.keys(pi).sort().forEach(function (m) { if (u[m] == null || m < '1990-01') return; var t = tgtAt(ds(dn(ymAdd(m, 1) + '-01') - 1)); out.push([m, taylor(pi[m], u[m], p), t ? (t[1] + t[2]) / 2 : null]); });   /* 실제 = 그 달 마지막 날 범위 가운데 */
+    return out;
+  }
+  function trCard() {
+    var p = trInputs(), d = trDefaults(), s = trSeries(p), L = last(s), T = tgtNow(); if (!L || !T) return;
+    var piL = null, uL = null; serOf(p.k).forEach(function (x) { if (x[0] === L[0]) piL = x[1]; }); serOf('unrate').forEach(function (x) { if (x[0] === L[0]) uL = x[1]; });
+    var mid = (T[1] + T[2]) / 2, gap = mid - L[1];
+    $('fi-tr-rs').placeholder = num(d.rs, 2); $('fi-tr-us').placeholder = num(d.us, 1);
+    if (document.activeElement !== $('fi-tr-rs')) $('fi-tr-rs').value = S.rs; if (document.activeElement !== $('fi-tr-us')) $('fi-tr-us').value = S.us;
+    $('fi-tr-i').value = S.ti; $('fi-tr-r').value = S.tr;
+    $('fi-tr-out').innerHTML = '<div class="fi-tr-big"><span>규칙 금리 <small>' + perLbl('pcec', L[0]) + ' 자료</small></span><b>' + num(L[1], 2) + '%</b></div>' +
+      '<div class="fi-tr-big"><span>지금 기준금리 <small>범위 가운데</small></span><b>' + num(mid, 3) + '%</b></div>' +
+      '<div class="fi-tr-big"><span>차이 <small>지금 − 규칙</small></span><b class="' + (gap > 0.25 ? 'fi-up' : gap < -0.25 ? 'fi-dn' : '') + '">' + (gap >= 0 ? '+' : '−') + num(Math.abs(gap), 2) + '%p</b></div>' +
+      '<p class="fi-tr-eq">' + num(p.rs, 2) + '(중립 실질금리) + ' + num(piL, 2) + '(' + esc(IND[p.k].n) + ') + 0.5×(' + num(piL, 2) + ' − 2) + ' + p.b + '×(' + num(p.us, 1) + ' − ' + num(uL, 1) + '(실업률)) = <b>' + num(L[1], 2) + '%</b> — ' +
+      (gap < -0.25 ? '지금 금리가 규칙보다 낮음 = 규칙보다 완화적(물가·고용만 보면 더 올릴 여지)' : gap > 0.25 ? '지금 금리가 규칙보다 높음 = 규칙보다 긴축적(내릴 여지)' : '지금 금리가 규칙과 비슷') + '</p>';
+    var cv = $('fi-tr-c'); if (!cv || typeof Chart === 'undefined') return;
+    var x0 = dn('2000-01-01'), tick = css('--text3', '#888');
+    var a = s.filter(function (x) { return x[0] >= '2000-01'; });
+    if (S.tch) { S.tch.destroy(); S.tch = null; }
+    S.tch = new Chart(cv.getContext('2d'), { type: 'line', data: { datasets: [
+      { label: '규칙 금리', data: a.map(function (x) { return { x: dn(x[0] + '-01'), y: Math.round(x[1] * 100) / 100 }; }), borderColor: ORANGE, borderWidth: 1.8, pointRadius: 0 },
+      { label: '실제 기준금리(범위 가운데)', data: a.filter(function (x) { return x[2] != null; }).map(function (x) { return { x: dn(x[0] + '-01'), y: x[2] }; }), borderColor: RED, borderWidth: 1.8, pointRadius: 0, stepped: 'before' } ] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (c) { var dd = new Date(c[0].raw.x * 864e5); return dd.getUTCFullYear() + '년 ' + (dd.getUTCMonth() + 1) + '월'; }, label: function (c) { return c.dataset.label + ' ' + num(c.raw.y, 2) + '%'; } } } },
+        scales: { x: { type: 'linear', min: x0, max: dn(L[0] + '-01'), grid: { display: false }, afterBuildTicks: tickYears, ticks: { color: tick, maxRotation: 0, autoSkip: false, font: { size: 11 }, callback: function (v) { return String(new Date(v * 864e5).getUTCFullYear()); } } },
+                  y: { grid: { color: 'rgba(128,128,128,0.14)' }, ticks: { color: tick, font: { size: 11 }, callback: function (v) { return num(v, 0) + '%'; } } } } } });
+  }
+
+  /* ── 발표 일정 ── */
+  function calCard() {
+    var L = [], now = Date.now();
+    (S.d.meet || []).forEach(function (m) { var ms = et2ms(m.d, 14, 0); if (ms > now - 6 * 3600e3) L.push({ k: 'fomc', ms: ms, ref: (m.sep ? '점도표(SEP) 함께 발표' : '') + (m.note ? (m.sep ? ' · ' : '') + m.note : ''), m: m }); });
+    var cl = 0;
+    (S.d.cal || []).forEach(function (c) { var t = CAL[c.k]; if (!t) return; var ms = et2ms(c.d, t[1], t[2]); if (ms < now - 6 * 3600e3) return; if (c.k === 'claims' && ++cl > 2) return; L.push({ k: c.k, ms: ms, c: c }); });
+    L.sort(function (a, b) { return a.ms - b.ms; });
+    $('fi-cal').innerHTML = L.slice(0, 14).map(function (x) {
+      var ref = x.k === 'fomc' ? esc(x.ref) : refTxt(x.c), est = estTxt(x), prv = prevTxt(x.k);
+      return '<tr' + (x.ms < now ? ' class="fi-done"' : dday(x.ms) === '오늘' ? ' class="fi-today"' : '') + '><td>' + kTime(x.ms) + '<span class="fi-dday">' + (x.ms < now ? '발표됨' : dday(x.ms)) + '</span></td><td><b>' + esc(CAL[x.k][0]) + '</b>' + (ref ? '<small>' + ref + '</small>' : '') + '</td><td data-l="예상">' + (est || '<span class="fi-muted">—</span>') + '</td><td data-l="지난 값">' + (prv || '<span class="fi-muted">—</span>') + '</td></tr>';
+    }).join('') || '<tr><td colspan="4" class="fi-empty">알려진 일정이 없습니다</td></tr>';
+  }
+  function refTxt(c) {
+    if (!c.ref) return c.k === 'claims' ? '지난주 청구' : '';
+    if (c.k === 'gdp') { var m = c.ref.match(/^(\d{4})Q(\d)(?: (\d))?/); return m ? m[1] + '년 ' + m[2] + '분기' + (m[3] ? ' ' + { 1: '속보치', 2: '잠정치', 3: '확정치' }[m[3]] : '') : esc(c.ref); }
+    return /^\d{4}-\d{2}$/.test(c.ref) ? c.ref.slice(0, 4) + '년 ' + (+c.ref.slice(5, 7)) + '월분' : esc(c.ref);
+  }
+  function estTxt(x) {
+    var N = S.d.now && S.d.now.yoy, ref = x.c && x.c.ref;
+    if ((x.k === 'cpi' || x.k === 'pce') && N && ref) { var e = N.filter(function (n) { return n.p === ref; })[0]; if (!e) return '';
+      var a = x.k === 'cpi' ? ['cpi', 'cpic', 'CPI', '근원'] : ['pce', 'pcec', 'PCE', '근원'];
+      return (e.v[a[0]] != null ? a[2] + ' ' + num(e.v[a[0]], 1) + '%' : '') + (e.v[a[1]] != null ? ' · ' + a[3] + ' ' + num(e.v[a[1]], 1) + '%' : '') + '<small>클리블랜드 연은 예측(전년 대비)</small>'; }
+    if (x.k === 'gdp' && S.d.gdpnow && ref && ref.slice(0, 6) === S.d.gdpnow.q) return num(S.d.gdpnow.v, 1) + '%<small>GDPNow</small>';
+    if (x.k === 'fomc') { var pn = pathNow(); if (!pn) return ''; var r = pn.P.filter(function (q) { return q.d === x.m.d; })[0]; if (!r) return ''; var o = r.o.slice().sort(function (a, b) { return b.p - a.p; });
+      return (pn.P[0] === r ? moveName(o[0].n) : rng(o[0].mid)) + ' ' + Math.round(o[0].p * 100) + '%<small>선물 · 결정 뒤 예상 ' + num(r.mid, 2) + '%</small>'; }   /* 다음 회의는 지금 대비 움직임, 그 뒤 회의는 범위(누적) */
+    return '';
+  }
+  function prevTxt(k) {
+    var T = tgtNow(), f = function (key, lbl) { var L = last(serOf(key)); return L ? (lbl ? lbl + ' ' : '') + fv(key, L[1]) + '<small>' + perLbl(key, L[0]) + '</small>' : ''; };
+    if (k === 'fomc') return T ? num(T[1], 2) + '~' + num(T[2], 2) + '%<small>지금 범위</small>' : '';
+    if (k === 'cpi') return f('cpi', 'CPI') ; if (k === 'pce') return f('pcec', '근원');
+    if (k === 'jobs') { var u = last(serOf('unrate')), n = last(serOf('nfp')); return (u ? '실업률 ' + fv('unrate', u[1]) : '') + (n ? ' · 일자리 ' + fv('nfp', n[1]) : '') + (u ? '<small>' + perLbl('unrate', u[0]) + '</small>' : ''); }
+    if (k === 'jolts') return f('jolts'); if (k === 'claims') return f('claims'); if (k === 'gdp') return f('gdp');
+    return '';
+  }
+
+  /* ── 실시간 선물 ── */
+  function epGet() { if (S.ep !== null) return Promise.resolve(S.ep); return (window.mdLoad ? window.mdLoad('counter.json') : Promise.resolve(null)).then(function (c) { S.ep = c && c.endpoint ? String(c.endpoint).replace(/\/$/, '') : ''; return S.ep; }, function () { S.ep = ''; return ''; }); }
+  function liveFetch() {
+    if (S.liveBusy || !S.d || !S.d.fut) return S.liveBusy;
+    var syms = S.d.fut.rows.map(function (r) { return r[1]; });
+    S.liveBusy = epGet().then(function (ep) {
+      if (!ep) throw new Error('no endpoint');
+      return Promise.all(syms.map(function (s) {
+        return Promise.race([fetch(ep + '/q?s=' + encodeURIComponent(s), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }),
+          new Promise(function (_, j) { setTimeout(function () { j(new Error('timeout')); }, 8000); })]).then(function (j) { return [s, j]; }, function () { return [s, null]; });
+      }));
+    }).then(function (res) {
+      var n = 0; res.forEach(function (x) { if (x[1] && Number(x[1].p) > 90) { S.live[x[0]] = { p: Number(x[1].p), t: Number(x[1].t) || 0 }; n++; } });
+      if (n) { S.liveAt = Date.now(); S.liveErr = 0; } else S.liveErr++;
+    }).catch(function () { S.liveErr++; }).then(function () { S.liveBusy = null; if (active()) { kpis(); pathCard(); calCard(); if (S.sel === 'dgs2') cards(); if (S.ovl && S.fc) chart(); dotCard(); } });
+    return S.liveBusy;
+  }
+  function liveLoop() {
+    clearTimeout(S.liveTimer); S.liveTimer = null;
+    if (!active()) return;
+    if (!document.hidden) liveFetch();
+    S.liveTimer = setTimeout(liveLoop, S.liveErr ? Math.min(600e3, 60e3 * Math.pow(2, S.liveErr)) : 60e3);
+  }
+  function active() { var pg = $('page-fedind'); return !!(pg && pg.classList.contains('active')); }
+
+  function render() {
+    if (!S.d) return;
+    $('fi-asof').textContent = '자료 ' + new Date(Date.parse(S.d.updated) + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + ' 갱신(한국 시간)';
+    if (!IND[S.sel] || !S.d.ind[S.sel]) S.sel = DEF.sel;
+    kpis(); cards(); chart(); pathCard(); dotCard(); trCard(); calCard();
+  }
+  async function load() {
+    if (!window.mdLoad) return;
+    var d = await window.mdLoad('fedind.json').catch(function () { return null; });
+    if (d && d.ind && d.tgt) {
+      if (S.d && S.d.updated === d.updated) return;
+      S.d = d; render();
+    } else if (!S.d) $('fi-grid').innerHTML = '<p class="fi-empty">자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>';
+  }
+  window.fiRender = function () {
+    if (!active()) { clearInterval(S.timer); S.timer = null; clearTimeout(S.liveTimer); S.liveTimer = null; return; }
+    if (!S.loading) S.loading = load().then(function () { if (!S.liveTimer) liveLoop(); }).finally(function () { setTimeout(function () { S.loading = null; }, 5 * 60 * 1000); });
+    if (S.d) render();
+    if (!S.timer) S.timer = setInterval(function () {   /* 열려 있는 동안 20분마다 새 자료 확인 */
+      if (!active()) { clearInterval(S.timer); S.timer = null; return; }
+      if (!document.hidden) { S.loading = null; load(); }
+    }, 20 * 60 * 1000);
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && active() && Date.now() - S.liveAt > 55e3) liveLoop(); });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('#page-fedind')) return;
+    var b;
+    if ((b = t.closest('[data-ind]'))) { S.sel = b.getAttribute('data-ind'); S.alt = 0; cards(); chart(); var c = $('fi-chartcard'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if ((b = t.closest('#fi-grp [data-grp]'))) { S.grp = b.getAttribute('data-grp'); cards(); return; }
+    if ((b = t.closest('#fi-per [data-per]'))) { S.per = b.getAttribute('data-per'); chart(); return; }
+    if (t.closest('#fi-tr-reset')) { S.rs = ''; S.us = ''; S.ti = DEF.ti; S.tr = DEF.tr; trCard(); return; }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.id || !t.closest('#page-fedind')) return;
+    if (t.id === 'fi-sel') { S.sel = t.value; S.alt = 0; cards(); chart(); return; }
+    if (t.id === 'fi-ovl') { S.ovl = t.checked ? 1 : 0; chart(); return; }
+    if (t.id === 'fi-fc') { S.fc = t.checked ? 1 : 0; chart(); return; }
+    if (t.id === 'fi-alt-c') { S.alt = t.checked ? 1 : 0; chart(); return; }
+    if (t.id === 'fi-tr-i') { S.ti = t.value; trCard(); return; }
+    if (t.id === 'fi-tr-r') { S.tr = t.value; trCard(); return; }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t || (t.id !== 'fi-tr-rs' && t.id !== 'fi-tr-us')) return;
+    var v = t.value.trim(); if (v !== '' && !isFinite(parseFloat(v))) return;
+    if (t.id === 'fi-tr-rs') S.rs = v; else S.us = v; trCard();
+  });
+  function wireTip() {
+    var cv = $('fi-chart'); if (!cv || cv._w) return; cv._w = 1;
+    cv.addEventListener('mousemove', tip); cv.addEventListener('touchstart', tip, { passive: true }); cv.addEventListener('touchmove', tip, { passive: true });
+    cv.addEventListener('mouseleave', function () { $('fi-tip').style.display = 'none'; if (S.ch) { S.ch._fx = null; S.ch.draw(); } });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireTip); else wireTip();
+  new MutationObserver(function () { if (S.d && active()) { chart(); pathCard(); dotCard(); trCard(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  /* 공유 링크·내 저장함 */
+  window.dcStateX = window.dcStateX || {};
+  window.dcStateX['fed-indicators'] = {
+    get: function () { return { sel: S.sel, per: S.per, grp: S.grp, ovl: S.ovl, alt: S.alt, fc: S.fc, ti: S.ti, tr: S.tr, rs: S.rs, us: S.us }; },
+    set: function (v) { if (!v) return; S.sel = IND[v.sel] ? v.sel : DEF.sel; S.per = /^(1Y|3Y|5Y|10Y|20Y|ALL)$/.test(v.per) ? v.per : DEF.per; S.grp = GRP[v.grp] || v.grp === 'all' ? v.grp : DEF.grp;
+      S.ovl = v.ovl ? 1 : 0; S.alt = v.alt ? 1 : 0; S.fc = v.fc == null ? 1 : v.fc ? 1 : 0; S.ti = IND[v.ti] && IND[v.ti].g === 'inf' ? v.ti : DEF.ti; S.tr = v.tr === 'bal' ? 'bal' : 't93';
+      S.rs = v.rs == null ? '' : String(v.rs); S.us = v.us == null ? '' : String(v.us); if (S.d) render(); },
+    def: { sel: DEF.sel, per: DEF.per, grp: DEF.grp, ovl: DEF.ovl, alt: DEF.alt, fc: DEF.fc, ti: DEF.ti, tr: DEF.tr, rs: '', us: '' }
+  };
+  window.FIdebug = { S: S, IND: IND, pathCalc: pathCalc, probs: probs, pathNow: pathNow, futRows: futRows, et2ms: et2ms, nyOff: nyOff, kTime: kTime, sig: sig, ncOf: ncOf, fcPts: fcPts,
+                     taylor: taylor, trSeries: trSeries, trInputs: trInputs, trDefaults: trDefaults, liveFetch: liveFetch, render: render, tgtAt: tgtAt };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.fiRender); else window.fiRender();
+})();
+
+/* ════════════════════════════════════════
    [SEMIS] SOX와 NYSE 반도체 지수 분석 — data/semis/*.json (scripts/update_semis.py · Actions '반도체 지수 분석 갱신' 평일 2번·토요일)
    · 보기 4개 = 위 카드: SOXX·SOXQ 구성 종목 실적(fin) · SOXX·SOXQ PER 추이(pe) — 주소 #v=soxq-pe (구성 종목: &co=티커 &p=a · PER: &r=5)
    · 처음엔 summary.json(1KB)만 받아 카드를 채우고, 고른 보기의 파일만 받음(fin 280~310KB · pe 200~270KB · 참고 PER 26KB)
@@ -11818,6 +12473,7 @@ function switchSubTab(tab, grpId, btn) {
   if (window.asRender) window.asRender();   /* [ASPEED] 자산 속도 시뮬레이터: 열리면 그리고, 다른 탭이면 재생 멈춤 */
   if (window.erRender) window.erRender();   /* [EARN] 실적발표 캘린더: 열리면 그리고, 다른 탭이면 자동 갱신 중지 */
   if (window.wrRender) window.wrRender();   /* [RATES] 전세계 금리: 열리면 그리고, 다른 탭이면 자동 갱신 중지 */
+  if (window.fiRender) window.fiRender();   /* [FEDIND] 연준 금리 결정 지표: 열리면 그리고, 다른 탭이면 자동 갱신·실시간 선물 멈춤 */
   if (window.smRender) window.smRender();   /* [SEMIS] 반도체 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
   if (window.uxRender) window.uxRender();   /* [USIDX] 나스닥 100·S&P 500 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
   if (tab === 'aptrank' && window.apRender) window.apRender();
