@@ -18,12 +18,33 @@ def ok(c, m, i=''):
 
 
 # ── 1. 계산 함수 ──
-ok(U.parse_fred('observation_date,CPIAUCSL\n2025-09-01,324.5\n2025-10-01,.\n2025-11-01,325.0\n') == [('2025-09-01', 324.5), ('2025-11-01', 325.0)], 'FRED CSV 읽기 (새 머리 · 빈 값 . 뺌)')
-ok(U.parse_fred('DATE,UNRATE\n2025-01-01,4.0\n') == [('2025-01-01', 4.0)], 'FRED CSV 읽기 (예전 머리 DATE)')
+bj = {'status': 'REQUEST_SUCCEEDED', 'Results': {'series': [{'seriesID': 'CUUR0000SA0', 'data': [
+    {'year': '2025', 'period': 'M11', 'value': '324.122'}, {'year': '2025', 'period': 'M10', 'value': '-'}, {'year': '2025', 'period': 'M13', 'value': '322.0'},
+    {'year': '2025', 'period': 'M09', 'value': '324.800'}]}]}}
+ok(U.parse_bls(bj) == {'CUUR0000SA0': {'2025-11': 324.122, '2025-09': 324.8}}, 'BLS API 읽기 (미발표 달 - · 연평균 M13 뺌)', U.parse_bls(bj))
 try:
-    U.parse_fred('<html>blocked</html>'); ok(False, 'FRED 가 CSV 대신 HTML 을 주면 실패로')
+    U.parse_bls({'status': 'REQUEST_NOT_PROCESSED', 'message': ['daily threshold']}); ok(False, 'BLS 하루 제한 초과 응답은 실패로')
 except ValueError:
     ok(True, '')
+ok(U.parse_bea_line('DPCERG,1959M01,"16.153"', ('DPCERG', 'DPCCRG')) == ('DPCERG', '1959-01', 16.153)
+   and U.parse_bea_line('A191RL,2026Q3,"4.3"', ('A191RL',)) == ('A191RL', '2026Q3', 4.3)
+   and U.parse_bea_line('DPCERGX,1959M01,"1"', ('DPCERG',)) is None and U.parse_bea_line('A015RC,1967M01,"22,068"', ('A015RC',)) == ('A015RC', '1967-01', 22068.0), 'BEA NIPA 줄 읽기 (월·분기 · 천 단위 쉼표 · 비슷한 코드 구분)')
+dx = ('<r539cyNational><week><weekEnded>11/28/2026</weekEnded><InitialClaims><NSA>230,000</NSA><SF>100</SF><SA>215,000</SA><SA4WK>212,250</SA4WK></InitialClaims>'
+      '<ContinuedClaims><SA>1,900,000</SA></ContinuedClaims></week><week><weekEnded>12/05/2026</weekEnded><InitialClaims><NSA>&#160;</NSA><SA>&#160;</SA><SA4WK>&#160;</SA4WK></InitialClaims></week></r539cyNational>')
+ok(U.parse_dol(dx) == {'2026-11-28': [215.0, 212.25]}, '노동부 청구 XML 읽기 (계절조정·4주 평균 · 아직 없는 주 뺌 · 계속 청구와 헷갈리지 않음)', U.parse_dol(dx))
+ut = U.parse_ust('Date,"3 Mo","2 Yr","5 Yr"\n12/03/2026,4.3,4.86,4.92\n12/02/2026,4.3,N/A,4.91\n', ['2 Yr', '5 Yr'])
+ok(ut == {'2 Yr': {'2026-12-03': 4.86}, '5 Yr': {'2026-12-03': 4.92, '2026-12-02': 4.91}}, '재무부 금리 CSV 읽기 (빈 값 뺌)', ut)
+ok(U.parse_ust('Date,"5 YR","10 YR"\n01/02/2003,1.75,2.4\n', ['5 Yr'])['5 Yr'] == {'2003-01-02': 1.75}, '재무부 실질 금리 열 이름 대소문자')
+um = U.ust_months({'2y': {'2026-11-02': 4.0, '2026-11-03': 4.2}, '5y': {'2026-11-02': 4.5, '2026-11-03': 4.6}, 'r5': {'2026-11-02': 2.3, '2026-11-04': 2.0}})
+ok(um == {'2026-11': [4.1, 2.2]}, '달 평균 · 기대 인플레이션 = 같은 날 명목 − 실질만', um)
+mi = U.parse_umich('Month,YYYY,PX_MD,PX5_MD\n' + ''.join('%s,%d,%.1f,\n' % (mn, y, 3.0) for y in range(2000, 2026) for mn in list(U.MON)))
+ok(len(mi) == 312 and mi['2025-12'] == 3.0, '미시간대 CSV 읽기')
+u = {'2025-%02d' % i: 4.0 for i in range(1, 13)}
+u.update({'2026-01': 4.0, '2026-02': 4.5, '2026-03': 5.0, '2026-04': 5.0})
+sh = dict(U.sahm(u))
+ok(sh['2026-01'] == 0.0 and sh['2026-03'] == 0.5 and sh['2026-04'] == round((4.5 + 5 + 5) / 3 - 4, 2), '삼의 법칙 (3개월 평균 − 지난 12개월 최저)', sh)
+u2 = dict(u); del u2['2026-02']
+ok(dict(U.sahm(u2))['2026-03'] == 0.5, '삼의 법칙 — 빠진 달은 창의 남은 달로 평균', dict(U.sahm(u2)))
 m = {'2024-%02d' % i: 100 + i for i in range(1, 13)}
 m.update({'2025-01': 113.0, '2025-02': 114.0, '2025-04': 116.0})           # 2025-03 빠짐(정부 업무 정지 같은 경우)
 y = dict(U.yoy(m))
@@ -32,18 +53,21 @@ a3 = dict(U.ann3(m))
 ok(abs(a3['2025-01'] - round(((113 / 110) ** 4 - 1) * 100, 2)) < 1e-9 and '2025-03' not in a3 and '2025-06' not in a3, '3개월 연율', a3)
 ok(U.diff1({'2025-01': 1000.0, '2025-02': 1150.5, '2025-04': 1200.0}) == [['2025-02', 150.5]], '전월 대비 증감 (앞 달이 빠지면 그 달은 비움)')
 ok(U.avg_n([['a', 1], ['b', 2], ['c', 6], ['d', 7]], 3) == [['c', 3.0], ['d', 5.0]], '이동 평균')
-F = {'DFEDTAR': [('2008-10-29', 1.0), ('2008-10-30', 1.0), ('2008-12-15', 1.0)],
-     'DFEDTARL': [('2008-12-16', 0.0), ('2015-12-17', 0.25), ('2015-12-18', 0.25)], 'DFEDTARU': [('2008-12-16', 0.25), ('2015-12-17', 0.5), ('2015-12-18', 0.5)]}
-ok(U.target_steps(F) == [['2008-10-29', 1.0, 1.0], ['2008-12-16', 0.0, 0.25], ['2015-12-17', 0.25, 0.5]], '목표 금리 변경점 (단일 목표 → 범위)', U.target_steps(F))
-F = {'PCEPILFE': [('2024-%02d-01' % i, 100 + i) for i in range(1, 13)] + [('2025-01-01', 114.0)],
-     'PAYEMS': [('2025-01-01', 1000.0), ('2025-02-01', 1100.0), ('2025-03-01', 1150.0), ('2025-04-01', 1170.0)],
-     'JTSJOL': [('2025-01-01', 7000.0)], 'UNEMPLOY': [('2025-01-01', 7000.0)], 'ICSA': [('2025-01-04', 220000.0), ('2025-01-11', 230000.0), ('2025-01-18', 210000.0), ('2025-01-25', 240000.0)],
-     'T5YIEM': [('2025-01-01', 2.3)], 'T5YIE': [('2025-02-03', 2.41)]}
-I = U.build_ind(F)
-ok(I['pcec']['s'] == [['2025-01', round((114 / 101 - 1) * 100, 2)]] and 'pce' not in I, '지표 만들기 — 원자료가 없는 지표는 빠짐(직전 값 유지)', I.get('pcec'))
-ok(I['nfp']['s'] == [['2025-02', 100.0], ['2025-03', 50.0], ['2025-04', 20.0]] and I['nfp']['a3'] == [['2025-04', 56.7]], '비농업 일자리 증감 · 3개월 평균', I['nfp'])
-ok(I['jolts']['vu'] == [['2025-01', 1.0]] and I['claims']['s'][0] == ['2025-01-04', 220.0] and I['claims']['a4'] == [['2025-01-25', 225.0]], '구인/실업자 비율 · 실업수당 청구(천 명)·4주 평균', I)
-ok(I['bei5']['now'] == ['2025-02-03', 2.41], '5년 기대 인플레이션 최신 일별 값')
+mo = lambda a, b, f: {'%04d-%02d' % (yy, mm): f(yy, mm) for yy in range(a, b + 1) for mm in range(1, 13)}
+R = {'bea': {'DPCCRG': mo(2023, 2025, lambda yy, mm: 100 * 1.03 ** (yy - 2023 + mm / 12))},
+     'bls': {'CUUR0000SA0': mo(2023, 2025, lambda yy, mm: 300.0 * 1.03 ** (yy - 2023)), 'CUSR0000SA0': mo(2023, 2025, lambda yy, mm: 300.0),
+             'CES0000000001': mo(2023, 2025, lambda yy, mm: 1000.0 + mm), 'JTS000000000000000JOL': mo(2023, 2025, lambda yy, mm: 7000.0), 'LNS13000000': mo(2023, 2025, lambda yy, mm: 7000.0)},
+     'dol': {'2025-%02d-%02d' % (1 + i // 4, 1 + 7 * (i % 4)): [220.0, 221.5] for i in range(120)}, 'ust': {'m': mo(2023, 2025, lambda yy, mm: [4.0, 2.3])}, 'ust_now': {'2y': ['2025-12-31', 4.1], 'bei': ['2025-12-31', 2.31]}}
+I = U.build_ind(R)
+ok(set(I) == {'pcec', 'cpi', 'nfp', 'jolts', 'claims', 'dgs2', 'bei5'}, '지표 만들기 — 원자료가 없는 지표는 빠짐(직전 값 유지)', sorted(I))
+ok(I['pcec']['s'][-1] == ['2025-12', 3.0] and I['cpi']['s'][-1] == ['2025-12', 3.0] and I['cpi']['a3'][-1] == ['2025-12', 0.0] and I['cpi']['lm'] == '2025-12',
+   'CPI 전년 대비 = 계절조정 전(NSA) · 3개월 연율 = 계절조정(SA) · 근원 PCE', (I['pcec']['s'][-1], I['cpi']['s'][-1], I['cpi']['a3'][-1]))
+ok(I['nfp']['s'][-1] == ['2025-12', 1.0] and I['nfp']['s'][-12] == ['2025-01', -11.0] and I['jolts']['vu'][-1] == ['2025-12', 1.0], '비농업 일자리 증감 · 구인/실업자 비율', I['nfp']['s'][-12:])
+ok(I['claims']['s'][0][1] == 220.0 and I['claims']['a4'][0][1] == 221.5 and I['dgs2']['now'] == ['2025-12-31', 4.1] and I['bei5']['s'][-1] == ['2025-12', 2.3], '청구 · 2년 금리 · 기대 인플레이션')
+rj = os.path.join(ROOT, 'data', 'rates.json')
+if os.path.exists(rj):
+    T = U.target_from_rates(rj)
+    ok(T[0][0] == '1990-01-01' and all(t[2] - t[1] == (0.25 if t[0] >= '2008-12-16' else 0) for t in T) and all(a[0] < b[0] for a, b in zip(T, T[1:])), '기준금리 목표 역사 (rates.json · 2008-12-16 부터 범위)', T[:2] + T[-2:])
 cal = ('<h4><a id="1">2026 FOMC Meetings</a></h4><div class="panel">'
        '<div class="row fomc-meeting"><div class="fomc-meeting__month col"><strong>March</strong></div><div class="fomc-meeting__date col">17-18*</div><div>Statement: HTML Projection Materials <a href="/monetarypolicy/fomcprojtabl20260318.htm">HTML</a></div></div>'
        '<div class="fomc-meeting--shaded row fomc-meeting"><div class="fomc-meeting__month col"><strong>Apr/May</strong></div><div class="fomc-meeting__date col">30-1</div><div>Statement</div></div>'
@@ -75,7 +99,7 @@ ok(p['cols'] == ['2026', '2027', 'LR'] and p['v']['ff']['md'] == [4.1, 4.1, 3.2]
    and p['v']['pcec']['md'] == [3.4, 2.5, None] and p['v']['pce']['ct'][2] == [2.0, 2.0] and p['v']['gdp']['pwhen'] == 'June', 'SEP 표 1 읽기 (중앙값·중심 경향·범위·지난 전망 · 각주 번호 · 빈 칸)', p['v'])
 ok(p['dots'] == {'cols': ['2026', '2027', 'LR'], 'lv': [4.375, 4.125, 3.875, 3.0], 'n': [[4, 8, 0], [12, 6, 0], [2, 0, 2], [0, 4, 16]]}, '점도표 읽기 (금리 단계 × 해 · 사람 수)', p['dots'])
 bls = '<table>' + tr('October 2026', 'Nov. 10, 2026', '08:30 AM') + tr('September 2027', 'Sept. 14, 2027', '08:30 AM') + tr('June 2027', 'Jul. 14, 2027', '08:30 AM') + '</table>'
-ok(U.parse_bls(bls) == [['2026-10', '2026-11-10'], ['2027-09', '2027-09-14'], ['2027-06', '2027-07-14']], 'BLS 발표 일정 읽기', U.parse_bls(bls))
+ok(U.parse_bls_sched(bls) == [['2026-10', '2026-11-10'], ['2027-09', '2027-09-14'], ['2027-06', '2027-07-14']], 'BLS 발표 일정 읽기', U.parse_bls_sched(bls))
 bea = ('<table><tr><td>Year 2026</td><td>Release</td></tr><tr><td>December 23</td><td>8:30 AM</td><td><span>N</span>ews</td><td>Personal Income and Outlays, November 2026</td></tr>'
        '<tr><td>December 23</td><td>8:30 AM</td><td>News</td><td>GDP (Third Estimate), Industries, Corporate Profits, 3rd Quarter 2026</td></tr>'
        '<tr><td>December 18</td><td>8:30 AM</td><td>News</td><td>U.S. International Transactions</td></tr></table>')
@@ -105,10 +129,10 @@ except Exception as e:
     print('FAIL 자료 파일을 읽지 못함', e); sys.exit(1)
 today = datetime.date.fromisoformat(d.get('today', '2000-01-01'))
 age = lambda s: (today - datetime.date.fromisoformat(s[:10] if len(s) >= 10 else s + '-01')).days
-SPEC = {   # key: (최소 개수, 값 범위, 마지막 자료가 이보다 오래되면 실패(일))
+SPEC = {   # key: (최소 개수, 값 범위, 마지막 자료가 이보다 오래되면 경고(일) — 늦은 자료는 커밋을 막지 않음(다른 자료는 새로 반영 · 화면이 기준일을 보여 줌))
     'pcec': (400, (-3, 12), 80), 'pce': (400, (-3, 15), 80), 'cpi': (400, (-3, 16), 80), 'cpic': (400, (-3, 14), 80), 'unrate': (400, (2, 16), 80),
     'nfp': (400, (-22000, 5000), 80), 'ahe': (200, (-3, 10), 80), 'jolts': (250, (2000, 15000), 110), 'claims': (1300, (150, 7000), 20),
-    'gdp': (130, (-35, 40), 200), 'mich': (400, (-2, 12), 80), 'bei5': (250, (-2, 5), 80), 'dgs2': (400, (0, 12), 80), 'effr': (400, (0, 12), 80), 'sahm': (400, (-1, 10), 80)}
+    'gdp': (130, (-35, 40), 200), 'mich': (400, (-2, 12), 80), 'bei5': (250, (-2, 5), 10), 'dgs2': (400, (0, 12), 10), 'sahm': (400, (-1, 10), 80)}
 I = d.get('ind', {})
 for k, (n, (lo, hi), lag) in SPEC.items():
     x = I.get(k)
@@ -119,23 +143,31 @@ for k, (n, (lo, hi), lag) in SPEC.items():
     ok(all(isinstance(v, (int, float)) and lo <= v <= hi for _, v in s), '지표 %s 값이 범위(%s~%s) 밖' % (k, lo, hi), [p for p in s if not (isinstance(p[1], (int, float)) and lo <= p[1] <= hi)][:3])
     ok(all(s[i][0] < s[i + 1][0] for i in range(len(s) - 1)), '지표 %s 날짜 순서' % k)
     if age(s[-1][0]) > lag:
-        ok(False, '지표 %s 마지막 자료 %s 가 %d일 넘게 오래됨' % (k, s[-1][0], lag))
+        WARN.append('지표 %s 마지막 자료 %s 가 %d일 넘게 오래됨 (원본 발표 지연?)' % (k, s[-1][0], lag))
 for k in ('pcec', 'cpi', 'cpic'):
     ok(len(I.get(k, {}).get('a3', [])) > 300, '지표 %s 3개월 연율' % k)
 ok(len(I.get('nfp', {}).get('a3', [])) > 300 and len(I.get('claims', {}).get('a4', [])) > 1000 and len(I.get('jolts', {}).get('vu', [])) > 250, '일자리 3개월 평균 · 청구 4주 평균 · 구인/실업자 비율')
 for k in ('bei5', 'dgs2'):
     nw = I.get(k, {}).get('now')
-    ok(nw and len(nw) == 2 and age(nw[0]) <= 10, '지표 %s 최신 일별 값 %s' % (k, nw))
+    ok(nw and len(nw) == 2 and isinstance(nw[1], (int, float)), '지표 %s 최신 일별 값 %s' % (k, nw))
+    if nw and age(nw[0]) > 7:
+        WARN.append('지표 %s 최신 일별 값 %s 가 7일 넘게 오래됨' % (k, nw))
+for k in ('cpi', 'cpic'):
+    lm_ = I.get(k, {}).get('lm')
+    ok(lm_ and lm_ >= I[k]['s'][-1][0], '지표 %s 지수 마지막 달 lm' % k, lm_)
 T = d.get('tgt', [])
-ok(len(T) >= 60 and T[0][0] <= '1990-12-31' and all(a[0] < b[0] for a, b in zip(T, T[1:])) and all(t[1] <= t[2] and 0 <= t[1] <= 12 and t[2] - t[1] <= 0.25 + 1e-9 for t in T), '기준금리 목표 변경점', T[-3:])
+ok(len(T) >= 60 and T[0][0] == '1990-01-01' and all(a[0] < b[0] for a, b in zip(T, T[1:])) and all(t[1] <= t[2] and 0 <= t[1] <= 12 and t[2] - t[1] <= 0.25 + 1e-9 for t in T), '기준금리 목표 변경점', T[-3:])
 E = d.get('effr') or {}
 ok(E and T and abs(E['hi'] - T[-1][2]) < 1e-9 and abs(E['lo'] - T[-1][1]) < 1e-9 and E['lo'] - 0.05 <= E['v'] <= E['hi'] + 0.05, '실효금리가 지금 목표 범위 안 · 범위 = 마지막 변경점', (E, T[-1:]))
-ok(age(E.get('d', '2000-01-01')) <= 7, '실효금리 날짜 %s' % E.get('d'))
+if age(E.get('d', '2000-01-01')) > 7:
+    WARN.append('실효금리 날짜 %s 가 7일 넘게 오래됨' % E.get('d'))
 M = d.get('meet', [])
 fut_m = [x for x in M if x['d'] >= today.isoformat()]
 ok(len(M) >= 30 and len(fut_m) >= 4 and all(a['d'] < b['d'] for a, b in zip(M, M[1:])), 'FOMC 회의 목록 (앞으로 4번 이상)', fut_m[:3])
 S = d.get('sep') or {}
-ok(S and S['d'] == max(h['d'] for h in d.get('seph', [{'d': ''}])) and age(S['d']) <= 130, '최신 SEP = 지난 SEP 목록의 마지막 · 130일 안', (S.get('d'), [h['d'] for h in d.get('seph', [])][-2:]))
+ok(S and S['d'] == max(h['d'] for h in d.get('seph', [{'d': ''}])), '최신 SEP = 지난 SEP 목록의 마지막', (S.get('d'), [h['d'] for h in d.get('seph', [])][-2:]))
+if S and age(S['d']) > 130:
+    WARN.append('최신 SEP %s 가 130일 넘게 오래됨' % S['d'])
 if S:
     ok(S['cols'][-1] == 'LR' and len(S['cols']) >= 4 and S['cols'][0] == S['d'][:4], 'SEP 열 (올해 … 장기)', S['cols'])
     for k in ('ff', 'pcec', 'pce', 'unrate', 'gdp'):
@@ -157,7 +189,9 @@ ok(len(R) >= 6 and all(90 < r[2] <= 100.5 for r in R) and all(U.ym_add(a[0], 1) 
 if R and E:
     ok(abs((100 - R[0][2]) - E['v']) < 1.0, '선물 이번 달 금리가 실효금리와 1%p 안', (R[0], E))
 NW = d.get('now') or {}
-ok(NW.get('yoy') and all(set(x['v']) <= {'cpi', 'cpic', 'pce', 'pcec'} and all(-5 < v < 20 for v in x['v'].values()) for x in NW['yoy']) and age(NW['yoy'][-1]['at']) <= 10, '물가 나우캐스트 (전년 대비 · 10일 안)', NW.get('yoy', [])[-1:] if NW else None)
+ok(NW.get('yoy') and all(set(x['v']) <= {'cpi', 'cpic', 'pce', 'pcec'} and all(-5 < v < 20 for v in x['v'].values()) for x in NW['yoy']), '물가 나우캐스트 (전년 대비)', NW.get('yoy', [])[-1:] if NW else None)
+if NW.get('yoy') and age(NW['yoy'][-1]['at']) > 10:
+    WARN.append('물가 나우캐스트가 10일 넘게 오래됨 %s' % NW['yoy'][-1]['at'])
 G = d.get('gdpnow') or {}
 ok(G and -30 < G.get('v', 99) < 30 and __import__('re').match(r'^\d{4}Q[1-4]$', G.get('q', '')), 'GDPNow', G)
 C = d.get('cal', [])
