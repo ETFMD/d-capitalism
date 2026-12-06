@@ -20458,6 +20458,8 @@ window.dcAdmin = (function () {
    · 매매 규칙 = 투자전략 시뮬레이터 SMA 엔진(src/stratsim/10-engine.js ssRunSma)을 그대로 옮김 — 판단(judge)·확인 횟수·결제 대기·나눠 사기·버블 보험·RSI·현금 이자·순서가 같음
      → '시뮬레이터와 같게' 방식(시뮬레이터 자료 · 소수 주 · 수수료를 매수 금액 안에서 · SEC·세금·이자세 없음)이면 시뮬레이터와 같은 값(tests/sma200_test.cjs 가 확인)
    · 더한 것: 실전 방식(1주 단위 · 수수료 = 체결 금액 × 수수료율 · 매도 SEC · 분배금 원천징수) · 해외주식 양도소득세(72루틴 엔진 MHV.run 과 같은 규칙) · 현금 이자 소득세
+   · 분배금(실전 · 2026-12-06 — 자동매매 실행기 원장과 같게): 분배락일 아침 보유 × 주당 분배금 × (1 − 원천징수)를 센트 아래 버림 → 분배락 뒤 35거래일(실행기 달력) 날 장 열기 전에 현금
+             · 끝날까지 안 들어온 것은 평가금 밖(divPend — 실행기 원장과 같음) · '끝날 전부 팔면'(liq)엔 더함 · 그냥 보유(bh)도 같은 날 그날 종가로 다시 삼 (아래 divBook)
    · 양도세: 22% × (그해 실현 손익 − 250만 원), 원화 · 결제일(2024-05-28 전 T+2, 뒤 T+1) 환율 · 결제일 연도 · 취득가 = 산 돈 + 수수료 · 양도가 = 판 돈 − 수수료·SEC
              · 선입선출(fifo) 또는 이동평균(avg) · 종목마다 장부, 손익은 해마다 합침 · 다음 해 5월 1일(그날 또는 뒤 첫 거래일)에 계좌 현금으로 냄(모자라면 그날 종가에 보유를 팔아서 · 다 팔아도 모자라면 밖에서 낸 것으로)
    · 자료 D = { d:[YYYY-MM-DD], px:{종목:[종가 · 없으면 0]}, dv:{종목:[주당 분배금]}|null } — 날짜는 모든 종목이 같은 달력
@@ -20562,6 +20564,65 @@ var SMB = (function () {
     return -1;
   }
 
+  /* ── 분배금이 계좌 현금으로 들어오는 날 (2026-12-06 — 자동매매 실행기 원장 src/sma/ledger.js scanDivs·payDivs 와 같은 규칙 · 사용자 지시: 실행기는 그대로, 백테스트를 실행기와 같게) ──
+     · 분배락일(ex) 아침 보유(= 전날 장 마감 보유) × 주당 분배금 × (1 − 원천징수)를 센트 아래 버린 금액이
+       ex 뒤 PAY_DAYS(35)거래일 날 장 열기 전에 현금으로 → 그날 판단·매수에 씀(실행기도 그날 판단 전에 원장에 넣음)
+       (실제 지급: TQQQ·SPXL 분배락 4~5거래일 · SOXL 약 7일 · IVV 3~4일 · SPY 약 31거래일 뒤 — 실행기는 가장 늦은 SPY 에 국내 증권사 입금 여유를 더한 한 값으로 모두 늦게 넣음)
+     · 거래일 = 실행기 달력(src/time.js nyHolidays 와 같은 식 — 뉴욕증권거래소 정규 휴장일만 · 장례·허리케인 같은 특별 휴장은 거래일로 셈)
+       → 그 날짜가 자료 달력에 없으면(특별 휴장) 다음 거래일 · 자료 끝까지 안 오면 아직 안 들어온 것
+     · 끝날까지 안 들어온 것(divPend)은 평가금에 넣지 않음(실행기 원장과 같음) · '끝날 전부 팔면'(liq)엔 더함(나중에 들어올 돈 · 양도세 없음)
+     · o.divLag: 0 = 예전 방식(분배락일 장 마감 뒤 바로 · 버림 없음 — 프로그램 기준 계산(core.simulate) 대조 시험용) · 없으면 PAY_DAYS
+     · 프로그램 시험(test/sma-div.test.js)이 실행기 달력·원장 규칙과 날짜·금액이 센트까지 같은지 늘 확인 */
+  var PAY_DAYS = 35, HOL = {}, PAYD = {};
+  function nyHol(y) {
+    if (HOL[y]) return HOL[y];
+    var o = {};
+    function dw(m, d) { return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
+    function key(m, d) { return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); }
+    function fix(m, d, ny) { var w = dw(m, d); if (w === 6) { if (!ny) o[key(m, d - 1)] = 1; } else if (w === 0) o[key(m, d + 1)] = 1; else o[key(m, d)] = 1; }
+    function nth(m, wd, n) { return 1 + (wd - dw(m, 1) + 7) % 7 + (n - 1) * 7; }
+    function lastW(m, wd) { var dl = new Date(Date.UTC(y, m, 0)).getUTCDate(); return dl - (dw(m, dl) - wd + 7) % 7; }
+    /* 부활절(그레고리력) → 성금요일 = 이틀 전 */
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+        h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451),
+        em = Math.floor((h + l - 7 * mm + 114) / 31), ed = (h + l - 7 * mm + 114) % 31 + 1;
+    fix(1, 1, true); o[key(1, nth(1, 1, 3))] = 1; o[key(2, nth(2, 1, 3))] = 1;
+    o[new Date(Date.UTC(y, em - 1, ed - 2)).toISOString().slice(0, 10)] = 1;
+    o[key(5, lastW(5, 1))] = 1;
+    if (y >= 2022) fix(6, 19);
+    fix(7, 4); o[key(9, nth(9, 1, 1))] = 1; o[key(11, nth(11, 4, 4))] = 1; fix(12, 25);
+    return (HOL[y] = o);
+  }
+  function tday(s) { var w = new Date(s + 'T12:00:00Z').getUTCDay(); return w !== 0 && w !== 6 && !nyHol(+s.slice(0, 4))[s]; }
+  function addTd(s, n) { var t = Date.parse(s + 'T12:00:00Z'); for (var i = 0; i < n; i++) { do { t += 864e5; s = new Date(t).toISOString().slice(0, 10); } while (!tday(s)); } return s; }
+  /* 분배락일 ex → 들어오는 날짜(실행기 T.addTradingDays(ex, n) 와 같음) */
+  function payDate(ex, n) { n = n == null ? PAY_DAYS : n; var k = ex + '|' + n; return PAYD[k] || (PAYD[k] = addTd(ex, n)); }
+  /* 들어오는 날의 자료 인덱스(그 날짜 또는 뒤 첫 날 · 자료 끝까지 없으면 −1) */
+  function payIdx(D, m, n) { var ps = payDate(D.d[m], n), N = D.d.length, j = m + 1; while (j < N && D.d[j] < ps) j++; return j < N ? j : -1; }
+  /* 분배금 장부 — run · SMBB.run 이 같이 씀 (분배금 자료 DV 가 없으면 null)
+     · due(m): 그날 장 열기 전에 들어오는 돈 · ex(m, sh0): 그날 분배락(아침 보유 sh0)을 적음 → { now: 바로 넣을 돈[](예전 방식만), x: 적은 것[] | null } · pend(): 아직 안 들어온 합 */
+  function divBook(D, DV, divTax, lag) {
+    if (!DV) return null;
+    var L = lag == null ? PAY_DAYS : (+lag || 0), Q = [];
+    return {
+      lag: L, q: Q,
+      due: function (m) { var g = 0; for (var j = 0; j < Q.length; j++) if (Q[j].pi === m) { g += Q[j].amt; Q.splice(j--, 1); } return g; },
+      ex: function (m, sh0) {
+        var now = [], x = null;
+        for (var j = 0; j < ASSETS.length; j++) {
+          var k = ASSETS[j], dv = DV[k] ? DV[k][m] : 0, q = sh0[k];
+          if (!(dv > 0 && q > 0)) continue;
+          if (L === 0) { now.push(q * dv * (1 - divTax)); continue; }
+          var amt = Math.floor(q * dv * (1 - divTax) * 100 + 1e-7) / 100; if (!(amt > 0)) continue;   /* 실행기 scanDivs 와 같은 식(센트 아래 버림) */
+          var it = { k: k, q: q, dv: dv, amt: amt, ex: D.d[m], pay: payDate(D.d[m], L), pi: payIdx(D, m, L) };
+          Q.push(it); (x = x || []).push(it);
+        }
+        return { now: now, x: x };
+      },
+      pend: function () { var s = 0; for (var j = 0; j < Q.length; j++) s += Q[j].amt; return s; }
+    };
+  }
+
   /* ════ 한 번 실행 ════
      o = { from, to (인덱스), capital, mode: 'sim'(시뮬레이터와 같게) | 'real'(실전), fee(비율 — 없으면 손잡이 cost), sec(매도 SEC 비율 · real 만),
            divTax(분배금 원천징수 · real 만), intTax(현금 이자 소득세), tax: { fx(인덱스 → 원/달러), method: 'fifo'|'avg' } | null, rows: 날마다 기록,
@@ -20618,6 +20679,7 @@ var SMB = (function () {
     var bg = bubbleState(bgP[g0] || 0, bgSma ? bgSma[g0] : null);
     var sh = {}; ASSETS.forEach(function (k) { sh[k] = 0; });
     var cash = initial, fees = 0, divs = 0, intr = 0, lastAmt = 0;
+    var DB = divBook(D, DV, divTax, o.divLag);   /* 분배금 장부(실전만) — 분배락 35거래일 뒤 장 전에 현금(실행기 원장과 같음) */
     var value = function (i) { var v = 0; for (var j = 0; j < ASSETS.length; j++) { var k = ASSETS[j]; if (sh[k] > 0) v += sh[k] * (px(i, k) || 0); } return v + cash; };
     var onlyHolds = function (k) { for (var j = 0; j < ASSETS.length; j++) if (ASSETS[j] !== k && sh[ASSETS[j]] > 0) return false; return true; };
     var biggest = function (i) { var best = 'cash', bv = cash; for (var j = 0; j < ASSETS.length; j++) { var k = ASSETS[j]; if (sh[k] > 0) { var v = sh[k] * (px(i, k) || 0); if (v > bv) { bv = v; best = k; } } } return best; };
@@ -20659,13 +20721,16 @@ var SMB = (function () {
     function pBuy(i, bx) { var c = cur[bx.k]; if (!c) { c = cur[bx.k] = { k: bx.k, from: i, spend: 0, net: 0, to: null, why: null }; periods.push(c); } c.spend += bx.spend; }
     function pSell(i, k, sx, why) { var c = cur[k]; if (!c) return; c.net += sx.net; if (!(sh[k] > 0)) { c.to = i; c.why = why; cur[k] = null; } }
     if (b0) pBuy(r0, b0);
-    if (keep) rows.push({ i: r0, g: g0, st: state, bg: bg, tgt: tgt, why: smaAt[g0] == null ? 'na' : state === 'in' ? 'start-in' : (K.oh > 0 && ohAt && ohAt[g0] != null && ohAt[g0] >= K.oh ? 'hot' : 'start-out'), ow: outWhy, b: b0 ? [b0] : [], s: [], div: 0, int: 0, tax: 0, txq: 0, cash: cash, sh: Object.assign({}, sh), eq: eq[0], held: held, ease: 0 });
+    if (keep) rows.push({ i: r0, g: g0, st: state, bg: bg, tgt: tgt, why: smaAt[g0] == null ? 'na' : state === 'in' ? 'start-in' : (K.oh > 0 && ohAt && ohAt[g0] != null && ohAt[g0] >= K.oh ? 'hot' : 'start-out'), ow: outWhy, b: b0 ? [b0] : [], s: [], div: 0, dx: null, int: 0, tax: 0, txq: 0, cash: cash, sh: Object.assign({}, sh), eq: eq[0], held: held, ease: 0 });
 
     for (var m = a + 1; m <= b; m++) {
       var d = D.d[m], mo = d.slice(0, 7), newMonth = mo !== pMonth, it = 0;
       pMonth = mo;
       if (newMonth && cash > 0) { it = cash * mRate; cash *= 1 + mRate; intr += it; }
       var sh0 = DV ? Object.assign({}, sh) : null;
+      /* 분배금 — 그날 장 열기 전에 들어오는 돈(분배락 35거래일 뒤 · 실행기는 그날 판단 전에 원장에 넣음) → 그날 판단·매수에 씀 */
+      var dc = DB ? DB.due(m) : 0;
+      if (dc > 0) { cash += dc; divs += dc; }
       /* 확인 필터: 바뀐 신호가 정한 횟수만큼 이어져야 실제로 바꿈 */
       var bgBefore = bg, st0 = state;
       var gm = m - LG;
@@ -20735,12 +20800,12 @@ var SMB = (function () {
           }
         }
       }
-      /* 분배금 (실전 · 분배락일 아침 보유분 · 원천징수 뒤 현금 — 다음 거래일부터 다시 삼) */
-      var dc = 0;
-      if (DV) for (var j2 = 0; j2 < ASSETS.length; j2++) { var k2 = ASSETS[j2], dvv = DV[k2] ? DV[k2][m] : 0; if (dvv > 0 && sh0[k2] > 0) { var g = sh0[k2] * dvv * (1 - divTax); dc += g; cash += g; divs += g; } }
+      /* 분배락 (실전 · 그날 아침 보유분 · 원천징수 뒤 센트 아래 버림) → 35거래일 뒤 장 열기 전에 현금으로 적어 둠 (o.divLag 0 = 예전: 그날 장 마감 뒤 바로 현금 · 다음 거래일부터 다시 삼) */
+      var dx = null;
+      if (DB) { var xr = DB.ex(m, sh0); dx = xr.x; for (var j2 = 0; j2 < xr.now.length; j2++) { var g = xr.now[j2]; dc += g; cash += g; divs += g; } }
       var e = value(m) - taxExt; eq.push(e);
       if (biggest(m) !== 'cash') inDays++;
-      if (keep) rows.push({ i: m, g: gm, sb: simBuy, ss: simSold, st: state, st0: st0, want: want, pend: pendN, bg: bg, tgt: tgt, why: why0, ow: outWhy, b: B, s: S, div: dc, int: it, tax: tpay, txq: tq, cash: cash, sh: Object.assign({}, sh), eq: e, held: held, ease: ease });
+      if (keep) rows.push({ i: m, g: gm, sb: simBuy, ss: simSold, st: state, st0: st0, want: want, pend: pendN, bg: bg, tgt: tgt, why: why0, ow: outWhy, b: B, s: S, div: dc, dx: dx, int: it, tax: tpay, txq: tq, cash: cash, sh: Object.assign({}, sh), eq: e, held: held, ease: ease });
     }
     var last = b, liq = cash - taxExt, hv = 0;
     for (var j4 = 0; j4 < ASSETS.length; j4++) { var k4 = ASSETS[j4]; if (sh[k4] > 0) { var v4 = sh[k4] * px(last, k4); hv += v4; liq += v4 * (1 - cost - sec); } }
@@ -20759,8 +20824,10 @@ var SMB = (function () {
       finalTax = Math.max(0, (tx.gain[ly] || 0) + unreal - DED) * RATE;
       liq -= (unpaid + finalTax) / f1;
     }
+    var divPend = DB ? DB.pend() : 0;   /* 끝날까지 안 들어온 분배금 — 평가금엔 없음(실행기 원장과 같음) · 끝날 전부 팔아도 나중에 들어올 돈이라 liq 에 더함(양도세 없음) */
+    liq += divPend;
     periods.forEach(function (c) { if (cur[c.k] === c) { c.open = true; c.to = last; c.why = 'open'; c.val = sh[c.k] * px(last, c.k); } });
-    return { K: K, from: a, to: b, d0: D.d[a], d1: D.d[b], cap: initial, eq: eq, final: eq[eq.length - 1], cash: cash, sh: sh, hold: hv, liq: liq, fees: fees, divs: divs, intr: intr,
+    return { K: K, from: a, to: b, d0: D.d[a], d1: D.d[b], cap: initial, eq: eq, final: eq[eq.length - 1], cash: cash, sh: sh, hold: hv, liq: liq, fees: fees, divs: divs, divPend: divPend, divQ: DB ? DB.q : [], divLag: DB ? DB.lag : null, intr: intr,
              taxPaid: taxPaid, taxExt: taxExt, taxDue: taxDue, taxes: tx ? tx.list : [], gain: tx ? tx.gain : {}, unrealKrw: unreal, finalTax: finalTax,
              periods: periods, nBuy: nBuy, nSell: nSell, inDays: inDays, n: b - a + 1, rows: rows, state: state, tgt: tgt };
   }
@@ -20775,19 +20842,28 @@ var SMB = (function () {
              due: cagr(R.cap, R.final - R.taxDue, days) };
   }
   /* 그냥 보유 — 시작일 종가에 원금 전부로 사서 끝 날 종가에 평가
-     · 세전(v · fin · cagr · mdd): 수수료 없음 · 실전 방식이면 분배금(원천징수 뒤)을 분배락일 종가로 다시 삼(전략도 분배금을 받으니 같은 조건으로)
+     · 세전(v · fin · cagr · mdd): 수수료 없음 · 실전 방식이면 분배금(원천징수 뒤)을 전략 계좌와 같은 날(분배락 35거래일 뒤 — divBook) 종가로 다시 삼(전략도 분배금을 받으니 같은 조건으로 · o.divLag 0 = 예전 분배락일 종가)
      · 세후(net · netFin): 살 때·분배금 다시 살 때 수수료 · 끝 날 한 번 팔 때 수수료·SEC · 양도세 22% × (원화 양도가 − 원화 취득가(원금 + 다시 산 분배금, 그날 결제일 환율) − 250만 원) */
   function bh(D, k, a, b, cap, o) {
     var p = D.px[k], days = dnum(D.d[b]) - dnum(D.d[a]), v = [], i, real = !!(o && o.mode === 'real'), N = D.d.length;
     var dv = real && D.dv && D.dv[k] ? D.dv[k] : null, dt = real ? (o.divTax || 0) : 0, fe = o && o.fee || 0, se = real ? (o.sec || 0) : 0, T = o && o.tax && o.tax.fx ? o.tax : null;
     var fxS = function (i) { return T.fx(Math.min(N - 1, i + (D.d[i] < '2024-05-28' ? 2 : 1))); };
     var q = cap / p[a], qn = (real ? cap / (1 + fe) : cap * (1 - fe)) / p[a], basis = T ? cap * fxS(a) : 0;
+    var L = o && o.divLag != null ? (+o.divLag || 0) : PAY_DAYS, Q = [], pend = 0;
     for (i = a; i <= b; i++) {
-      if (dv && i > a && dv[i] > 0 && p[i] > 0) { var g = dv[i] * (1 - dt), gn = qn * g; q += q * g / p[i]; qn += gn / (1 + fe) / p[i]; if (T) basis += gn * fxS(i); }
+      if (dv && i > a) {
+        if (L === 0) { if (dv[i] > 0 && p[i] > 0) { var g = dv[i] * (1 - dt), gn = qn * g; q += q * g / p[i]; qn += gn / (1 + fe) / p[i]; if (T) basis += gn * fxS(i); } }   /* 예전 방식(분배락일 종가) */
+        else {
+          /* 분배락(그날 아침 보유분) → 전략 계좌와 같은 날(35거래일 뒤 장 전에 들어온 돈)을 그날 종가로 다시 삼 · 소수 주라 센트 버림 없음 */
+          if (dv[i] > 0) Q.push({ pi: payIdx(D, i, L), c: q * dv[i] * (1 - dt), cn: qn * dv[i] * (1 - dt) });
+          for (var j = 0; j < Q.length; j++) if (Q[j].pi === i && p[i] > 0) { var x = Q[j]; q += x.c / p[i]; qn += x.cn / (1 + fe) / p[i]; if (T) basis += x.cn * fxS(i); Q.splice(j--, 1); }
+        }
+      }
       v.push(q * p[i]);
     }
+    for (var j2 = 0; j2 < Q.length; j2++) pend += Q[j2].cn;   /* 끝날까지 안 들어온 분배금 — 세전 평가금(v)엔 없음(전략 평가금과 같음) · 세후(끝날 팔고 받을 돈)엔 더함 */
     var pr = qn * p[b] * (1 - fe - se), tx = T ? RATE * Math.max(0, pr * fxS(b) - basis - DED) / T.fx(b) : 0;
-    return { v: v, fin: v[v.length - 1], cagr: cagr(cap, v[v.length - 1], days), mdd: mdd(v), net: cagr(cap, pr - tx, days), netFin: pr - tx };
+    return { v: v, fin: v[v.length - 1], cagr: cagr(cap, v[v.length - 1], days), mdd: mdd(v), net: cagr(cap, pr - tx + pend, days), netFin: pr - tx + pend, pend: pend };
   }
 
   /* ── 자료 만들기 ── */
@@ -20840,7 +20916,8 @@ var SMB = (function () {
   }
 
   return { ASSETS: ASSETS, SIM: SIM, EXT: EXT, UNLEV: UNLEV, PRESET: PRESET, OPTS: OPTS, XOPTS: XOPTS, DED: DED, RATE: RATE, clean: clean, knobs: knobs, used: used, sma: sma, rsi: rsi, ind: ind,
-           firstValid: firstValid, run: run, stats: stats, bh: bh, cagr: cagr, mdd: mdd, dnum: dnum, fromCsv: fromCsv, fromSeries: fromSeries, plan: plan, one: one };
+           firstValid: firstValid, run: run, stats: stats, bh: bh, cagr: cagr, mdd: mdd, dnum: dnum, fromCsv: fromCsv, fromSeries: fromSeries, plan: plan, one: one,
+           PAY_DAYS: PAY_DAYS, payDate: payDate, payIdx: payIdx, divBook: divBook };
 })();
 if (typeof module !== 'undefined') module.exports = SMB;
 /* [/SMA200-ENG] */
@@ -20860,7 +20937,7 @@ if (typeof module !== 'undefined') module.exports = SMB;
    ════════════════════════════════════════════════════════════ */
 var SMBB = (function () {
   'use strict';
-  var ASSETS = SMB.ASSETS, knobs = SMB.knobs, ind = SMB.ind, DED = SMB.DED, RATE = SMB.RATE, stats = SMB.stats, bh = SMB.bh;
+  var ASSETS = SMB.ASSETS, knobs = SMB.knobs, ind = SMB.ind, DED = SMB.DED, RATE = SMB.RATE, stats = SMB.stats, bh = SMB.bh, divBook = SMB.divBook;
 
   function run(D, p, o) {
     var K = knobs(p), real = o.mode === 'real', cost = o.fee != null ? o.fee : K.cost, sec = real ? (o.sec || 0) : 0, divTax = real ? (o.divTax || 0) : 0;
@@ -20914,6 +20991,7 @@ var SMBB = (function () {
     var bg = bubbleState(bgP[g0] || 0, bgSma ? bgSma[g0] : null);
     var sh = {}; ASSETS.forEach(function (k) { sh[k] = 0; });
     var cash = initial, fees = 0, divs = 0, intr = 0, lastAmt = 0;
+    var DB = divBook(D, DV, divTax, o.divLag);   /* 분배금 장부(실전만) — 분배락 35거래일 뒤 장 전에 현금(실행기 원장과 같음) */
     var value = function (i) { var v = 0; for (var j = 0; j < ASSETS.length; j++) { var k = ASSETS[j]; if (sh[k] > 0) v += sh[k] * (px(i, k) || 0); } return v + cash; };
     /* [BOT] 바닥 분할매수 상태 — BO = o.bot(없으면 SMB.run 과 한 글자도 다르지 않은 계산) · botSh = 바닥 분할매수로 산 주 종목(K.ul) 주식 수
        · botK = 이번 시장 밖 구간에서 다음에 볼 단계 · botCur = 지금 들고 있는 바닥 분할매수 묶음(단계 기록 · 산 돈) · botLog = 묶음 목록 */
@@ -20961,7 +21039,7 @@ var SMBB = (function () {
     function pBuy(i, bx) { var c = cur[bx.k]; if (!c) { c = cur[bx.k] = { k: bx.k, from: i, spend: 0, net: 0, to: null, why: null }; periods.push(c); } c.spend += bx.spend; }
     function pSell(i, k, sx, why) { var c = cur[k]; if (!c) return; c.net += sx.net; if (!(sh[k] > 0)) { c.to = i; c.why = why; cur[k] = null; } }
     if (b0) pBuy(r0, b0);
-    if (keep) rows.push({ i: r0, g: g0, st: state, bg: bg, tgt: tgt, why: smaAt[g0] == null ? 'na' : state === 'in' ? 'start-in' : (K.oh > 0 && ohAt && ohAt[g0] != null && ohAt[g0] >= K.oh ? 'hot' : 'start-out'), ow: outWhy, b: b0 ? [b0] : [], s: [], div: 0, int: 0, tax: 0, txq: 0, cash: cash, sh: Object.assign({}, sh), eq: eq[0], held: held, ease: 0 });
+    if (keep) rows.push({ i: r0, g: g0, st: state, bg: bg, tgt: tgt, why: smaAt[g0] == null ? 'na' : state === 'in' ? 'start-in' : (K.oh > 0 && ohAt && ohAt[g0] != null && ohAt[g0] >= K.oh ? 'hot' : 'start-out'), ow: outWhy, b: b0 ? [b0] : [], s: [], div: 0, dx: null, int: 0, tax: 0, txq: 0, cash: cash, sh: Object.assign({}, sh), eq: eq[0], held: held, ease: 0 });
     if (keep && BO) { rows[0].bs = 0; rows[0].bp = 0; }
 
     for (var m = a + 1; m <= b; m++) {
@@ -20969,6 +21047,9 @@ var SMBB = (function () {
       pMonth = mo;
       if (newMonth && cash > 0) { it = cash * mRate; cash *= 1 + mRate; intr += it; }
       var sh0 = DV ? Object.assign({}, sh) : null;
+      /* 분배금 — 그날 장 열기 전에 들어오는 돈(분배락 35거래일 뒤 · 실행기는 그날 판단 전에 원장에 넣음) → 그날 판단·매수에 씀 */
+      var dc = DB ? DB.due(m) : 0;
+      if (dc > 0) { cash += dc; divs += dc; }
       /* 확인 필터: 바뀐 신호가 정한 횟수만큼 이어져야 실제로 바꿈 */
       var bgBefore = bg, st0 = state;
       var gm = m - LG;
@@ -21088,12 +21169,12 @@ var SMBB = (function () {
           }
         }
       }
-      /* 분배금 (실전 · 분배락일 아침 보유분 · 원천징수 뒤 현금 — 다음 거래일부터 다시 삼) */
-      var dc = 0;
-      if (DV) for (var j2 = 0; j2 < ASSETS.length; j2++) { var k2 = ASSETS[j2], dvv = DV[k2] ? DV[k2][m] : 0; if (dvv > 0 && sh0[k2] > 0) { var g = sh0[k2] * dvv * (1 - divTax); dc += g; cash += g; divs += g; } }
+      /* 분배락 (실전 · 그날 아침 보유분 · 원천징수 뒤 센트 아래 버림) → 35거래일 뒤 장 열기 전에 현금으로 적어 둠 (o.divLag 0 = 예전: 그날 장 마감 뒤 바로 현금 · 다음 거래일부터 다시 삼) */
+      var dx = null;
+      if (DB) { var xr = DB.ex(m, sh0); dx = xr.x; for (var j2 = 0; j2 < xr.now.length; j2++) { var g = xr.now[j2]; dc += g; cash += g; divs += g; } }
       var e = value(m) - taxExt; eq.push(e);
       if (biggest(m) !== 'cash') inDays++;
-      if (keep) rows.push({ i: m, g: gm, sb: simBuy, ss: simSold, st: state, st0: st0, want: want, pend: pendN, bg: bg, tgt: tgt, why: why0, ow: outWhy, b: B, s: S, div: dc, int: it, tax: tpay, txq: tq, cash: cash, sh: Object.assign({}, sh), eq: e, held: held, ease: ease });
+      if (keep) rows.push({ i: m, g: gm, sb: simBuy, ss: simSold, st: state, st0: st0, want: want, pend: pendN, bg: bg, tgt: tgt, why: why0, ow: outWhy, b: B, s: S, div: dc, dx: dx, int: it, tax: tpay, txq: tq, cash: cash, sh: Object.assign({}, sh), eq: e, held: held, ease: ease });
       if (keep && BO) { var rr = rows[rows.length - 1]; rr.bs = botSh; rr.bp = botPend(); if (botS) rr.bot = botS; if (botB) rr.rb = botB; if (botR) rr.br = botR; if (botM) rr.bm = botM; }
     }
     var last = b, liq = cash - taxExt, hv = 0;
@@ -21113,8 +21194,10 @@ var SMBB = (function () {
       finalTax = Math.max(0, (tx.gain[ly] || 0) + unreal - DED) * RATE;
       liq -= (unpaid + finalTax) / f1;
     }
+    var divPend = DB ? DB.pend() : 0;   /* 끝날까지 안 들어온 분배금 — 평가금엔 없음(실행기 원장과 같음) · 끝날 전부 팔아도 나중에 들어올 돈이라 liq 에 더함(양도세 없음) */
+    liq += divPend;
     periods.forEach(function (c) { if (cur[c.k] === c) { c.open = true; c.to = last; c.why = 'open'; c.val = sh[c.k] * px(last, c.k); } });
-    var res = { K: K, from: a, to: b, d0: D.d[a], d1: D.d[b], cap: initial, eq: eq, final: eq[eq.length - 1], cash: cash, sh: sh, hold: hv, liq: liq, fees: fees, divs: divs, intr: intr,
+    var res = { K: K, from: a, to: b, d0: D.d[a], d1: D.d[b], cap: initial, eq: eq, final: eq[eq.length - 1], cash: cash, sh: sh, hold: hv, liq: liq, fees: fees, divs: divs, divPend: divPend, divQ: DB ? DB.q : [], divLag: DB ? DB.lag : null, intr: intr,
              taxPaid: taxPaid, taxExt: taxExt, taxDue: taxDue, taxes: tx ? tx.list : [], gain: tx ? tx.gain : {}, unrealKrw: unreal, finalTax: finalTax,
              periods: periods, nBuy: nBuy, nSell: nSell, inDays: inDays, n: b - a + 1, rows: rows, state: state, tgt: tgt };
     if (BO) { if (botCur) { botCur.sh = botSh; botCur.val = botSh * px(b, K.ul); } res.bot = { log: botLog, sh: botSh, pend: botPend(), n: botLog.reduce(function (s5, c) { return s5 + c.steps.length; }, 0) }; }
@@ -21221,13 +21304,15 @@ var SMB3 = (function () {
       for (it = 1; ; it++) {
         if (it > MAX) throw new Error('양도세 합산 계산이 맞춰지지 않았어요');
         Rs = act.map(function (a, i) { return one(a, o, dueOf(A, i)); });
-        var A2 = alloc(Rs); if (sameA(A, A2)) break; A = A2;
+        /* 몫이 그대로면 끝 — 끝 결과(C.A)는 마지막 계산(Rs)에서 다시 나눈 A2(같은 몫 · 차익 g 는 Rs 그대로)로: 예전엔 한 번 앞 계산의 차익이 남아
+           세액 0 인 해(몫 0 그대로)에 계좌별 차익이 몇백 원 다르게 보일 수 있었음(2026-12-06 — 분배금 때를 바꾸며 무작위 시험이 찾음) */
+        var A2 = alloc(Rs), same = sameA(A, A2); A = A2; if (same) break;
       }
     }
     var eq = new Array(n), t, i;
     for (t = 0; t < n; t++) { var s = 0; for (i = 0; i < Rs.length; i++) s += Rs[i].eq[t]; eq[t] = s; }
     var cap = sum(act.map(function (a) { return a.cap; })), pick = function (k) { return sum(Rs.map(function (R) { return R[k] || 0; })); };
-    var C = { d0: Rs[0].d0, d1: Rs[0].d1, cap: cap, eq: eq, final: eq[n - 1], fees: pick('fees'), divs: pick('divs'), intr: pick('intr'), taxPaid: pick('taxPaid'), taxExt: pick('taxExt'),
+    var C = { d0: Rs[0].d0, d1: Rs[0].d1, cap: cap, eq: eq, final: eq[n - 1], fees: pick('fees'), divs: pick('divs'), divPend: pick('divPend'), intr: pick('intr'), taxPaid: pick('taxPaid'), taxExt: pick('taxExt'),
               liq: pick('liq'), taxDue: pick('taxDue'), acc: Rs, act: act, sep: sep, A: A, it: it, joint: joint, tax: tax, n: n };
     if (tax) {
       /* 마지막 해(아직 안 끝남) · 끝날 전부 팔 때 — 계좌마다 엔진이 따로(공제 한 번씩) 뺀 것을 되돌리고 합산이면 합산으로 다시 뺌 */
@@ -21518,7 +21603,7 @@ function S2PAGE(C) {
     var e = $(I + 'mode-h'); if (!e) return;
     e.textContent = S.mode === 'sim' ? '투자전략 시뮬레이터 자료(data/stratsim/prices.csv — 상장 전 구간도 \'상장 전 포함\'과 같은 재현 식) · 소수 주 · 수수료는 매수 금액 안에서 — 손잡이·수수료를 시뮬레이터와 같게 하고 세금 미포함이면 투자전략 시뮬레이터와 같은 숫자(검증용)'
       : S.mode === 'pre' ? PRE_HINT
-      : '실제 일봉(data/etfcagr.json — 주식 분할만 반영한 종가 · 분배금은 분배락일에 현금으로, 미국 세금 15% 뗌) · ' + C.listed + ' · 1주 단위 · 수수료 = 체결 금액 × 수수료율';
+      : '실제 일봉(data/etfcagr.json — 주식 분할만 반영한 종가 · 분배금은 미국 세금 15% 떼고 분배락 35거래일 뒤 현금으로 — 자동매매 실행기와 같은 때) · ' + C.listed + ' · 1주 단위 · 수수료 = 체결 금액 × 수수료율';
   }
   function readUI() {
     /* 빈칸·범위 밖은 기본값으로 — 계산에 쓴 값을 칸에 다시 적어 보이는 값 = 계산 값 */
@@ -21681,7 +21766,7 @@ function S2PAGE(C) {
       kv('끝날 전부 팔면', usd(st.liq), '', '연 ' + pct(st.cagrLiq) + ' · 팔 때 수수료' + (S.mode !== 'sim' ? '·SEC' : '') + (tx ? ' + 올해까지 양도세' : '') + ' 뺀 값') +
       kv('보유 기간', pct(R.inDays / R.n, 1).replace('+', ''), '', '매수 ' + nB + '일 · 전량 매도 ' + nS + '번') +
       kv(UL + ' 그냥 보유', pct(h.cagr), '', '총 ' + pct(h.fin / cap - 1) + ' · MDD ' + pct(h.mdd) + ' · 세후 연 ' + pct(h.net)) +
-      kv('낸 수수료·세금', usd(R.fees + R.taxPaid), '', '수수료 ' + usd(R.fees) + (tx ? ' · 양도세 ' + usd(R.taxPaid) : '') + (R.divs ? ' · 분배금 ' + usd(R.divs) + ' 받음' : '') + (R.intr ? ' · 이자 ' + usd(R.intr) : '')) +
+      kv('낸 수수료·세금', usd(R.fees + R.taxPaid), '', '수수료 ' + usd(R.fees) + (tx ? ' · 양도세 ' + usd(R.taxPaid) : '') + (R.divs ? ' · 분배금 ' + usd(R.divs) + ' 받음' : '') + (R.divPend > 0 ? ' · 아직 안 들어온 분배금 ' + usd(R.divPend) : '') + (R.intr ? ' · 이자 ' + usd(R.intr) : '')) +
       (tx ? kv('아직 안 낸 양도세', usd(R.taxDue), '', '이듬해 5월에 낼 세금(위 평가금에서 안 뺌)') : '') + '</div>' + preNote() +
       '<div class="s2-ctl"><span class="s2-seg" id="' + I + 'scale"><button type="button" data-s="log"' + (scale === 'log' ? ' class="on"' : '') + '>로그</button><button type="button" data-s="linear"' + (scale !== 'log' ? ' class="on"' : '') + '>일반</button></span>' +
       '<span class="s2-small">▲ 매수 ' + nB + '일 · ▼ 매도 ' + nS + '일 (' + NM[K.sig] + ' 종가 선 위 · 범례를 눌러 끄고 켜기)</span><span class="s2-zh">' + BTUI.HINT + '</span></div>' +
@@ -21693,10 +21778,10 @@ function S2PAGE(C) {
       '<button type="button" class="s2-btn" id="' + I + 'csv">CSV 내보내기</button></div><div id="' + I + 'tb"></div>' +
       '<p class="s2-small">가정: ' + (S.lag ? '신호는 전날 종가로 판단해 다음 거래일 종가에 사고팖(하루 늦게)' : '신호는 그날 종가로 판단해 그날 종가에 사고팖(시뮬레이터와 같음 — 실제로는 마감 직전 시세로 판단해 장 마감 주문을 내는 것에 해당)') +
       ' · 처음 시작일은 시뮬레이터처럼 평균 위면(과열이 아니면) 바로 한 번에 삼(완충·확인 횟수·재진입 RSI·나눠 사기는 다음 날부터) · 현금 이자는 달이 바뀐 첫 거래일에 · ' +
-      (S.mode !== 'sim' ? '분배금은 분배락일(지급일 아님) 아침 보유분에 미국 세금 15%를 떼고 현금으로(다음 거래일부터 1주 단위로 다시 삼) · 1주 단위라 1주 값도 안 되는 돈은 현금으로 남음 · 가격은 주식 분할을 반영한 값이라 초기(예: ' + C.splitEx + ') 1주는 실제 1주보다 작음 — 큰 원금에선 차이 없음 · 환전 수수료 없음 · ' : '시뮬레이터 자료는 분배금을 넣은 수정 종가(분배 세금 없음) · ') +
+      (S.mode !== 'sim' ? '분배금은 분배락일 아침 보유분 × 주당 분배금에서 미국 세금 15%를 떼고(센트 아래 버림) 분배락 35거래일 뒤 장 열기 전에 현금으로 — 자동매매 실행기 원장과 같은 때(실제 지급은 대부분 더 빠름 · SPY 는 약 31거래일 뒤) · 그날부터 1주 단위로 다시 삼 · 끝날까지 안 들어온 분배금은 평가금에 넣지 않고 \'끝날 전부 팔면\'에만 더함 · 1주 단위라 1주 값도 안 되는 돈은 현금으로 남음 · 가격은 주식 분할을 반영한 값이라 초기(예: ' + C.splitEx + ') 1주는 실제 1주보다 작음 — 큰 원금에선 차이 없음 · 환전 수수료 없음 · ' : '시뮬레이터 자료는 분배금을 넣은 수정 종가(분배 세금 없음) · ') +
       (tx ? '양도세는 해마다 결제일 기준 실현 손익(원화) − 250만 원 × 22%, 이듬해 5월 1일(휴장이면 다음 거래일)에 납부 · ' : '') +
       (R.bot ? '바닥 분할매수 = 시장 밖(' + NM[K.out] + ')인 날 SOX 선행 PER(그날 전까지 나온 값) ' + S.bot.pe + ' 이하이고 SOXX 가 252거래일 고점 대비 −' + S.bot.lv.split(',').join('/−') + '%에 닿으면 단계마다 그때 ' + NM[K.out] + ' 평가금 + 남은 현금(이미 산 바닥 ' + UL + ' 빼고)의 ' + S.bot.tr + '%만큼 ' + NM[K.out] + ' 을 그날 종가에 팔고 그 돈으로 다음 거래일 종가에 ' + UL + ' 를 삼(자동매매의 LOC 매도 → 다음 날 LOC 매수와 같게 · 수수료·SEC·양도세 똑같이) — 단계에 닿은 날 주 전략이 남은 돈으로 ' + NM[K.out] + ' 을 1주 단위로 더 사는 것은 그날 건너뛰고(같은 종목을 같은 날 사고팔지 않게) · 시장 밖으로 옮겨 ' + NM[K.out] + ' 을 처음 사는 날은 단계를 다음 거래일에 봄 · 자동매매 프로그램(SOXL SMA 160)도 같은 규칙 · \'바닥 분할매수 없이\' = 같은 기간·조건에서 이것만 끈 결과(회색 점선) · ' : '') +
-      UL + ' 그냥 보유 = 시작일 종가에 원금 전부' + (S.mode !== 'sim' ? '(분배금은 15% 뗀 뒤 분배락일 종가로 다시 삼)' : '') + ' · 그냥 보유 세후 = 사고팔 때 수수료와 끝 날 한 번 팔고 낸 양도세를 뺀 값 · 과거 결과는 미래를 보장하지 않아요.</p></div>';
+      UL + ' 그냥 보유 = 시작일 종가에 원금 전부' + (S.mode !== 'sim' ? '(분배금은 15% 뗀 뒤 전략과 같은 날 — 분배락 35거래일 뒤 — 종가로 다시 삼)' : '') + ' · 그냥 보유 세후 = 사고팔 때 수수료와 끝 날 한 번 팔고 낸 양도세를 뺀 값 · 과거 결과는 미래를 보장하지 않아요.</p></div>';
     $(I + 'out').innerHTML = hd;
     draw(); table();
   }
@@ -21781,7 +21866,8 @@ function S2PAGE(C) {
       else if (hv) a.push(NM[r.held] + ' 보유');
       else a.push(r.why === 'cool' ? '시장 밖 — RSI(' + K.coolw + ') ' + K.cool + ' 이상이라 재진입 대기' : r.why === 'hot' ? '시장 밖 — RSI 과열' : r.bg === 'gtfo' ? '시장 밖 — 버블 보험' : r.why === 'na' ? '시장 밖 — 지표 없음' : '시장 밖 — ' + NM[K.sig] + ' 평균 아래');
     }
-    if (r.div > 0) a.push('분배금 ' + usd(r.div));
+    if (r.div > 0) a.push('분배금 ' + usd(r.div) + ' 들어옴');
+    if (r.dx) r.dx.forEach(function (x) { a.push(NM[x.k] + ' 분배락 ' + fq(x.q) + '주 × $' + x.dv + ' → ' + usd(x.amt) + '(15% 뗀 뒤) · ' + (x.pi >= 0 ? LAST.D.d[x.pi] + ' 입금' : x.pay + ' 입금 예정(기간 끝 뒤)')); });
     if (r.int > 0) a.push('현금 이자 ' + usd(r.int));
     if (r.tax > 0) a.push('양도세 납부 ' + usd(r.tax));
     return a.join(' + ');
@@ -21834,7 +21920,7 @@ function S2PAGE(C) {
         : '<p class="s2-small">이 기간엔 조건(시장 밖 · 선행 PER ' + S.bot.pe + ' 이하 · SOXX 낙폭 −' + S.bot.lv.split(',')[0] + '% 이상)이 맞은 날이 없었어요.</p>';
       return;
     }
-    var idx = []; rows.forEach(function (r, j) { if (dayF === 'all' || r.b.length || r.s.length || r.div > 0 || r.tax > 0 || j === 0) idx.push(j); });
+    var idx = []; rows.forEach(function (r, j) { if (dayF === 'all' || r.b.length || r.s.length || r.div > 0 || r.dx || r.tax > 0 || j === 0) idx.push(j); });
     var pages = Math.max(1, Math.ceil(idx.length / PER)); if (page >= pages) page = pages - 1; if (page < 0) page = 0;
     var smaA = SMB.ind(D, 'sma', K.sig, K.win), ohA = SMB.ind(D, 'rsi', K.sig, K.ohw), coA = SMB.ind(D, 'rsi', K.sig, K.coolw);
     var hdr = '<div class="s2-row" style="margin-bottom:6px"><select id="' + I + 'dayf" aria-label="보일 날" style="width:auto"><option value="all"' + (dayF === 'all' ? ' selected' : '') + '>모든 날</option><option value="act"' + (dayF === 'act' ? ' selected' : '') + '>사고판 날 · 분배금 · 세금 날만</option></select>' +
@@ -22181,7 +22267,7 @@ if (typeof SMB !== 'undefined') {
   function modeHint() {
     var e = $('s3-mode-h'); if (!e) return;
     e.textContent = S.mode === 'pre' ? '상장 전은 재현 가격(ETF 차트 비교·각 화면 \'상장 전 포함\'과 같은 식) + 상장 뒤 실제 일봉 · 계산은 실전과 같음 · 재현 가격은 실제 거래된 값이 아니라 오차가 있어요'
-      : '실제 일봉(data/etfcagr.json — 주식 분할만 반영한 종가 · 분배금은 분배락일에 현금으로, 미국 세금 15% 뗌) · 1주 단위 · 세 전략이 모두 시작할 수 있는 날부터(SOXL 2011-03-07 · TQQQ 2010-11-24 · SPXL 2008-11-05 중 가장 늦은 날)';
+      : '실제 일봉(data/etfcagr.json — 주식 분할만 반영한 종가 · 분배금은 미국 세금 15% 떼고 분배락 35거래일 뒤 현금으로 — 자동매매 실행기와 같은 때) · 1주 단위 · 세 전략이 모두 시작할 수 있는 날부터(SOXL 2011-03-07 · TQQQ 2010-11-24 · SPXL 2008-11-05 중 가장 늦은 날)';
   }
   function readUI() {
     var num = function (id) { var t = String($(id).value).trim(); return t === '' ? NaN : +t; };
@@ -22338,7 +22424,7 @@ if (typeof SMB !== 'undefined') {
       kv('연평균(CAGR)', pct(st.cagr), cls(st.cagr), st.yrs.toFixed(2) + '년') +
       kv('최대 낙폭(MDD)', pct(st.mdd), 'dn', '세 계좌 합의 날마다 평가금') +
       kv('끝날 전부 팔면', usd(st.liq), '', '연 ' + pct(st.cagrLiq) + ' · 팔 때 수수료·SEC' + (tx ? ' + 올해까지 양도세' + (C.joint ? '(합산)' : '') : '') + ' 뺀 값') +
-      kv('낸 수수료·세금', usd(C.fees + C.taxPaid), '', '수수료 ' + usd(C.fees) + (tx ? ' · 양도세 ' + usd(C.taxPaid) : '') + (C.divs ? ' · 분배금 ' + usd(C.divs) + ' 받음' : '') + (C.intr ? ' · 이자 ' + usd(C.intr) : '')) +
+      kv('낸 수수료·세금', usd(C.fees + C.taxPaid), '', '수수료 ' + usd(C.fees) + (tx ? ' · 양도세 ' + usd(C.taxPaid) : '') + (C.divs ? ' · 분배금 ' + usd(C.divs) + ' 받음' : '') + (C.divPend > 0 ? ' · 아직 안 들어온 분배금 ' + usd(C.divPend) : '') + (C.intr ? ' · 이자 ' + usd(C.intr) : '')) +
       (tx ? kv('아직 안 낸 양도세', usd(C.taxDue), '', '이듬해 5월에 낼 세금(위 평가금에서 안 뺌)' + (C.joint ? ' · 합산' : '')) : '') +
       (C.sepC ? kv('따로 신고였다면', pct(L.stSep.cagr), cls(L.stSep.cagr), '계좌마다 공제·상계 없음 · 최종 ' + usd(C.sepC.final) + ' · 낸 양도세 ' + usd(C.sepC.taxPaid) + ' · 합산이 평가금 ' + (C.final >= C.sepC.final ? '+' : '−') + usd(Math.abs(C.final - C.sepC.final))) : '') +
       '</div>' + (L.pre.length ? '<p class="s2-small warn">' + L.dates[0] + '부터 각 종목 상장 전날까지는 재현 가격(' + esc(L.pre.join(' · ')) + ')</p>' : '') +
@@ -22350,7 +22436,7 @@ if (typeof SMB !== 'undefined') {
         return '<button type="button" data-v="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>' +
       '<button type="button" class="s2-btn" id="s3-csv">CSV 내보내기</button></div><div id="s3-tb"></div>' +
       '<p class="s2-small">가정: 첫날 원금을 비율대로 한 번 나눠 세 계좌가 각자 규칙대로 사고팖(리밸런싱 없음 · 계좌끼리 돈을 옮기지 않음) · 각 계좌 계산은 그 전략 관리자 화면과 같은 엔진·같은 기본 설정 · ' +
-        (S.lag ? '신호는 전날 종가로 판단해 다음 거래일 종가에 체결(하루 늦게)' : '신호는 그날 종가로 판단해 그날 종가에 체결') + ' · 1주 단위 · 분배금은 미국 세금 15% 뗀 뒤 현금으로 · ' +
+        (S.lag ? '신호는 전날 종가로 판단해 다음 거래일 종가에 체결(하루 늦게)' : '신호는 그날 종가로 판단해 그날 종가에 체결') + ' · 1주 단위 · 분배금은 미국 세금 15% 뗀 뒤 분배락 35거래일 뒤 현금으로(자동매매 실행기와 같은 때) · ' +
         (tx ? (C.joint ? '양도세는 해마다 결제일 기준 세 계좌 실현 손익(원화)을 합쳐 250만 원을 빼고 22% · 그 세액을 그해 이익이 난 계좌들에 이익 비율로 나눠 이듬해 5월 1일(휴장이면 다음 거래일)에 각 계좌 현금에서 냄'
           : '양도세는 계좌마다 해마다 실현 손익(원화) − 250만 원 × 22% · 이듬해 5월 1일에 그 계좌에서') + ' · ' : '양도세 미포함 · ') + '과거 결과는 미래를 보장하지 않아요.</p></div>';
     $('s3-out').innerHTML = h;
