@@ -669,13 +669,44 @@ def etf_dist_route(route):
     route.fulfill(status=200, headers={'Content-Type': 'application/json'}, body=etf_shard(int(m.group(1))) if m else '{}')
 
 
-def bt_check(fail, b, local):
+BT_LIVE_GROUPS = (('K498400', 'K441680', 'K472150'),   # 국내 커버드콜(분배 습관 · 지수 식) — 앞에서부터
+                  ('K360750', 'K379800', 'K133690'),   # 국내 상장 해외 지수
+                  ('UTQQQ', 'USOXL', 'UUPRO'))          # 미국 레버리지(금리 차입 식 · 체인)
+
+
+def bt_live_pick(base):
+    """배포 검사에 쓸 세 종목 — 묶음마다 하나씩, '셋 다 MAX(가장 늦은 백테스트 시작) 뒤에 상장'(= 셋 다 기간 안에 상장 전 백테스트가 보임)인 첫 조합
+    · 2026-12-06: 예전엔 K498400·K360750·UTQQQ 로 고정 → 11-27 재현 식 다시 맞춤(f4800fc05)에서 K498400 백테스트 시작이 1996 → 2019-09-23
+      (D:O2919P 체인 오차 5.17% > 5% 한도)으로 늦어져 UTQQQ(2010 상장)가 기간 안 백테스트 0일 → 그 뒤 실사이트 회귀가 늘 실패하던 것
+    · 식(data/etfbt — 매주 다시 맞춤)을 실사이트에서 읽어 고름 · 돌려줌: (종목 3개, 바꾼 까닭 글 또는 '')"""
+    E = {}
+    for i in range(16):
+        try:
+            E.update(json.loads(urllib.request.urlopen(urllib.request.Request(base + 'data/etfbt/%d.json' % i, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read().decode('utf-8')).get('e') or {})
+        except Exception:
+            pass
+    def se(k):
+        v = E.get(k[0] + ':' + k[1:]) or {}
+        return (v['st'], v['s']) if isinstance(v.get('st'), int) and isinstance(v.get('s'), int) and v['st'] < v['s'] else None
+    first = [g[0] for g in BT_LIVE_GROUPS]
+    for combo in __import__('itertools').product(*BT_LIVE_GROUPS):
+        xs = [se(k) for k in combo]
+        if all(xs) and max(x[0] for x in xs) + 30 < min(x[1] for x in xs):
+            if list(combo) == first:
+                return first, ''
+            day = lambda n: (_EP + _dt.timedelta(n)).isoformat()
+            why = ' · '.join('%s 백테스트 %s~ 상장 %s' % (k, day(se(k)[0]), day(se(k)[1])) if se(k) else '%s 식 없음' % k for k in first)
+            return list(combo), why
+    return first, '맞는 조합 없음(식 자료를 읽지 못했거나 모두 바뀜)'
+
+
+def bt_check(fail, b, local, want_live=None):
     """백테스트 화면 값 점검 — 로컬: 파이썬 기준 구현(scripts/etf_bt_fit.bt_levels + btJoin 규칙)과 날짜·가격·가상 분배까지 · 배포: 모양·문구·켜고 끄기"""
     F = lambda m: fail('etf-backtest', m)
     S_, rows, ds = b.get('s') or {}, b.get('rows') or [], b.get('ds') or []
     if not S_ or not rows:
         return F('화면 값 없음: %s' % json.dumps(b, ensure_ascii=False)[:300])
-    want = ['K133690', 'K122630', 'UTQQQ', 'USSO', 'K091160', 'UQYLD', 'K289480', 'UVGT'] if local else ['K498400', 'K360750', 'UTQQQ']   # 배포: 셋 다 MAX(가장 늦은 백테스트 시작) 뒤에 상장
+    want = ['K133690', 'K122630', 'UTQQQ', 'USSO', 'K091160', 'UQYLD', 'K289480', 'UVGT'] if local else (want_live or ['K498400', 'K360750', 'UTQQQ'])   # 배포: 셋 다 MAX(가장 늦은 백테스트 시작) 뒤에 상장(bt_live_pick)
     for k in want:
         s = S_.get(k)
         if not s or not s['bt'] or s['list'] is None or s['first'] >= s['list']:
@@ -4500,6 +4531,8 @@ SEMIS_JS = """async () => {
   const LS = S.sum.soxq.live, nx = new Date(Date.parse(LS.d) + 3 * 864e5).toISOString().slice(0, 10), t0 = Math.floor(Date.now() / 1000) - 60, fq = {}, pxOf = {};
   ['soxx', 'soxq'].forEach(e => { S.sum[e].live.syms.forEach(c => { pxOf[c[0]] = c[2]; }); S.sum[e].live.pos.forEach(p => { pxOf[p[0]] = p[2]; }); });
   pxOf.SOXX = S.sum.soxx.px; pxOf.SOXQ = S.sum.soxq.px;
+  const refD = {};   /* 종목마다 자료에 있는 마지막 가격 날짜(표 pxd · 없으면 표 기준일) — 같은 거래일 시세 검사용(2026-12-06 · 지수 분석과 같은 방식) */
+  ['soxx', 'soxq'].forEach(e => { const F = S.F[e]; ((F && F.comp0) || []).forEach(c => { const d = c.pxd || (F.d && F.d.asof); if (d && (!refD[c.sym] || d < refD[c.sym])) refD[c.sym] = d; }); });
   ok('실시간 종목 목록 = 두 ETF 종목 + SOXX·SOXQ·환율 · Worker 한도 45 안', D.lvSyms().length === Object.keys(pxOf).length + 1 && D.lvSyms().length <= 45 && D.lvSyms().includes('KRW=X'), D.lvSyms().length);
   Object.keys(pxOf).forEach(k => { fq[k] = { rp: +(pxOf[k] * 1.1).toFixed(4), rt: t0, d: nx, pc: pxOf[k] }; }); fq['KRW=X'] = { rp: 1500, rt: t0, d: nx, pc: 1490 };
   D.applyQuotes(fq); await W(300);
@@ -4523,7 +4556,7 @@ SEMIS_JS = """async () => {
   ok('실시간: 기업 표 30종목 = 가격·PER·시가총액 × 1.1 · 비중은 그대로(모두 같은 비율) · 합계', FQ.lon === 30 && Math.abs(FQ.tot / FQ.comp0.reduce((a, c) => a + (c.mcap_usd || 0), 0) - 1.1) < 1e-5 && w0.every((w, i) => Math.abs(w - w1[i]) < 1e-4)
     && fr0.cells[4].textContent === D.fmt('pe_ttm', fb0.pe_ttm * 1.1) && Math.abs(fc0.px - fb0.px * 1.1) < 1e-3 && /실시간/.test($('#sm-lead').textContent) && /1,500\\.00/.test($('#sm-fx').textContent), [FQ.lon, fr0.cells[4].textContent]);
   ok('실시간: 상세 주가 = 실시간 표시', /실시간/.test($('#sm-dmeta').textContent), $('#sm-dmeta').textContent.slice(-60));
-  const sq = {}; Object.keys(fq).forEach(k => { sq[k] = Object.assign({}, fq[k], { d: LS.d }); });
+  const sq = {}; Object.keys(fq).forEach(k => { sq[k] = Object.assign({}, fq[k], { d: refD[k] && refD[k] < LS.d ? refD[k] : LS.d }); });
   D.applyQuotes(sq); await W(300);
   ok('같은 거래일 시세(이미 확정 종가에 있음) → 바꾸지 않음', !S.L.soxq.on && S.L.soxq.pe_ntm === S.sum.soxq.pe_ntm && S.F.soxq.lon === 0 && !/실시간/.test($('#sm-tabs [data-v="soxq-pe"]').textContent), S.L.soxq);
   D.liveOff(); await W(300);
@@ -4692,6 +4725,10 @@ USIDX_JS = """async () => {
   const LS = S.sum.spx.live, nx = new Date(Date.parse(LS.d) + 3 * 864e5).toISOString().slice(0, 10), t0 = Math.floor(Date.now() / 1000) - 60, fq = {}, pxOf = {};
   ['ndx', 'spx'].forEach(e => { S.sum[e].live.syms.forEach(c => { if (c[2]) pxOf[c[0]] = c[2]; }); S.sum[e].live.pos.forEach(p => { pxOf[p[0]] = p[2]; }); });
   pxOf.QQQ = S.sum.ndx.px; pxOf.SPY = S.sum.spx.px;
+  /* 기업 표 종목은 표 가격 × 1.1 (2026-12-06 — 바구니 가격(소수 4자리 원값)과 표 가격(2자리)이 반올림만큼 달라 '표 = × 1.1' 을 1e-3 안으로 못 맞추던 것)
+     · 바구니 쪽 비율은 1.1 ± 0.00002 라 지수 PER 검사(± 0.0001)에 그대로 들어감 */
+  const refD = {};   /* 종목마다 자료에 있는 마지막 가격 날짜(표 pxd) — 같은 거래일 시세 검사용 */
+  ['ndx', 'spx'].forEach(e => { ((S.F[e] && S.F[e].comp0) || []).forEach(c => { if (c.px > 0 && c.pxd) { pxOf[c.sym] = c.px; if (!refD[c.sym] || c.pxd < refD[c.sym]) refD[c.sym] = c.pxd; } }); });
   const ls = D.lvSyms();
   ok('실시간 종목 목록 = 두 바구니 종목 + QQQ·SPY·환율 · Worker 한도 600 안', ls.length <= 600 && ls.includes('KRW=X') && ls.includes('QQQ') && ls.includes('SPY') && Object.keys(pxOf).every(k => ls.includes(k)), [ls.length, Object.keys(pxOf).filter(k => !ls.includes(k)).slice(0, 5)]);
   Object.keys(pxOf).forEach(k => { fq[k] = { rp: +(pxOf[k] * 1.1).toFixed(4), rt: t0, d: nx, pc: pxOf[k] }; }); fq['KRW=X'] = { rp: 1500, rt: t0, d: nx, pc: 1490 };
@@ -4714,7 +4751,8 @@ USIDX_JS = """async () => {
   const w1 = FQ.comp.reduce((a, c) => a + (c.weight || 0), 0);
   ok('실시간: 비중 다시 계산해도 합 그대로', Math.abs(w1 - FQ.comp0.reduce((a, c) => a + (c.weight || 0), 0)) < 1e-6, w1);
   ok('실시간: 상세 주가 = 실시간 표시', /실시간|종가 ·/.test($('#ux-dmeta').textContent), $('#ux-dmeta').textContent.slice(-80));
-  const sq = {}; Object.keys(fq).forEach(k => { sq[k] = Object.assign({}, fq[k], { d: LS.d }); });
+  /* 같은 거래일 시세 = 종목마다 자료에 이미 있는 그날(표 가격 날짜가 바구니 날짜보다 이른 종목은 그 날짜 — 그 종목엔 바구니 날짜 시세가 '새 값'이 맞음) */
+  const sq = {}; Object.keys(fq).forEach(k => { sq[k] = Object.assign({}, fq[k], { d: refD[k] && refD[k] < LS.d ? refD[k] : LS.d }); });
   D.applyQuotes(sq); await W(300);
   ok('같은 거래일 시세(이미 확정 종가에 있음) → 바꾸지 않음', !S.L.spx.on && S.L.spx.pe_ntm === S.sum.spx.pe_ntm && S.F.spx.lon === 0 && !/실시간/.test($('#ux-tabs [data-v="spx-pe"]').textContent), S.L.spx);
   D.liveOff(); await W(300);
@@ -4756,8 +4794,9 @@ def rates_check(page, base, fail, errs, ignorable):
 
 
 def semis_check(page, base, fail, errs, ignorable):
-    """[SEMIS] SOX와 NYSE 반도체 지수 분석 (/semiconductor-index/) — 화면 흐름 SEMIS_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류"""
+    """[SEMIS] SOX와 NYSE 반도체 지수 분석 (/semiconductor-index/) — 화면 흐름 SEMIS_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류 · 자료 갱신 멈춤"""
     errs.clear()
+    data_lag_check(base, fail, 'semis', 'data/semis/summary.json', ['soxx', 'soxq'])
     page.set_viewport_size({'width': 1440, 'height': 900})
     page.goto(base + 'semiconductor-index/', wait_until='load'); page.wait_for_timeout(800)
     if not base.startswith('http://localhost') and not base.startswith('http://127.'):   # 실사이트: 진짜 Worker /qs 로 실시간 시세를 받는지 (로컬은 Worker 를 막음)
@@ -4786,10 +4825,33 @@ def semis_check(page, base, fail, errs, ignorable):
     page.set_viewport_size({'width': 1440, 'height': 900})
 
 
+def data_lag_check(base, fail, tag, path, keys, limit=2):
+    """자료 화면 갱신이 멈췄는지 — 자료 마지막 날짜가 SPY 마지막 거래일(data/etfcagr.json · 시세 봇이 하루 여러 번 갱신)보다 limit 거래일 넘게 늦으면 실패
+    · 2026-12-06: 나스닥 100·S&P 500 지수 분석 자료가 12-03 부터 자료 검사(PER 상한)에 막혀 갱신이 멈췄는데 아무 검사도 못 잡음 → 추가
+    · limit 2 = GitHub 정기 실행이 하루 가까이 늦어도(12-02 실제 19시간) 실패로 보지 않는 여유"""
+    try:
+        rd = lambda u: json.loads(urllib.request.urlopen(urllib.request.Request(base + u + '?t=%d' % time.time(), headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read().decode('utf-8'))
+        sm, ec = rd(path), rd('data/etfcagr.json')
+        spy = ec['series']['SPY']; n = spy['d0']; days = [n]
+        for x in spy['dd']:
+            n += x; days.append(n)
+        last = _dt.date(1970, 1, 1) + _dt.timedelta(days=days[-1])
+        ds = [sm[k]['date'] for k in keys if isinstance(sm.get(k), dict) and sm[k].get('date')]
+        if len(ds) != len(keys):
+            return fail(tag, '%s 에 날짜(date) 없음: %s' % (path, keys))
+        d0 = min(ds)
+        lag = sum(1 for x in days if (_dt.date(1970, 1, 1) + _dt.timedelta(days=x)).isoformat() > d0)
+        if lag > limit:
+            fail(tag, '자료 갱신이 멈춤 — %s 마지막 날짜 %s 가 SPY 마지막 거래일 %s 보다 %d거래일 늦음(Actions 갱신 작업 실패 확인)' % (path, d0, last.isoformat(), lag))
+    except Exception as e:
+        fail(tag, '자료 날짜를 읽지 못함(%s): %s' % (path, e))
+
+
 def usidx_check(page, base, fail, errs, ignorable):
     """[USIDX] NASDAQ 100과 S&P500 지수 분석 (/nasdaq100-sp500-index/) — 화면 흐름 USIDX_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류
-    · 실사이트: 진짜 Worker /qs 로 두 바구니(약 520종목) 실시간 시세를 받는지"""
+    · 실사이트: 진짜 Worker /qs 로 두 바구니(약 520종목) 실시간 시세를 받는지 · 자료 갱신 멈춤(data_lag_check)"""
     errs.clear()
+    data_lag_check(base, fail, 'usidx', 'data/usidx/summary.json', ['ndx', 'spx'])
     page.set_viewport_size({'width': 1440, 'height': 900})
     page.goto(base + 'nasdaq100-sp500-index/', wait_until='load'); page.wait_for_timeout(800)
     if not base.startswith('http://localhost') and not base.startswith('http://127.'):
@@ -6122,7 +6184,10 @@ def main():
                 page.wait_for_function(ready, timeout=45000)
             except Exception:
                 pass
-            hash_ = '#e=K133690,K122630,UTQQQ,USSO,UIWM,K091160,UQYLD,K289480,UVGT&p=MAX' if local else '#e=K498400,K360750,UTQQQ&p=MAX'
+            want_live, why_ = (None, '') if local else bt_live_pick(base)
+            if why_:
+                print('    배포 검사 종목: %s (기본 %s 대신 — %s)' % (','.join(want_live), ','.join(g[0] for g in BT_LIVE_GROUPS), why_), flush=True)
+            hash_ = '#e=K133690,K122630,UTQQQ,USSO,UIWM,K091160,UQYLD,K289480,UVGT&p=MAX' if local else '#e=%s&p=MAX' % ','.join(want_live)
             try:
                 b = page.evaluate(bt_synth.BT_JS, {'hash': hash_})
             except Exception as ex:
@@ -6130,7 +6195,7 @@ def main():
             for t in b.get('R', []):
                 if not t['ok']:
                     fail('etf-backtest', '%s: %s' % (t['name'], json.dumps(t.get('info'), ensure_ascii=False)))
-            bt_check(fail, b, local)
+            bt_check(fail, b, local, want_live)
             bt_data_check(fail)
             if not local:   # 실제 식·자료: 모의 커버드콜(Z:)·파마-프렌치 업종(P:)을 쓰는 ETF 백테스트가 식대로 그려지는지 (한·영)
                 bt_zsim_live(page, base, fail, errs, ignorable)

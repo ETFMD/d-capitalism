@@ -6,7 +6,8 @@ import datetime as dt, json, os, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 DIR = os.path.join(ROOT, 'data', 'usidx')
-FAIL, N = [], [0]
+FAIL, N, WARN = [], [0], []
+PE_WARN = 5000   # 이보다 큰 PER 은 경고만(실패 아님) — 회계 순이익이 0 에 가까우면 정상 값도 수천 배(2026-12 PANW 회계 PER 5,071.8 · 그 전엔 이 상한이 실패여서 12-03 부터 자료 갱신이 멈춤)
 FCOLS = ['sym', 'ko', 'name', 'seg', 'weight', 'cur', 'mcap_usd', 'px', 'pe_ttm', 'pe_mix', 'pe_ntm', 'pe_gaap', 'pbr', 'roe', 'rev_ttm', 'rev_g',
          'opm', 'ni_ttm', 'debt', 'icr', 'dy', 'sr', 'last_q', 'since_q', 'since_a', 'nq', 'na', 'pxd', 'eps_d', 'pend', 'dup']
 PCOLS = ['end', 'label', 'rev', 'rev_g', 'oi', 'opm', 'ni', 'ocf', 'icr', 'debt', 'roe', 'per', 'pbr', 'dy', 'sr', 'mcap', 'oi_est']
@@ -82,8 +83,10 @@ def main():
         ok(sum(1 for x in rows if x['ko']) >= len(rows) * 0.97, '%s_fin 한국어 이름 없는 종목 %s' % (e, [x['sym'] for x in rows if not x['ko']][:10]))
         for x in rows:
             for k in ('pe_ttm', 'pe_mix', 'pe_ntm', 'pe_gaap'):
-                if x[k] is not None and not (0 < x[k] < 5000):
+                if x[k] is not None and not (isinstance(x[k], (int, float)) and 0 < x[k] < float('inf')):   # 0 이하·숫자 아님 = 계산 오류(적자면 None 이어야 함)
                     FAIL.append('%s %s %s %s' % (e, x['sym'], k, x[k]))
+                elif x[k] is not None and x[k] >= PE_WARN:
+                    WARN.append('%s %s %s %s' % (e, x['sym'], k, x[k]))
             if x['since_q']:
                 p = os.path.join(DIR, 'co', x['sym'] + '.json')
                 ok(os.path.exists(p), '%s 상세 파일 없음 %s' % (e, x['sym']))
@@ -113,9 +116,11 @@ def main():
     ok(len(q) >= 60 and min(q) <= '2010-12-31', 'AAPL 분기 %d개 시작 %s' % (len(q), min(q)))
     last = q[max(q)]
     ok(last['rev'] and last['rev'] > 5e10 and last['ni'] and last['ni'] > 1e10 and last['mcap'] and last['mcap'] > 1e12, 'AAPL 마지막 분기 값 %s' % last)
-    print('usidx_test: 검사 %d개 · 실패 %d개' % (N[0], len(FAIL)))
+    print('usidx_test: 검사 %d개 · 실패 %d개 · 경고 %d개' % (N[0], len(FAIL), len(WARN)))
     for f in FAIL[:40]:
         print('  FAIL', f)
+    for w in WARN[:20]:   # 아주 큰 PER(순이익이 0 에 가까움) — 자료 갱신은 막지 않음 · Actions 로그에 남김
+        print('  WARN PER %d배 이상(순이익 0 근처 — 값은 맞을 수 있음):' % PE_WARN, w)
     sys.exit(1 if FAIL else 0)
 
 

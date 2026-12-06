@@ -15,6 +15,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 DIR = os.path.join(ROOT, 'data', 'semis')
 N = 0
 FAIL = []
+WARN = []
+PE_WARN = 2000   # 이보다 큰 PER 은 경고만(실패 아님) — 순이익이 0 에 가까우면 정상 값도 수천 배 · 상한을 실패로 두면 자료 갱신이 멈춤(2026-12 나스닥 100·S&P 500 지수 분석 PANW 사례)
 # 기준일까지(2013-08-15 ~ 2026-11-06) 줄 수 · 마지막 줄 — 파이프라인 게시본(2026-11-07) 그대로여야 함
 FROZEN = {'soxx': (3328, ['2026-11-06', 136.53, 25.9, 18.99, 15.69, 96.1, 100.0, '2026-09-30']),
           'soxq': (3328, ['2026-11-06', 73.82, 9390.25, 25.55, 18.76, 15.47, 100.0, 100.0, '2026-10-02', 'SOXQ'])}
@@ -238,7 +240,9 @@ def main():
         for c in comp:
             ok(num(c.get('px')) and c['px'] > 0 and num(c.get('mcap_usd')) and c['mcap_usd'] > 0, f'{e} {c["sym"]} 가격·시가총액')
             for k in ('pe_ttm', 'pe_mix', 'pe_ntm', 'pe_gaap'):
-                ok(c.get(k) is None or (num(c[k]) and 0 < c[k] < 2000), f'{e} {c["sym"]} {k}={c.get(k)}')
+                ok(c.get(k) is None or (num(c[k]) and c[k] > 0), f'{e} {c["sym"]} {k}={c.get(k)}')   # 0 이하·숫자 아님 = 계산 오류
+                if c.get(k) is not None and num(c[k]) and c[k] >= PE_WARN:
+                    WARN.append(f'{e} {c["sym"]} {k}={c[k]}')
             if c.get('pxd'):
                 ok(c['pxd'] <= fin['asof'], f'{e} {c["sym"]} 가격 날짜 {c["pxd"]} > {fin["asof"]}')
         ok(abs(sum(c['mcap_usd'] for c in comp) - (s.get('mcap') or 0)) <= 2, f'{e} 시가총액 합 ≠ summary')
@@ -291,9 +295,11 @@ def main():
     ref = load('sox_fwd_ref.json')
     ok(len(ref['r']) > 1000 and ref['r'][0][0] == '2002-01-11', 'sox_fwd_ref 줄')
     behind_check()
-    print(f'semis_test: 검사 {N}개 · 실패 {len(FAIL)}개')
+    print(f'semis_test: 검사 {N}개 · 실패 {len(FAIL)}개 · 경고 {len(WARN)}개')
     for m in FAIL[:30]:
         print('  ✗', m)
+    for m in WARN[:20]:   # 아주 큰 PER — 자료 갱신은 막지 않음 · Actions 로그에 남김
+        print(f'  ⚠ PER {PE_WARN}배 이상(순이익 0 근처 — 값은 맞을 수 있음):', m)
     sys.exit(1 if FAIL else 0)
 
 

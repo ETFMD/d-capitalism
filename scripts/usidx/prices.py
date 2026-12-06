@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import D, fetch, jfetch, jload, jsave, rpath, log   # noqa: E402
 
 START = '2011-01-01'
+SETTLE = 20 * 60   # 정규장 마감 뒤 이만큼(초) 지나야 그날 일봉 종가를 확정 종가로 씀 — 마감 동시호가 체결·야후 반영 여유
 CLASS = {'BRKB': 'BRK-B', 'BRKA': 'BRK-A', 'BFB': 'BF-B', 'BFA': 'BF-A', 'LENB': 'LEN-B', 'HEIA': 'HEI-A', 'TAPA': 'TAP-A', 'MOGA': 'MOG-A', 'MOGB': 'MOG-B'}
 
 
@@ -78,12 +79,37 @@ def _fetch(sym, start):
             o['d'].append(d)
             o['c'].append(round(c, 4))
             last = d
+        cut = open_day(r.get('meta') or {}, tz)
+        if cut and o['d'] and o['d'][-1] == cut:          # 아직 끝나지 않은 오늘 일봉(장중 가격) → 빼고 전 거래일 종가까지만
+            o['d'].pop(); o['c'].pop()
         for s in sorted(((r.get('events') or {}).get('splits') or {}).values(), key=lambda x: x['date']):
             ratio = s['numerator'] / s['denominator'] if s.get('denominator') else None
             if ratio and ratio > 0:
                 o['s'].append([dt.datetime.fromtimestamp(s['date'] + tz, dt.timezone.utc).date().isoformat(), ratio])
         o['meta'] = {k: (r.get('meta') or {}).get(k) for k in ('currency', 'exchangeName', 'instrumentType', 'regularMarketPrice', 'regularMarketTime', 'longName')}
     return o
+
+
+def open_day(meta, tz=0, now=None):
+    """아직 끝나지 않은 정규장 날짜(그 시장 날짜 'YYYY-MM-DD') 또는 None
+    · 2026-12-03 부터 지수 분석 자료가 멈춘 일의 한 원인: 정기 실행(07:05 KST)이 GitHub 에서 19시간 늦게 미국장 중(12-02 12:23 ET)에 돌아
+      그날 장중 가격(351.035 같은 0.5센트 값)을 12-02 종가로 쓰고 '그날 종가가 이미 자료에 있음'으로 실시간 반영도 막음
+    · 야후 meta.currentTradingPeriod.regular(시작·끝 초) — 지금이 끝 + SETTLE 전이고 그 시작 날이 일봉 마지막 날이면 그날은 미완성
+    · meta 에 없으면 미국 동부 16:00 + SETTLE 기준(주식 시장 시간대가 다른 종목은 meta 가 늘 있음)"""
+    now = time.time() if now is None else now
+    reg = ((meta or {}).get('currentTradingPeriod') or {}).get('regular') or {}
+    st, en = reg.get('start'), reg.get('end')
+    if st and en:
+        off = reg.get('gmtoffset', tz) or 0
+        return dt.datetime.fromtimestamp(st + off, dt.timezone.utc).date().isoformat() if now < en + SETTLE else None
+    try:
+        from zoneinfo import ZoneInfo
+        ny = dt.datetime.fromtimestamp(now, ZoneInfo('America/New_York'))
+    except Exception:
+        return None
+    if ny.weekday() >= 5 or ny.hour * 3600 + ny.minute * 60 + ny.second >= 16 * 3600 + SETTLE:
+        return None
+    return ny.date().isoformat()
 
 
 def actual(o, d):
