@@ -11726,12 +11726,25 @@ async function fetchKospi() {
    [NAV] 탭 그룹 드롭다운
 ════════════════════════════════════════ */
 
-/* [NAV-SUB] 하위 메뉴 펼치기: 누르면(터치·좁은 화면) 열고 닫기, 오른쪽 공간이 부족하면 왼쪽으로 */
+/* [NAV-SUB] 하위 메뉴 펼치기: 누르면(터치·좁은 화면) 열고 닫기, 오른쪽 공간이 부족하면 왼쪽으로
+   · 아래로 화면 밖에 나가면 그만큼 위로 올려 펼침(2026-12-06 — 투자전략 자료실 10칸이 노트북 화면(높이 900 안팎)에서 아래 칸이 잘려 못 누르던 것)
+     · 올려도 화면보다 길면 화면 높이에 맞추고 칸 안에서 스크롤 · 휴대폰(640px 이하)은 아래로 펼치므로 그대로 */
 function navSubFit(par) {
   var sub = par.querySelector('.drop-sub'); if (!sub) return;
-  sub.classList.remove('flip');
+  var inn = sub.firstElementChild;
+  sub.classList.remove('flip'); sub.style.top = '';
+  if (inn) { inn.style.maxHeight = ''; inn.style.overflowY = ''; }
   var r = par.getBoundingClientRect();
-  if (window.innerWidth > 640 && r.right + 236 > window.innerWidth - 8) sub.classList.add('flip');
+  if (window.innerWidth <= 640) return;
+  if (r.right + 236 > window.innerWidth - 8) sub.classList.add('flip');
+  if (!inn) return;
+  var hid = getComputedStyle(sub).display === 'none';
+  if (hid) { sub.style.visibility = 'hidden'; sub.style.display = 'block'; }
+  var vh = window.innerHeight, m = 8, h = inn.offsetHeight, top = r.top - 6;   /* .drop-sub { top:-6px } */
+  if (hid) { sub.style.display = ''; sub.style.visibility = ''; }
+  if (h > vh - 2 * m) { inn.style.maxHeight = (vh - 2 * m) + 'px'; inn.style.overflowY = 'auto'; h = vh - 2 * m; }
+  var over = top + h - (vh - m);
+  if (over > 0) sub.style.top = (-6 - Math.min(over, Math.max(0, top - m))) + 'px';
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('.drop-parent-btn'); if (!b) return;
@@ -20354,18 +20367,19 @@ if (typeof module !== 'undefined') module.exports = R72D;
 /* [/T72-DIST] */
 
 /* ════════════════════════════════════════════════════════════
-   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
-   · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님) · 72루틴 계정 기록(/udata/r72)도 Worker 가 관리자만 허용
+   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
+   · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님)
+   · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ 는 2026-12-06 사용자 결정으로 공개(투자전략 자료실 · VR 5.0 백테스트 아래) — 이 목록·잠금에서 뺌 · 계정 기록(/udata/r72)도 모든 회원
    · 화면: 처음엔 내용을 감추고(CSS #page-… :not(.adm-ok)) '확인 중' → 관리자면 .adm-ok 를 붙이고 그 화면의 시작 함수(when 으로 맡긴 것)를 실행 · 아니면 안내 상자
    · 지난번 확인 결과(dc_auth.user.admin)가 있으면 바로 열고, 서버 확인이 다르게 오면 다시 닫음 · 서버에 닿지 못하면 지난 결과를 씀
    · 메뉴·허브·사이트맵·검색 색인에서 뺌 (scripts/routes.json "admin": true → build_pages.py · noindex) — 계정 메뉴 '관리자 기능'에서만 들어감
    · 이 사이트 코드는 공개 저장소라 화면 코드 자체를 숨기지는 못함 — 막는 것은 '사용'(화면 열기·계정 기록)이다
 ════════════════════════════════════════════════════════════ */
 window.dcAdmin = (function () {
-  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트']];
-  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
+  var PAGES = ['page-aspeed', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트']];
+  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
   var st = null, q = [];                        /* st: null = 확인 중 · true = 관리자 · false = 아님 */
-  var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풀고, 계정 기록(/udata/r72)은 Worker 가 관리자만 허용 */
+  var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풂 */
   function cached() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now() && a.user && a.user.admin === true); } catch (e) { return false; } }
   function loggedIn() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now()); } catch (e) { return false; } }
   function box(pg) {
@@ -20428,7 +20442,7 @@ window.dcAdmin = (function () {
     btDist: true,   /* ㊿ 백테스트 카드 '총자산·그냥 보유' 그래프 아래 시작일별 연평균 수익률·최대 낙폭 분포([T72-DIST]) */
     rejWarn: true, btRej: true, btFill: true, recheck: { min: 30, lo: 1.7, up: 10, band: 15 },   /* ㉟ 오늘의 주문: 주문이 거부됐다면 마감 30분 전 다시 걸기(전일 종가 −1.7% ~ +13% · +13% 넘음 → 원래 가격 · −1.7% 아래 → 지금 가격 +10%) · ㊱ 경계 −2% → −1.7%: 한도가 +15%인 증권사(토스증권)도 거부되지 않게(1.13 ÷ 1.15 = 0.9826) · 다시 걸 가격이 지금 가격 × 1.15 를 넘으면 지금 가격 +10% · ㉞ 백테스트: 주문 넣는 때 3가지 비교 · ㉝ 오늘의 주문: 매수 지정가가 지금 한도(기준가 × 1.2)를 넘으면 경고 + 한도로 낮춘 입력 가격 · 백테스트: 증권사 주문 거부 처리 3가지 비교 */
     legacy: { log: 't72-log', keys: ['t72-set', 't72-log', 't72-tab', 't72-open'] } });   /* 예전 '72매매법' 화면(2026-10-13 저녁 잠깐) 기록 — 옮기지 못함 안내 */
-  function go() { if (document.getElementById('t7-root') && window.t72Init) window.dcAdmin.when(window.t72Init); }   /* [ADMIN] 관리자 확인 뒤에만 시작 (기록 불러오기·계정 동기화 포함) */
+  function go() { if (document.getElementById('t7-root') && window.t72Init) window.t72Init(); }   /* 페이지를 열면 바로 시작 (2026-12-06 공개 — 그 전엔 [ADMIN] 관리자 확인 뒤에만) · 도구별 주소 페이지라 /72/ 에만 #t7-root 가 있음 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   /* 사이트 테마(밝게·어둡게)를 바꾸면 그래프 색도 새로 — 이미 그려진 뒤에만 · 같은 테마를 다시 적용한 것은 건너뜀(입력 중인 칸이 다시 그려지지 않게) */
   var thm = document.documentElement.getAttribute('data-theme');
@@ -22446,13 +22460,13 @@ if (typeof SMB !== 'undefined') {
 /* [/SMA3] */
 
 /* ════════════════════════════════════════════════════════════
-   [T72BT] 72루틴 백테스트 — 관리자 전용 화면 (/72-backtest/ · #tb-root) · 72루틴 화면 '이 설정으로 백테스트'를 따로 뗀 것
+   [T72BT] 72루틴 백테스트 (/72-backtest/ · #tb-root · 2026-12-06 관리자 전용 → 공개 · 투자전략 자료실) · 72루틴 화면 '이 설정으로 백테스트'를 따로 뗀 것
    · 모양: 자동매매 프로그램(aisma-auto — 2026-11-29 72루틴을 빼기 전 판 1cf3df4) '백테스트' 탭과 같은 양식 — 조건 카드 → 요약 칸 · 그래프(휠 확대) · 시작일별 분포 · 연도별/사이클별/일자별 표 · CSV
    · 계산 = 72루틴 화면과 같은 엔진 MHV(V1.0 규칙 · SOXL · 72분할 · 목표 +52.5% · 상단 매수선 13% · 평단 매수선 0% · 소진 대응 recover · 1주 단위 · T 반올림 r2)
             = 프로그램 cfg72 · 고를 것: 1회 매수금(복리/일부분 복리 + 비율) · 새 사이클(다음 날/RSI(14) 60 이하) · 주문 넣는 때 · 증권사 주문 거부 · 수수료 · 양도세(선입선출/이동평균 · 연말 절세) · 분배금
    · 자료: 실전 = SOXL 실제 일봉(MBT.load — 72루틴 화면과 같음) / 상장 전 포함 = 상장 전 재현 + 실제 일봉(MBT.preload · hiAlpha · join — 72루틴 화면 '상장 전 포함'과 같음)
    · 시작일별 분포는 상장 뒤 실제 일봉만(72루틴 화면·프로그램과 같은 정의 — R72D) · 설정은 이 브라우저에만(localStorage 'tb-set')
-   · 관리자 확인([ADMIN] dcAdmin.when) 뒤에만 시작 — 그 전엔 자료도 받지 않음
+   · 페이지가 열려 있을 때만 시작(tbRender) — 2026-12-06 공개 전엔 관리자 확인([ADMIN] dcAdmin.when) 뒤에만
 ════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -22823,7 +22837,7 @@ if (typeof SMB !== 'undefined') {
   root.addEventListener('pointerleave', function (e) { if (window.R72D && e.target && e.target.classList && e.target.classList.contains('r7d-ln')) R72D.hover(e); }, true);
 
   function start() { if (started) return; started = true; setHtml(); bind(); setPer(S.per); run(); }
-  window.tbRender = function () { var pg = document.getElementById('page-t72bt'); if (!pg || !pg.classList.contains('active')) return; window.dcAdmin.when(start); };
+  window.tbRender = function () { var pg = document.getElementById('page-t72bt'); if (!pg || !pg.classList.contains('active')) return; start(); };   /* 2026-12-06 공개 — 관리자 확인 없이 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.tbRender); else setTimeout(window.tbRender, 0);
   window.TBdebug = { S: function () { return S; }, last: function () { return LAST; }, run: run, dist: function () { return DIST; }, cfg: cfg72 };
 })();
