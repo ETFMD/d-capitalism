@@ -1591,6 +1591,9 @@ def aspeed_check(page, base, fail, local):
         except Exception:
             fail('asset-speed', '검색한 미국 ETF(QQQM) 시세를 불러와 더하지 못함')
         # 검색한 개별 종목(2026-12-06 종목 목록) — 코스닥 알테오젠 · 미국 SOFI 를 Worker 에서 받아 더하기
+        #   (기본 10개 + KODEX 200 + QQQM = 최대 12개라, 앞의 두 검색 종목을 칩 ✕ 로 빼고 더함 — 안 빼면 '최대 12개' 알림으로 안 더해짐)
+        page.evaluate("() => ['k:069500', 'u:QQQM'].forEach(k => { const b = document.querySelector('#as-chips [data-rm=\"' + k + '\"]'); if (b) b.click(); })")
+        page.wait_for_timeout(300)
         for q, key in (('알테오젠', 'k:196170'), ('SOFI', 'u:SOFI')):
             page.fill('#as-q', q); page.wait_for_timeout(1500)
             page.evaluate("(key) => { const box = document.getElementById('as-res'), i = (box._items || []).findIndex(x => (x.key || (x.k + ':' + x.s)) === key); if (i >= 0) document.querySelector('#as-res button[data-i=\"' + i + '\"]').click(); }", key)
