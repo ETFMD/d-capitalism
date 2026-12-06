@@ -40399,6 +40399,10 @@ var WIF = (function () {
    · 기본 자산·월봉: data/whatif.json (그때 샀더라면 자료 — 국내·미국 주식·지수·코인·금·은·달러·아파트 연도별 중위가 · 원달러 월말 환율)
    · 통화량(M2)·물가·상장 전 재료: data/assetspeed.json (scripts/update_assetspeed.py — 한국은행 ECOS 월별 · pre: KB 아파트지수·세계은행 금은·Coin Metrics 코인)
    · 검색한 종목·매일 적립·ETF 상장 전 연결용 일봉: Worker /etf?m=k(네이버 일봉)|u(야후 일봉) (실패하면 공개 프록시) · 일별 원/달러: data/usdkrw.json (1990~ · 그 전은 월말 환율)
+   · 검색 목록(loadList): 기본 자산(whatif) · 대표 지수 · 실적 캘린더 종목(우리말 이름) · ETF 목록(data/etf_list.json — 국내·미국 ETF 전체)
+       · 개별 종목 전체(data/stock_list.json — 국내 코스피·코스닥 주식 · 국내 ETN · 미국 주식·ADR·리츠·ETN · 매일 update-etf-list.yml) — 2026-12-06 더함
+         (그 전엔 실적 캘린더의 약 220종목만이라 알테오젠·에코프로비엠·SOFI·COIN 같은 종목이 안 나왔음)
+       · 찾기(search): 목록 전체를 훑어 점수(티커·코드 정확히 → 이름 정확히 → 티커 앞부분 → 이름 앞부분 → 중간) 순 30개 — 예전엔 맞는 것 400개에서 멈춰 'V'·'O' 같은 짧은 티커가 빠졌음
    · 모든 값은 원화 — 달러 자산은 그 달(매일 적립은 그날) 환율로 원화 환산 · 아파트는 해마다 6월에 그해 중위가격을 두고 달마다 기하 보간
    · 거치식: 첫 달 가격으로 전부 매수 · 적립식 매달: 매달 같은 금액을 그 달 가격으로 · 적립식 매일: 영업일(월~금)마다 같은 금액을 그날 종가로
        (그날 장이 쉬면 직전 종가 · 아파트·M2·물가는 달 끝 값 사이를 날짜로 기하 보간) · 그래프·순위는 달마다 마지막 영업일 값
@@ -41120,7 +41124,8 @@ var WIF = (function () {
   /* ── 검색 ── */
   function loadList() {
     if (S.listP) return S.listP;
-    S.listP = Promise.all([window.mdLoad('etf_list.json').catch(function () { return null; }), window.mdLoad('earnings.json').catch(function () { return null; })]).then(function (r) {
+    S.listP = Promise.all([window.mdLoad('etf_list.json').catch(function () { return null; }), window.mdLoad('earnings.json').catch(function () { return null; }),
+                           window.mdLoad('stock_list.json').catch(function () { return null; })]).then(function (r) {
       var L = [], seen = {};
       function add(x) { var id = x.key || (x.k + ':' + x.s); if (seen[id]) return; seen[id] = 1; x.q = (x.n + ' ' + (x.s || '') + ' ' + (x.al || '')).toLowerCase().replace(/\s+/g, ''); L.push(x); }
       add({ key: 'M2', n: '통화량 (M2 광의통화)', t: '거시', al: '광의통화량 통화량 m2 돈' });
@@ -41135,7 +41140,11 @@ var WIF = (function () {
       if (e && e.us) e.us.forEach(function (x) { add({ k: 'u', s: x.s, n: x.ko || x.n, al: x.n, t: '미국 주식' }); });
       var j = r[0];
       if (j && j.kr) j.kr.forEach(function (x) { add({ k: 'k', s: x[0], n: x[1], t: '국내 ETF' }); });
-      if (j && j.us) j.us.forEach(function (x) { add({ k: 'u', s: x[0], n: x[1], al: x[3] || '', t: x[2] === 'P' ? '미국 ETF' : '미국 상장' }); });
+      if (j && j.us) j.us.forEach(function (x) { add({ k: 'u', s: x[0], n: x[1], al: x[3] || '', t: '미국 ETF' }); });   /* ETF 목록 미국 = 모두 ETF(nasdaqtraded ETF=Y) — 예전엔 거래소가 NYSE Arca(P)가 아니면 '미국 상장'으로 적었음 */
+      var st = r[2];   /* 개별 종목 전체 (data/stock_list.json) — 위에 이미 있는 종목(우리말 이름)은 건너뜀 */
+      if (st && st.kr) st.kr.forEach(function (x) { add({ k: 'k', s: x[0], n: x[1], al: x[3] || '', t: x[2] === 'Q' ? '코스닥 주식' : '국내 주식' }); });
+      if (st && st.etn) st.etn.forEach(function (x) { add({ k: 'k', s: x[0], n: x[1], t: '국내 ETN' }); });
+      if (st && st.us) st.us.forEach(function (x) { add({ k: 'u', s: x[0], n: x[1], t: x[2] === 'N' ? '미국 ETN' : '미국 주식' }); });
       S.list = L; return L;
     });
     return S.listP;
@@ -41147,11 +41156,11 @@ var WIF = (function () {
     loadList().then(function (L) {
       if ($('as-q').value.trim() !== q) return;
       var qq = q.toLowerCase().replace(/\s+/g, ''), hit = [];
-      for (var i = 0; i < L.length && hit.length < 400; i++) {
+      for (var i = 0; i < L.length; i++) {   /* 목록 전체(약 1만 6천 개)를 훑음 — 맞는 것이 많아도 정확히 맞는 티커가 빠지지 않게 */
         var x = L[i], p = x.q.indexOf(qq);
         if (p < 0) continue;
         var sym = String(x.s || x.key || '').toLowerCase();
-        hit.push({ x: x, sc: (sym === qq ? 0 : x.n.toLowerCase().replace(/\s+/g, '') === qq ? 1 : p === 0 ? 2 : 3) * 100000 + i });
+        hit.push({ x: x, sc: (sym === qq ? 0 : x.n.toLowerCase().replace(/\s+/g, '') === qq ? 1 : sym.indexOf(qq) === 0 ? 2 : p === 0 ? 3 : 4) * 100000 + i });   /* 티커·코드 정확히 → 이름 정확히 → 티커 앞부분 → 이름 앞부분 → 중간 */
       }
       hit.sort(function (a, b) { return a.sc - b.sc; });
       var items = hit.slice(0, 30).map(function (h) { return h.x; });
@@ -41235,7 +41244,7 @@ var WIF = (function () {
     var n = short(key);
     if (!/^u:/.test(key) || /^u:\^/.test(key)) return n;   /* 미국 지수(^GSPC 등)는 이름 그대로 */
     var t = info(key).tag;
-    return t === '미국 ETF' || t === '미국 상장' || n.length > 12 ? key.slice(2) : n;
+    return t === '미국 ETF' || t === '미국 상장' || t === '미국 ETN' || n.length > 12 ? key.slice(2) : n;   /* '미국 상장' = 예전 저장 분류(지금은 모두 '미국 ETF') */
   }
   function titleText(sim) {
     var xs = sim.list.filter(function (x) { return x.key !== 'M2' && x.key !== 'CPI'; }); if (!xs.length) xs = sim.list;

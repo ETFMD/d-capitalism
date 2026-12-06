@@ -1556,6 +1556,23 @@ def aspeed_check(page, base, fail, local):
     page.wait_for_timeout(1500)
     names = page.evaluate("[...document.querySelectorAll('#as-res button')].map(b => b.innerText)")
     if not any('삼성전자' in n for n in names): fail('asset-speed', '검색 "삼성" 결과에 삼성전자 없음: %s' % names[:5])
+    # 2026-12-06: 개별 종목 전체(data/stock_list.json — 코스피·코스닥 주식 · 국내 ETN · 미국 주식·ETN) · 짧은 티커 정확히 먼저
+    #   (예전엔 실적 캘린더 약 220종목만이라 알테오젠·SOFI 가 안 나왔고, 맞는 것 400개에서 멈춰 'V'·'O' 같은 짧은 티커가 빠졌음)
+    try:
+        SL = json.load(open(os.path.join(ROOT, 'data', 'stock_list.json'), encoding='utf-8'))
+        if not (len(SL.get('kr') or []) >= 2000 and len(SL.get('us') or []) >= 4000 and len(SL.get('etn') or []) >= 100
+                and all(re.fullmatch(r'[0-9][0-9A-Z]{5}', x[0]) and x[2] in ('P', 'Q') for x in SL['kr'])
+                and all(re.fullmatch(r'[A-Z][A-Z0-9-]{0,9}', x[0]) and x[2] in ('S', 'N') for x in SL['us'])):
+            fail('asset-speed', 'data/stock_list.json 모양·개수 이상: 국내 %d · ETN %d · 미국 %d' % (len(SL.get('kr') or []), len(SL.get('etn') or []), len(SL.get('us') or [])))
+    except Exception as e:
+        fail('asset-speed', 'data/stock_list.json 을 읽지 못함: %s' % e)
+    for q, key, tag in (('알테오젠', 'k:196170', '코스닥 주식'), ('에코프로비엠', 'k:247540', '코스닥 주식'), ('SOFI', 'u:SOFI', '미국 주식'), ('O', 'u:O', '미국 주식'),
+                        ('V', 'u:V', '미국 주식'), ('엔씨소프트', 'k:036570', '국내 주식'), ('레버리지 WTI', None, '국내 ETN'), ('QQQM', 'u:QQQM', '미국 ETF'), ('KODEX 200', 'k:069500', '국내 ETF')):
+        page.fill('#as-q', q); page.wait_for_timeout(700)
+        top = page.evaluate("() => { const it = (document.getElementById('as-res')._items || [])[0]; return it ? { key: it.key || (it.k + ':' + it.s), t: it.t, n: it.n } : null; }")
+        if not top or (key and top['key'] != key) or (tag and top['t'] != tag):
+            fail('asset-speed', '검색 "%s" 첫 결과 이상: %s (기대 %s · %s)' % (q, top, key, tag))
+    page.fill('#as-q', '')
     if not local:   # 배포 사이트: 검색 종목을 Worker 에서 받아 더하기 (KODEX 200)
         page.fill('#as-q', '069500'); page.wait_for_timeout(1500)
         page.evaluate("""() => { const box = document.getElementById('as-res'), i = box._items.findIndex(x => x.s === '069500'); if (i >= 0) document.querySelector('#as-res button[data-i="' + i + '"]').click(); }""")
@@ -1573,6 +1590,14 @@ def aspeed_check(page, base, fail, local):
                 fail('asset-speed', '영상 그래프에서 미국 ETF 가 티커로 안 나옴: %s' % v)
         except Exception:
             fail('asset-speed', '검색한 미국 ETF(QQQM) 시세를 불러와 더하지 못함')
+        # 검색한 개별 종목(2026-12-06 종목 목록) — 코스닥 알테오젠 · 미국 SOFI 를 Worker 에서 받아 더하기
+        for q, key in (('알테오젠', 'k:196170'), ('SOFI', 'u:SOFI')):
+            page.fill('#as-q', q); page.wait_for_timeout(1500)
+            page.evaluate("(key) => { const box = document.getElementById('as-res'), i = (box._items || []).findIndex(x => (x.key || (x.k + ':' + x.s)) === key); if (i >= 0) document.querySelector('#as-res button[data-i=\"' + i + '\"]').click(); }", key)
+            try:
+                page.wait_for_function("(key) => ASPEED.state().sim && ASPEED.state().sim.list.some(x => x.key === key)", arg=key, timeout=30000)
+            except Exception:
+                fail('asset-speed', '검색한 개별 종목 %s(%s) 시세를 불러와 더하지 못함' % (q, key))
     # 영상용 이름(ASPEED.name = tagName): 미국 ETF(ETF 목록 · 분류 '미국 ETF'·'미국 상장')는 이름 길이와 상관없이 티커 · 미국 주식 우리말 이름·미국 지수·기본 자산·국내 종목은 그대로
     nm = page.evaluate("""() => { const S = ASPEED.state(), M = { 'u:QQQM': ['Invesco NASDAQ 100 ETF', '미국 ETF'], 'u:VTI': ['Vanguard', '미국 상장'], 'u:AAPL': ['애플', '미국 주식'],
           'u:^GSPC': ['S&P 500 지수', '미국 지수'], 'k:069500': ['KODEX 200', '국내 ETF'] }, had = {};
