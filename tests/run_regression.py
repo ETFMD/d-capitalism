@@ -27,7 +27,7 @@
        화면 숫자 = 엔진 · 표·CSV · 하루 늦게 · 상장 전 포함 · 검증용 자료 = 시뮬레이터 · 설명서 · 저장 키 따로(sp-set) · 판이 다른 저장값(pv 1)
      + 관리자 '3종 SMA 백테스트'(/sma3-backtest/ · 2026-12-06) — 기본 1:1:1 · 첫날 2011-03-07 · 화면 결과 = Node 에서 따로 꾸린 계산(기본 · 2:0:1 · 따로 신고 · 바닥 분할매수 끔·하루 늦게·이동평균) ·
        칸·표·상관·그래프·CSV · 틀린 비율·저장값 → 기본값 · 상장 전 포함 · 설명서 · 넘침
- 10. 관리자 '72루틴 백테스트'(/72-backtest/) — 설정 = 프로그램 cfg72 · 화면 숫자 = 따로 돌린 MHV(프로그램과 같은 방식) · 표·CSV · 분포 · 상장 전 포함 · 체결 가정
+ 10. '72루틴 백테스트'(/72-backtest/ · 2026-12-06 공개) — 설정 = 프로그램 cfg72 · 화면 숫자 = 따로 돌린 MHV(프로그램과 같은 방식) · 표·CSV · 분포 · 상장 전 포함 · 체결 가정
 
 사용법
   pip install playwright && python -m playwright install chromium
@@ -1158,7 +1158,7 @@ KCMP_SYMS = {'simulator': ('kodex', '498400.KS'), 'sol': ('sol', '0167B0.KS'), '
 
 
 def admin_page(ctx, attach):
-    """관리자 전용 화면(자산 속도·72루틴) 검사용 탭 — 시작 스크립트로 window.__dcAdminTest = 1 → [ADMIN] 화면 잠금만 풂 (계정·서버는 건드리지 않음)"""
+    """관리자 전용 화면(자산 속도·SMA 백테스트들 — 72루틴 둘은 2026-12-06 공개) 검사용 탭 — 시작 스크립트로 window.__dcAdminTest = 1 → [ADMIN] 화면 잠금만 풂 (계정·서버는 건드리지 않음)"""
     pg = ctx.new_page()
     pg.add_init_script('window.__dcAdminTest = 1;')
     attach(pg)
@@ -1202,6 +1202,60 @@ def admin_lock_check(page, base, fail, routes):
     except Exception as e:
         fail('sitemap', 'sitemap.xml 을 읽지 못함: %s' % e)
 
+
+
+def t72_public_check(page, base, fail, routes):
+    """72루틴(/72/) · 72루틴 백테스트(/72-backtest/) — 2026-12-06 관리자 전용 → 공개(투자전략 자료실 · VR 5.0 백테스트 바로 아래)
+    · routes.json: "admin" 없음 · vr-backtest 바로 뒤 72 → 72-backtest 순서
+    · 로그인하지 않은 방문자: 잠금 안내 없이 화면이 바로 시작(기록 화면 #t7-root 그려짐 · 백테스트 결과 나옴) · noindex 없음
+    · 계정 메뉴 '관리자 기능' 목록(dcAdmin.LINKS)에 없음 · 투자 허브 · sitemap.xml 에 두 주소가 있음
+    · Worker: 72루틴 계정 기록(r72)이 관리자 전용 키(ADMIN_UDATA)에 없음 — 모든 회원 저장"""
+    by = [r['path'] for r in routes]
+    rr = {r['path']: r for r in routes}
+    if any(rr.get(x, {}).get('admin') for x in ('72', '72-backtest')) or not ('vr-backtest' in by and by[by.index('vr-backtest') + 1:by.index('vr-backtest') + 3] == ['72', '72-backtest']):
+        fail('72', 'routes.json: 72·72-backtest 가 공개(관리자 아님)로 VR 5.0 백테스트 바로 뒤에 있지 않음')
+    au = open(os.path.join(ROOT, 'worker', 'src', 'auth.js'), encoding='utf-8').read()
+    m = re.search(r"ADMIN_UDATA = \[([^\]]*)\]", au)
+    if not m or 'r72' in m.group(1):
+        fail('worker', '72루틴 계정 기록(r72)이 아직 관리자 전용(ADMIN_UDATA)')
+    page.goto(base + 'robots.txt'); page.evaluate("() => { localStorage.removeItem('dc_auth'); Object.keys(localStorage).filter(k => /^(r72-|tb-)/.test(k)).forEach(k => localStorage.removeItem(k)); }")
+    page.goto(base + '72/', wait_until='load')
+    try:
+        page.wait_for_function("() => (document.getElementById('t7-root') || { innerHTML: '' }).innerHTML.length > 200", timeout=20000)
+    except Exception:
+        pass
+    x = page.evaluate("""() => { const pg = document.getElementById('page-t72');
+        return { pg: !!pg, act: !!pg && pg.classList.contains('active'), lock: !!document.querySelector('#page-t72 .adm-lock'), t7: (document.getElementById('t7-root') || { innerHTML: '' }).innerHTML.length,
+                 vis: !!pg && getComputedStyle(document.getElementById('t7-root')).display !== 'none', robots: (document.querySelector('meta[name=robots]') || {}).content || '',
+                 menu: !!document.querySelector('#grp-invest-drop #drop-t72.active'), adm: window.dcAdmin ? dcAdmin.LINKS.map(l => l[0]).concat(dcAdmin.PAGES) : null }; }""")
+    if not x['pg'] or not x['act'] or x['lock'] or x['t7'] < 200 or not x['vis'] or x['robots']:
+        fail('72', '로그인 없이 72루틴 화면이 바로 열리지 않음(잠금·noindex·빈 화면): %s' % {k: x[k] for k in ('pg', 'act', 'lock', 't7', 'vis', 'robots')})
+    if not x['menu']:
+        fail('72', '72루틴 페이지에서 투자 메뉴의 72루틴 버튼이 선택돼 있지 않음')
+    if x['adm'] is None or any(('72' in a and 'sma' not in a) for a in x['adm']):
+        fail('72', "계정 메뉴 '관리자 기능'·잠금 목록에 72루틴이 남아 있음: %s" % x['adm'])
+    page.goto(base + '72-backtest/', wait_until='load')
+    try:
+        page.wait_for_function("() => window.TBdebug && TBdebug.last() && document.querySelector('#tb-kv')", timeout=60000)
+        y = page.evaluate("""() => ({ lock: !!document.querySelector('#page-t72bt .adm-lock'), h1: [...document.querySelectorAll('#page-t72bt h1')].map(h => h.textContent.trim()),
+                 guide: !!document.getElementById('g-t72bt-h'), robots: (document.querySelector('meta[name=robots]') || {}).content || '', menu: !!document.querySelector('#grp-invest-drop #drop-t72bt.active') })""")
+        if y['lock'] or y['robots'] or y['h1'] != ['72루틴 백테스트'] or not y['guide'] or not y['menu']:
+            fail('72-backtest', '공개 72루틴 백테스트 화면 이상(잠금·noindex·제목·설명글·메뉴): %s' % y)
+    except Exception:
+        fail('72-backtest', '로그인 없이 72루틴 백테스트 결과가 나오지 않음 (60초)')
+    hub = [r for r in routes if r.get('hub') and r['group'] == 'invest']
+    if hub:
+        page.goto(base + hub[0]['path'] + '/', wait_until='load'); page.wait_for_timeout(300)
+        hs = page.evaluate("() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href').replace(/^\\//, ''))")
+        if '72/' not in hs or '72-backtest/' not in hs:
+            fail(hub[0]['path'], '투자 허브에 72루틴·72루틴 백테스트 링크가 없음')
+    try:
+        sm = urllib.request.urlopen(urllib.request.Request(base + 'sitemap.xml', headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read().decode('utf-8')
+        for pth in ('72', '72-backtest'):
+            if '/' + pth + '/</loc>' not in sm:
+                fail('sitemap', 'sitemap.xml 에 공개된 ' + pth + '/ 가 없음')
+    except Exception as e:
+        fail('sitemap', 'sitemap.xml 을 읽지 못함: %s' % e)
 
 ADS_TAG = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8051182229751523'
 STATIC_PAGES = ('about/', 'terms/', 'privacy/', 'disclaimer/')
@@ -2428,7 +2482,7 @@ T72BT_INDEP_JS = """() => { const L = TBdebug.last(), S = TBdebug.S(), D = L.D, 
 
 
 def t72bt_check(page, base, fail, local):
-    """/72-backtest/ 관리자 '72루틴 백테스트' — 72루틴 자동매매 프로그램 백테스트 탭과 같은 양식
+    """/72-backtest/ '72루틴 백테스트'(2026-12-06 관리자 전용 → 공개) — 72루틴 자동매매 프로그램 백테스트 탭과 같은 양식
     · 처음: 실전(SOXL 실제 일봉) · 전체 기간 · 원금 100000 · 복리 · 다음 날 · 기존 계산 · 0.1%(2026-12-04 · 예전 0.25%) · 선입선출 · 분배금 · 접는 묶음 3개 · 그래프 휠 확대
     · 화면 숫자(최종·연평균·MDD·사이클) = 프로그램 cfg72 로 따로 돌린 MHV(날마다 총자산 같음) · 표(사이클별 = 엔진 사이클 수 · 일자별 50줄) · CSV · 분포 상자
     · 일부분 복리·RSI 새 사이클로 바꿔도 = 따로 돌린 MHV · '상장 전 포함' = 기본값과 같은 조건 + 재현(배포: 2010 전 시작)"""
@@ -5194,10 +5248,11 @@ def main():
         shown = page.evaluate("tabs => tabs.filter(t => document.getElementById('drop-' + t))", [r['tab'] for r in routes if r.get('admin')])
         if shown:
             fail('', '관리자 전용 화면이 상단 메뉴에 보임: ' + ', '.join(shown))
-        # 투자 메뉴 '투자전략 자료실'(ssres) 안: 투자전략 시뮬레이터 · 무한매수법 · 무한매수법 백테스트 · VR 5.0 · VR 5.0 백테스트 · 장중 흐름 · 과최적화 탐색기 2 (사용자 지정 2026-10-24) — 메뉴 바로 아래에는 없음
+        # 투자 메뉴 '투자전략 자료실'(ssres) 안: 투자전략 시뮬레이터 · 무한매수법 · 무한매수법 백테스트 · VR 5.0 · VR 5.0 백테스트 · 72루틴 · 72루틴 백테스트 · 장중 흐름 · 과최적화 탐색기 2
+        #   (사용자 지정 2026-10-24 · 72루틴 둘은 2026-12-06 관리자 전용에서 공개 — VR 5.0 백테스트 바로 아래) — 메뉴 바로 아래에는 없음
         ss = page.evaluate("""() => { const p = document.querySelector('#grp-invest-drop .drop-parent[data-sub="ssres"]'); return p ? { sub: [...p.querySelectorAll('.drop-sub-in > .drop-item')].map(b => b.id),
             top: [...document.querySelectorAll('#grp-invest-drop > .drop-item')].map(b => b.id) } : null; }""")
-        want_ss = ['drop-stratsim', 'drop-muhan', 'drop-muhanbt', 'drop-vr', 'drop-vrbt', 'drop-ssintra', 'drop-ss9fit', 'drop-sssmafit']
+        want_ss = ['drop-stratsim', 'drop-muhan', 'drop-muhanbt', 'drop-vr', 'drop-vrbt', 'drop-t72', 'drop-t72bt', 'drop-ssintra', 'drop-ss9fit', 'drop-sssmafit']
         if not ss or ss['sub'] != want_ss or set(want_ss) & set(ss['top']):
             fail('', "투자 메뉴 '투자전략 자료실' 항목이 다름: %s (기대 %s · 메뉴 바로 아래에는 없어야 함)" % (ss, want_ss))
         for q, want in [('연봉', '연봉'), ('무한', '무한매수법'), ('취득세', '취득세'), ('배당', '배당')]:
@@ -5326,7 +5381,7 @@ def main():
             a = page.evaluate("() => { const s = document.querySelector('.auto-sum'); return s ? { vis: !!s.offsetParent, rows: s.querySelectorAll('tbody tr').length, li: s.querySelectorAll('.in-auto li').length } : null; }")
             if not a or not a['vis'] or a['rows'] < 4 or a['li'] < 2:
                 fail(r['path'], '자료 화면 자동 요약(.auto-sum)이 안 보이거나 비어 있음: %s' % a)
-        print('[2-3] 관리자 전용 화면 잠금 · 자산 속도 시뮬레이터 · SMA 200 백테스트 · SOXL SMA 160 백테스트 · SPXL SMA 200 백테스트 · 3종 SMA 백테스트 · 72루틴 백테스트', flush=True)
+        print('[2-3] 관리자 전용 화면 잠금 · 자산 속도 시뮬레이터 · SMA 200 백테스트 · SOXL SMA 160 백테스트 · SPXL SMA 200 백테스트 · 3종 SMA 백테스트', flush=True)
         admin_lock_check(page, base, fail, routes)
         apage = admin_page(ctx, attach)
         aspeed_check(apage, base, fail, local)
@@ -5334,7 +5389,12 @@ def main():
         soxl160_check(apage, base, fail, local)
         spxl200_check(apage, base, fail, local)
         sma3_check(apage, base, fail, local)
-        t72bt_check(apage, base, fail, local)
+        print('[2-3b] 72루틴 · 72루틴 백테스트 — 공개(2026-12-06 · 투자전략 자료실) · 로그인 없이 시작 · 백테스트 숫자 = 엔진', flush=True)
+        _vp = page.viewport_size
+        t72_public_check(page, base, fail, routes)
+        t72bt_check(page, base, fail, local)   # 공개 화면 — 보통 탭(관리자 검사 탭 아님)에서
+        if _vp:
+            page.set_viewport_size(_vp)   # t72bt_check 가 1280 폭으로 바꿈 → 뒤 검사는 원래 폭 그대로
         print('[2-2] 커버드콜 코스피 비교 — 실제 종가(분배금 미반영)', flush=True)
         kcmp_check(page, base, fail, local)
         print('[2-5] 아파트 시세 순위 — 가격 구간', flush=True)
@@ -5445,11 +5505,9 @@ def main():
         bad = [t for t, u in errs if not ignorable(t, u)]
         for t in bad[:3]:
             fail('muhan', '버전 기록 콘솔 오류: ' + t[:200])
-        # 글자 크기(CSS zoom) 130% 에서 그래프·⋮ 메뉴·72루틴 크게 보기 마우스 정확도 — 무한매수법 기록 · 72루틴(관리자 전용 화면)
+        # 글자 크기(CSS zoom) 130% 에서 그래프·⋮ 메뉴·72루틴 크게 보기 마우스 정확도 — 무한매수법 기록 · 72루틴(2026-12-06 공개 — 보통 탭)
         mh_zoom_check(page, base, 'muhan/', fail)
-        zpage = admin_page(ctx, attach)
-        mh_zoom_check(zpage, base, '72/', fail)
-        zpage.close()
+        mh_zoom_check(page, base, '72/', fail)
         page.goto(base + 'muhan/', wait_until='load'); page.wait_for_timeout(500)
         # 무한매수법 백테스트 화면
         if os.path.isdir(os.path.join(ROOT, 'muhan-backtest')):
@@ -5798,7 +5856,7 @@ def main():
         if os.path.isdir(os.path.join(ROOT, '72')):
             import t72_ui
             page.goto('about:blank')   # 같은 출처의 다른 탭(앞 검사의 VR 화면)이 가짜 로그인(localStorage 공유)에 반응해 실제 Worker 401 → 로그아웃시키지 않게
-            t72_ui.check(apage, base, local, fail, errs, ignorable, widths, OVERFLOW_JS)   # 관리자 전용 — 검사용 탭(잠금 해제)에서
+            t72_ui.check(apage, base, local, fail, errs, ignorable, widths, OVERFLOW_JS)   # 따로 연 탭에서(가짜 로그인이 다른 탭에 번지지 않게 — 2026-12-06 공개 뒤엔 잠금 해제는 필요 없음)
         # 홈 첫 화면 — AI 시대, 노동자에서 자본가로: 두 힘·하나의 답 숫자 · 데이터 탭 · 직업 검색
         print('[홈] 첫 화면', flush=True)
         errs.clear()

@@ -3092,7 +3092,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .dca-menu { min-width:150px !important; }
   .dca-menu a.lang-opt { text-decoration:none; }
   /* [ADMIN] 관리자 전용 화면 잠금 · 계정 메뉴 '관리자 기능' */
-  #page-aspeed:not(.adm-ok) > :not(.adm-lock), #page-t72:not(.adm-ok) > :not(.adm-lock), #page-sma200:not(.adm-ok) > :not(.adm-lock), #page-soxl160:not(.adm-ok) > :not(.adm-lock), #page-spxl200:not(.adm-ok) > :not(.adm-lock), #page-sma3:not(.adm-ok) > :not(.adm-lock), #page-t72bt:not(.adm-ok) > :not(.adm-lock) { display:none !important; }
+  #page-aspeed:not(.adm-ok) > :not(.adm-lock), #page-sma200:not(.adm-ok) > :not(.adm-lock), #page-soxl160:not(.adm-ok) > :not(.adm-lock), #page-spxl200:not(.adm-ok) > :not(.adm-lock), #page-sma3:not(.adm-ok) > :not(.adm-lock) { display:none !important; }
   .adm-ok > .adm-lock { display:none !important; }
   .adm-lock { max-width:520px; margin:48px auto; padding:28px 24px; text-align:center; background:var(--bg2); border:1px solid var(--card-border); border-radius:16px; }
   .adm-t { font-size:18px; font-weight:700; color:var(--text); margin:0 0 8px; } .adm-p { font-size:14px; color:var(--text2); line-height:1.6; margin:0 0 16px; }
@@ -3126,6 +3126,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   /* [SMA200] 관리자 백테스트 화면 공통 모양(.bt2 — 'TQQQ SMA 200 백테스트' /tqqq-sma200/ · 'SOXL SMA 160 백테스트' /soxl-sma160/ · 'SPXL SMA 200 백테스트' /spxl-sma200/ · '72루틴 백테스트' /72-backtest/) — 72루틴 자동매매 프로그램 백테스트 탭과 같은 모양 · 사이트 색 변수 · 오름 빨강/내림 파랑 */
   .bt2 { --s2-up:#f04452; --s2-dn:#3182f6; --s2-warn:#fe9800; }
   .bt2-root { max-width:1100px; margin:0 auto; padding:8px 16px 24px; font-size:14px; line-height:1.55; color:var(--text); }
+  #page-t72bt > .header, #page-t72bt > .guide { max-width:1068px; margin-left:auto; margin-right:auto; }   /* 72루틴 백테스트(2026-12-06 공개) 머리글·설명글 = 아래 카드 폭(1100 − 좌우 16)에 맞춤 */
   .bt2 .s2-card { background:var(--bg2); border:1px solid var(--card-border); border-radius:12px; padding:16px; margin-top:14px; min-width:0; }
   .bt2 .s2-card h3 { margin:0 0 10px; font-size:16px; font-weight:700; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
   .bt2 .s2-sub { font-size:12px; font-weight:400; color:var(--text2); }
@@ -3354,7 +3355,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .ssr-h1 { font-size:22px; font-weight:800; text-align:center; margin:18px 0 14px; color:var(--text); }
   .ssr-ns { text-align:center; color:var(--text2); font-size:14px; margin:0 0 18px; }
   html[data-theme] .ssr-h1 { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
-  #mh-root:not(:empty) ~ .ssr-h1, #vr-root:not(:empty) ~ .ssr-h1 { display:none; }
+  #mh-root:not(:empty) ~ .ssr-h1, #vr-root:not(:empty) ~ .ssr-h1, #t7-root:not(:empty) ~ .ssr-h1 { display:none; }
   /* [AUTOSUM] 자료 화면(시가총액·환율·아파트 순위·실적 캘린더) 자동 요약 — .idx-note 모양을 그대로 쓰고 여러 열 표만 보정 */
   .guide.auto-sum .asum-tbl th, .guide.auto-sum .asum-tbl td { text-align:left; font-variant-numeric:tabular-nums; }
   .guide.auto-sum .asum-tbl td:last-child { font-family:var(--font); font-size:12.5px; color:var(--text2); }
@@ -13313,7 +13314,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 
   <!-- ───────────────────────────────────────────── page-t72 ── -->
   <!-- [T72] 72루틴 — 무한매수법 기록 화면과 같은 화면·기능([MUHAN] mhApp 고정 규칙 프로필) · 화면은 JS가 #t7-root 에 그림 -->
-  <div class="app-page" id="page-t72"><div id="t7-root"></div>
+  <div class="app-page" id="page-t72"><div id="t7-root"></div><h1 class="ssr-h1">72루틴 — SOXL 72분할 주문표·기록</h1>
     <noscript><p style="text-align:center;padding:24px">72루틴 화면은 자바스크립트가 필요합니다.</p></noscript>
     <!-- [GUIDE:t72] 규칙 풀이 · 세부옵션 · 자주 묻는 질문 (검색엔진·이용자용 설명글) -->
     <section class="guide" aria-labelledby="g-t72-h">
@@ -13623,9 +13624,49 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   </div><!-- /page-sma3 -->
 
   <!-- ───────────────────────────────────────────── page-t72bt ── -->
-  <!-- [T72BT] 72루틴 백테스트 (관리자 전용) — 72루틴 자동매매 프로그램 백테스트 탭과 같은 양식 · 화면은 JS가 #tb-root 에 그림 · 계산 엔진 = 72루틴 화면과 같은 MHV -->
-  <div class="app-page" id="page-t72bt"><div id="tb-root" class="bt2 bt2-root"></div>
+  <!-- [T72BT] 72루틴 백테스트 — 72루틴 자동매매 프로그램 백테스트 탭과 같은 양식 · 화면은 JS가 #tb-root 에 그림 · 계산 엔진 = 72루틴 화면과 같은 MHV
+       · 2026-12-06 관리자 전용 → 공개(투자전략 자료실 · VR 5.0 백테스트 아래) — 머리글(h1)·설명글 [GUIDE:t72bt] 을 이때 더함 -->
+  <div class="app-page" id="page-t72bt">
+    <div class="header"><div class="header-left">
+      <span class="badge">72 ROUTINE BACKTEST</span>
+      <h1>72루틴 <span>백테스트</span></h1>
+      <p class="subtitle">SOXL을 72번 나눠 사고 평단 +52.5%에 모두 파는 72루틴 규칙 그대로 SOXL 실제 일봉에 돌려 봅니다 — 수수료·해외주식 양도세·분배금, 증권사 주문 거부·체결 가정, 상장 전 재현 구간까지</p>
+    </div></div>
+    <div id="tb-root" class="bt2 bt2-root"></div>
     <noscript><p style="text-align:center;padding:24px">72루틴 백테스트 화면은 자바스크립트가 필요합니다.</p></noscript>
+    <!-- [GUIDE:t72bt] 계산 방법 · 결과 읽기 · 자주 묻는 질문 (검색엔진·이용자용 설명글) -->
+    <section class="guide" aria-labelledby="g-t72bt-h">
+      <h2 id="g-t72bt-h">72루틴 백테스트, 이렇게 계산하고 이렇게 읽어요</h2>
+      <p class="g-lead">72루틴은 SOXL(미국 반도체 지수를 하루 3배로 따라가는 ETF)을 원금의 72분의 1씩 나눠 사 모으다가 평균 매수가(평단)보다 52.5% 오르면 한 번에 모두 파는 규칙 매매예요. 이 백테스트는 <a href="72/">72루틴</a> 기록 화면과 같은 계산 엔진으로, 그 규칙을 과거 SOXL 일봉에 하루씩 그대로 적용해 사이클마다 얼마를 벌고 잃었는지, 그냥 사서 들고 있었을 때와 비교하면 어땠는지 보여 줘요. 규칙은 고정이고, 돈 넣는 방식·새 사이클 시작·체결 가정·비용과 세금만 바꿔 볼 수 있어요.</p>
+      <div class="g-grid">
+        <article class="g-card"><h3>무엇을 고정하고 무엇을 바꿀 수 있나요</h3><ul class="g-list">
+<li><b>고정 규칙</b> — SOXL · 72번 나눠 사기 · 평단 +52.5% 지정가로 전량 매도 · 평단 매수선 = 평단 그대로 · 상단 매수선 = 어제 종가 +13% · 원금을 다 쓰면 매수를 멈추고 종가가 평단 −10% 안으로 오면 전량 매도 · 1주 단위 (규칙 풀이는 <a href="72/">72루틴</a> 화면 설명 참고)</li>
+<li><b>기간</b> — 1·3·5·10년 · 전체 · 시작 시점 랜덤, 또는 시작일~끝일을 직접 골라요. 시작일이 첫 매수일이고 끝일 종가로 평가해요</li>
+<li><b>원금</b> — 기본 $100,000. 원금 ÷ 72 로 SOXL 1주를 살 수 없는 날이 있으면 결과 칸 아래에 경고가 떠요</li>
+<li><b>자료</b> — <b>실전</b>: SOXL 상장(2010년 3월) 뒤 실제 일봉 · <b>상장 전 포함</b>: 반도체 지수 ETF(SOXX) × 약 3배로 다시 만든 1990년대부터의 상장 전 가격을 앞에 이어 붙여 더 긴 기간(닷컴 붕괴 포함)을 봐요</li>
+<li><b>1회 매수금</b> — 복리(새 사이클마다 가진 돈 전부 ÷ 72) 또는 일부분 복리(번 돈은 정한 비율만 더하고, 잃은 돈은 전부 반영)</li>
+<li><b>새 사이클</b> — 다 판 다음 날 바로, 또는 RSI(14)가 60 이하로 내려온 날 시작</li>
+<li><b>체결 가정</b> — 주문 넣는 때(기존 계산 · 정규장 시작 전 · 프리장 시작)와 증권사 주문 거부(반영 안 함 · 한도로 낮춰 넣기 · 그날 건너뛰기)</li>
+<li><b>거래 비용·세금</b> — 매매 수수료(기본 0.1%) + 팔 때 SEC 수수료 · 해외주식 양도세(선입선출 · 이동평균 · 미포함)와 연말 절세 · 분배금(받으면 15% 원천징수 뒤 현금)</li></ul></article>
+        <article class="g-card"><h3>결과는 이렇게 읽어요</h3><ul class="g-list">
+<li><b>최종 평가금 · 기간 총 수익률 · 연평균(CAGR) · 최대 낙폭(MDD)</b> — 끝일 종가로 매긴 이 전략의 성적이에요. MDD 칸 아래에 가장 크게 떨어진 구간(고점 날 → 저점 날)이 나와요</li>
+<li><b>끝날 전부 팔면</b> — 끝일 종가에 모두 팔고 수수료·SEC와 아직 안 낸 양도세까지 낸 뒤 손에 남는 돈과 그 연평균이에요</li>
+<li><b>사이클</b> — 몇 번 사고팔았는지와 익절(+52.5%) · 손실 마감 · 소진 대응 매도 횟수예요. 마지막 사이클이 아직 진행 중이면 함께 표시돼요</li>
+<li><b>SOXL 그냥 보유</b> — 같은 날 사서 끝일까지 들고 있었을 때의 연평균·총 수익률·MDD와, 끝에 한 번 팔고 양도세를 낸 세후 연평균이에요</li>
+<li><b>그래프</b> — SOXL 종가·평단과 72루틴 총자산·그냥 보유를 함께 그려요. 로그/일반 눈금, 휠·두 손가락으로 확대, ▲ 매수일 · ▼ 매도일 표시</li>
+<li><b>시작일별 분포</b> — 시작일을 하루씩 옮겨 가며 같은 조건으로 다시 계산한 연평균·MDD 분포예요. 운 좋은 시작일 하나만 보고 판단하지 않게 해 줘요 (상장 뒤 실제 일봉만 써요)</li>
+<li><b>표와 CSV</b> — 연도별(그해 수익률 · 그냥 보유와의 차이 · 실현 손익 · 수수료 · 분배금 · 양도세) · 사이클별 · 일자별 표를 보고 CSV로 내려받을 수 있어요</li></ul></article>
+      </div>
+      <div class="g-card g-faqs"><h3>자주 묻는 질문</h3>
+<details class="g-faq"><summary>72루틴 기록 화면의 백테스트와 무엇이 다른가요?</summary><div class="g-ans"><p>계산 엔진과 규칙은 같아요. 이 화면은 백테스트만 따로 떼어, 기간·체결 가정·세금 같은 조건을 한곳에서 바꾸고 연도별·사이클별·일자별 표와 시작일별 분포까지 한 번에 보도록 만든 화면이에요. 매일 주문표를 만들고 체결을 기록하는 일은 <a href="72/">72루틴</a> 화면에서 해요.</p></div></details>
+<details class="g-faq"><summary>LOC 매수와 지정가 매도는 어떻게 체결됐다고 보나요?</summary><div class="g-ans"><p>LOC 매수는 종가가 주문 가격 이하면 그날 종가에 사졌다고 봐요. 지정가 매도는 기존 계산에서는 그날 고가가 주문 가격에 닿으면 그 가격에 팔렸다고 봐요. '주문 넣는 때'를 정규장 시작 전으로 고르면 갭 상승으로 시작한 날은 그날 시가에, 프리장 시작으로 고르면 전날 종가가 이미 주문 가격을 넘은 날은 전날 종가에 팔렸다고 계산해요. 일봉만으로는 장중 몇 시에 체결됐는지 알 수 없어서 이렇게 나눠 봐요.</p></div></details>
+<details class="g-faq"><summary>'증권사 주문 거부'는 왜 넣었나요?</summary><div class="g-ans"><p>증권사는 착오 주문을 막으려고 지금 가격보다 너무 높은 매수 지정가를 받지 않아요. 이 백테스트는 매수 지정가가 주문 넣는 때 가격(그날 시가 · 프리장이면 전날 종가)의 120%를 넘으면 거부된다고 보고, 반영 안 함 · 한도로 낮춰 넣기(수량은 그대로) · 그날 건너뛰기 중 고른 방식으로 계산해요. 실제 한도는 증권사마다 달라요.</p></div></details>
+<details class="g-faq"><summary>양도세는 어떻게 계산하나요?</summary><div class="g-ans"><p>해외주식 양도소득세처럼 1~12월(결제일 기준)에 판 이익과 손실을 원화로 바꿔 더하고 250만 원을 뺀 뒤 22%를, 이듬해 5월 1일(휴장이면 다음 거래일)에 이 계좌 현금에서 냈다고 계산해요(모자라면 주식을 팔아서). 원/달러 환율은 날마다의 매매기준율을 써요. 다른 해외주식 손익이나 다른 소득과의 합산은 넣지 않아요.</p></div></details>
+<details class="g-faq"><summary>상장 전 재현 구간은 얼마나 믿을 수 있나요?</summary><div class="g-ans"><p>SOXL이 없던 때는 반도체 지수 ETF(SOXX) 가격을 약 3배로 늘리고 비용을 뺀 재현 가격이라 실제와 차이가 있어요(예상 오차는 결과 칸 아래 안내에 나와요). 하루 고가도 추정값이고 분배금도 없어요. 큰 흐름과 폭락 구간에서 규칙이 어떻게 버티는지 보는 참고용으로 쓰고, 숫자 비교는 실전(상장 뒤) 결과를 기준으로 보세요.</p></div></details>
+<details class="g-faq"><summary>과거 결과대로 앞으로도 될까요?</summary><div class="g-ans"><p>보장하지 않아요. 과거 일봉에 규칙을 적용한 계산일 뿐이고, SOXL 같은 3배 레버리지 ETF는 짧은 기간에도 크게 잃을 수 있어요. 이 화면은 투자 권유가 아닌 학습용 도구이고, 투자 판단과 책임은 투자하는 사람에게 있어요.</p></div></details>
+      </div>
+    </section>
+    <!-- [/GUIDE:t72bt] -->
   </div><!-- /page-t72bt -->
 
   <!-- ── ETF CAGR 비교 페이지 ── [ETF-CAGR] ── -->
@@ -26644,12 +26685,25 @@ async function fetchKospi() {
    [NAV] 탭 그룹 드롭다운
 ════════════════════════════════════════ */
 
-/* [NAV-SUB] 하위 메뉴 펼치기: 누르면(터치·좁은 화면) 열고 닫기, 오른쪽 공간이 부족하면 왼쪽으로 */
+/* [NAV-SUB] 하위 메뉴 펼치기: 누르면(터치·좁은 화면) 열고 닫기, 오른쪽 공간이 부족하면 왼쪽으로
+   · 아래로 화면 밖에 나가면 그만큼 위로 올려 펼침(2026-12-06 — 투자전략 자료실 10칸이 노트북 화면(높이 900 안팎)에서 아래 칸이 잘려 못 누르던 것)
+     · 올려도 화면보다 길면 화면 높이에 맞추고 칸 안에서 스크롤 · 휴대폰(640px 이하)은 아래로 펼치므로 그대로 */
 function navSubFit(par) {
   var sub = par.querySelector('.drop-sub'); if (!sub) return;
-  sub.classList.remove('flip');
+  var inn = sub.firstElementChild;
+  sub.classList.remove('flip'); sub.style.top = '';
+  if (inn) { inn.style.maxHeight = ''; inn.style.overflowY = ''; }
   var r = par.getBoundingClientRect();
-  if (window.innerWidth > 640 && r.right + 236 > window.innerWidth - 8) sub.classList.add('flip');
+  if (window.innerWidth <= 640) return;
+  if (r.right + 236 > window.innerWidth - 8) sub.classList.add('flip');
+  if (!inn) return;
+  var hid = getComputedStyle(sub).display === 'none';
+  if (hid) { sub.style.visibility = 'hidden'; sub.style.display = 'block'; }
+  var vh = window.innerHeight, m = 8, h = inn.offsetHeight, top = r.top - 6;   /* .drop-sub { top:-6px } */
+  if (hid) { sub.style.display = ''; sub.style.visibility = ''; }
+  if (h > vh - 2 * m) { inn.style.maxHeight = (vh - 2 * m) + 'px'; inn.style.overflowY = 'auto'; h = vh - 2 * m; }
+  var over = top + h - (vh - m);
+  if (over > 0) sub.style.top = (-6 - Math.min(over, Math.max(0, top - m))) + 'px';
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('.drop-parent-btn'); if (!b) return;
@@ -35272,18 +35326,19 @@ if (typeof module !== 'undefined') module.exports = R72D;
 /* [/T72-DIST] */
 
 /* ════════════════════════════════════════════════════════════
-   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
-   · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님) · 72루틴 계정 기록(/udata/r72)도 Worker 가 관리자만 허용
+   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
+   · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님)
+   · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ 는 2026-12-06 사용자 결정으로 공개(투자전략 자료실 · VR 5.0 백테스트 아래) — 이 목록·잠금에서 뺌 · 계정 기록(/udata/r72)도 모든 회원
    · 화면: 처음엔 내용을 감추고(CSS #page-… :not(.adm-ok)) '확인 중' → 관리자면 .adm-ok 를 붙이고 그 화면의 시작 함수(when 으로 맡긴 것)를 실행 · 아니면 안내 상자
    · 지난번 확인 결과(dc_auth.user.admin)가 있으면 바로 열고, 서버 확인이 다르게 오면 다시 닫음 · 서버에 닿지 못하면 지난 결과를 씀
    · 메뉴·허브·사이트맵·검색 색인에서 뺌 (scripts/routes.json "admin": true → build_pages.py · noindex) — 계정 메뉴 '관리자 기능'에서만 들어감
    · 이 사이트 코드는 공개 저장소라 화면 코드 자체를 숨기지는 못함 — 막는 것은 '사용'(화면 열기·계정 기록)이다
 ════════════════════════════════════════════════════════════ */
 window.dcAdmin = (function () {
-  var PAGES = ['page-aspeed', 'page-t72', 'page-t72bt', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['72/', '72루틴'], ['72-backtest/', '72루틴 백테스트'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트']];
-  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-t72': ['72루틴', '은'], 'page-t72bt': ['72루틴 백테스트', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
+  var PAGES = ['page-aspeed', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트']];
+  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
   var st = null, q = [];                        /* st: null = 확인 중 · true = 관리자 · false = 아님 */
-  var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풀고, 계정 기록(/udata/r72)은 Worker 가 관리자만 허용 */
+  var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풂 */
   function cached() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now() && a.user && a.user.admin === true); } catch (e) { return false; } }
   function loggedIn() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now()); } catch (e) { return false; } }
   function box(pg) {
@@ -35346,7 +35401,7 @@ window.dcAdmin = (function () {
     btDist: true,   /* ㊿ 백테스트 카드 '총자산·그냥 보유' 그래프 아래 시작일별 연평균 수익률·최대 낙폭 분포([T72-DIST]) */
     rejWarn: true, btRej: true, btFill: true, recheck: { min: 30, lo: 1.7, up: 10, band: 15 },   /* ㉟ 오늘의 주문: 주문이 거부됐다면 마감 30분 전 다시 걸기(전일 종가 −1.7% ~ +13% · +13% 넘음 → 원래 가격 · −1.7% 아래 → 지금 가격 +10%) · ㊱ 경계 −2% → −1.7%: 한도가 +15%인 증권사(토스증권)도 거부되지 않게(1.13 ÷ 1.15 = 0.9826) · 다시 걸 가격이 지금 가격 × 1.15 를 넘으면 지금 가격 +10% · ㉞ 백테스트: 주문 넣는 때 3가지 비교 · ㉝ 오늘의 주문: 매수 지정가가 지금 한도(기준가 × 1.2)를 넘으면 경고 + 한도로 낮춘 입력 가격 · 백테스트: 증권사 주문 거부 처리 3가지 비교 */
     legacy: { log: 't72-log', keys: ['t72-set', 't72-log', 't72-tab', 't72-open'] } });   /* 예전 '72매매법' 화면(2026-10-13 저녁 잠깐) 기록 — 옮기지 못함 안내 */
-  function go() { if (document.getElementById('t7-root') && window.t72Init) window.dcAdmin.when(window.t72Init); }   /* [ADMIN] 관리자 확인 뒤에만 시작 (기록 불러오기·계정 동기화 포함) */
+  function go() { if (document.getElementById('t7-root') && window.t72Init) window.t72Init(); }   /* 페이지를 열면 바로 시작 (2026-12-06 공개 — 그 전엔 [ADMIN] 관리자 확인 뒤에만) · 도구별 주소 페이지라 /72/ 에만 #t7-root 가 있음 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   /* 사이트 테마(밝게·어둡게)를 바꾸면 그래프 색도 새로 — 이미 그려진 뒤에만 · 같은 테마를 다시 적용한 것은 건너뜀(입력 중인 칸이 다시 그려지지 않게) */
   var thm = document.documentElement.getAttribute('data-theme');
@@ -37364,13 +37419,13 @@ if (typeof SMB !== 'undefined') {
 /* [/SMA3] */
 
 /* ════════════════════════════════════════════════════════════
-   [T72BT] 72루틴 백테스트 — 관리자 전용 화면 (/72-backtest/ · #tb-root) · 72루틴 화면 '이 설정으로 백테스트'를 따로 뗀 것
+   [T72BT] 72루틴 백테스트 (/72-backtest/ · #tb-root · 2026-12-06 관리자 전용 → 공개 · 투자전략 자료실) · 72루틴 화면 '이 설정으로 백테스트'를 따로 뗀 것
    · 모양: 자동매매 프로그램(aisma-auto — 2026-11-29 72루틴을 빼기 전 판 1cf3df4) '백테스트' 탭과 같은 양식 — 조건 카드 → 요약 칸 · 그래프(휠 확대) · 시작일별 분포 · 연도별/사이클별/일자별 표 · CSV
    · 계산 = 72루틴 화면과 같은 엔진 MHV(V1.0 규칙 · SOXL · 72분할 · 목표 +52.5% · 상단 매수선 13% · 평단 매수선 0% · 소진 대응 recover · 1주 단위 · T 반올림 r2)
             = 프로그램 cfg72 · 고를 것: 1회 매수금(복리/일부분 복리 + 비율) · 새 사이클(다음 날/RSI(14) 60 이하) · 주문 넣는 때 · 증권사 주문 거부 · 수수료 · 양도세(선입선출/이동평균 · 연말 절세) · 분배금
    · 자료: 실전 = SOXL 실제 일봉(MBT.load — 72루틴 화면과 같음) / 상장 전 포함 = 상장 전 재현 + 실제 일봉(MBT.preload · hiAlpha · join — 72루틴 화면 '상장 전 포함'과 같음)
    · 시작일별 분포는 상장 뒤 실제 일봉만(72루틴 화면·프로그램과 같은 정의 — R72D) · 설정은 이 브라우저에만(localStorage 'tb-set')
-   · 관리자 확인([ADMIN] dcAdmin.when) 뒤에만 시작 — 그 전엔 자료도 받지 않음
+   · 페이지가 열려 있을 때만 시작(tbRender) — 2026-12-06 공개 전엔 관리자 확인([ADMIN] dcAdmin.when) 뒤에만
 ════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -37741,7 +37796,7 @@ if (typeof SMB !== 'undefined') {
   root.addEventListener('pointerleave', function (e) { if (window.R72D && e.target && e.target.classList && e.target.classList.contains('r7d-ln')) R72D.hover(e); }, true);
 
   function start() { if (started) return; started = true; setHtml(); bind(); setPer(S.per); run(); }
-  window.tbRender = function () { var pg = document.getElementById('page-t72bt'); if (!pg || !pg.classList.contains('active')) return; window.dcAdmin.when(start); };
+  window.tbRender = function () { var pg = document.getElementById('page-t72bt'); if (!pg || !pg.classList.contains('active')) return; start(); };   /* 2026-12-06 공개 — 관리자 확인 없이 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.tbRender); else setTimeout(window.tbRender, 0);
   window.TBdebug = { S: function () { return S; }, last: function () { return LAST; }, run: run, dist: function () { return DIST; }, cfg: cfg72 };
 })();
@@ -44803,6 +44858,8 @@ var YE = (function () {
         <button class="drop-item" id="drop-muhanbt" onclick="switchSubTab('muhanbt','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.5 15.5h13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M3 12.5l3.2-3.4 2.6 2 3.4-4.6 2.8 1.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.2" cy="6.5" r="1.4" fill="currentColor"/></svg>무한매수법 백테스트</button>
         <button class="drop-item" id="drop-vr" onclick="switchSubTab('vr','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2 12.5 L16 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M2 9 L16 2M2 16 L16 9" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="2 1.6" opacity="0.6"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/></svg>밸류리밸런싱 VR 5.0</button>
         <button class="drop-item" id="drop-vrbt" onclick="switchSubTab('vrbt','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.5 15.5h13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M3 9.5 L15 3.5M3 13.5 L15 7.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="2 1.6" opacity="0.6"/><path d="M3 12l3-2.6 2.6 1.4 3.2-3.6 3.2 0.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>밸류리밸런싱 VR 5.0 백테스트</button>
+        <button class="drop-item" id="drop-t72" onclick="switchSubTab('t72','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M4.5 15V12.5M7.5 15V10.5M10.5 15V8.5M13.5 15V6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5h12" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="2 1.6" opacity="0.6"/></svg>72루틴</button>
+        <button class="drop-item" id="drop-t72bt" onclick="switchSubTab('t72bt','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.5 15.5h13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M3 3.5h12" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="2 1.6" opacity="0.6"/><path d="M3 12.5l2.6-1.8 2.4 1.2 2.6-3.4 2.4 1.3 2-3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>72루틴 백테스트</button>
         <button class="drop-item" id="drop-ssintra" onclick="switchSubTab('ssintra','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.5 9h13" stroke="currentColor" stroke-width="1" stroke-dasharray="1.6 1.4" opacity=".6"/><path d="M2.5 9.5c1.5-.3 2-3 3.5-3s1.6 4.5 3.2 4.5 1.8-6 3.4-6 1.4 2 2.9 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="2.8" cy="9.4" r="1.1" fill="currentColor"/></svg>TQQQ 장중 흐름</button>
         <button class="drop-item" id="drop-ss9fit" onclick="switchSubTab('ss9fit','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><rect x="2" y="3" width="14" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 7h14M7 7v8" stroke="currentColor" stroke-width="1.1" opacity=".7"/><circle cx="11.5" cy="11" r="1.3" fill="currentColor"/></svg>9sig 과최적화 탐색기</button>
         <button class="drop-item" id="drop-sssmafit" onclick="switchSubTab('sssmafit','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><rect x="2" y="3" width="14" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 7h14M7 7v8" stroke="currentColor" stroke-width="1.1" opacity=".7"/><circle cx="11.5" cy="11" r="1.3" fill="currentColor"/></svg>SMA 과최적화 탐색기</button>

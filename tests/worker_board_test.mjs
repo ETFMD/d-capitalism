@@ -4,6 +4,7 @@
 //  · 비밀글(목록에서 제목 숨김 · 찾기에서도 뺌 · 글쓴이·관리자만 열기) · 닉네임 가림(홍*동) · 기기 정보(글쓴이·관리자만) · 공지(관리자만 · 맨 위 · 공감 없음)
 //  · 입력 검사(분류·길이·화면 주소·제어 문자) · 두 번 눌림(같은 글 → 앞 글) · 횟수 제한(30초·1시간 5개·하루 20개 · 댓글 10초·하루 60개) · 찾기 % 글자 그대로
 //  · 탈퇴(DELETE /auth/me) → 그 회원의 글·댓글·공감 즉시 삭제 · 남의 글 공감 수도 바로 줄어듦
+//  · 계정 자료 /udata/r72(72루틴 기록) — 2026-12-06 공개 뒤 모든 회원이 읽고 쓰기 · 자기 것만 · 손님 401 · 없는 키 404
 //  --serve <포트> <허용 출처> : 화면 검사(run_regression.py board_check)용 — 같은 Worker 코드를 이 SQLite 로 띄움 · 첫 줄에 {port, tokens} 출력
 import fs from 'fs';
 import os from 'os';
@@ -256,6 +257,14 @@ if (SERVE) {
   ok(rows('SELECT COUNT(*) AS n FROM board_cmt WHERE pid = ?', P2)[0].n === 0 && rows('SELECT COUNT(*) AS n FROM board_post WHERE id = ?', P2)[0].n === 0, '글 지우면 댓글도 지움', 0);
   r = await call('GET', '/board/' + P2); ok(r.s === 404, '지운 글 → 404', r.s);
 
+  // ── 계정 자료 /udata — 72루틴 기록(r72)은 2026-12-06 화면 공개와 함께 모든 회원이 읽고 쓰기 (그 전엔 관리자만 · 다른 회원 403)
+  r = await call('GET', '/udata/r72', undefined, 'a'); ok(r.s === 200 && r.j.v === null && r.j.t === 0, '회원: 72루틴 기록 처음 읽기 → 빈 값', [r.s, r.j]);
+  r = await call('POST', '/udata/r72', { v: { sessions: [1] }, base: 0 }, 'a'); ok(r.s === 200 && r.j.ok && r.j.t > 0, '회원: 72루틴 기록 저장', [r.s, r.j]);
+  const t72a = r.j.t;
+  r = await call('GET', '/udata/r72', undefined, 'a'); ok(r.s === 200 && r.j.v && r.j.v.sessions[0] === 1 && r.j.t === t72a, '회원: 저장한 72루틴 기록 다시 읽기', [r.s, r.j]);
+  r = await call('GET', '/udata/r72', undefined, 'admin'); ok(r.s === 200 && r.j.v === null, '관리자: 자기 72루틴 기록만(다른 회원 것 안 보임)', [r.s, r.j]);
+  r = await call('GET', '/udata/r72'); ok(r.s === 401, '손님: 계정 자료 → 401', r.s);
+  r = await call('GET', '/udata/nope', undefined, 'a'); ok(r.s === 404, '없는 키 → 404', r.s);
   // ── 탈퇴 → 그 회원의 글·댓글·공감 즉시 삭제
   tick(20);
   r = await call('POST', '/board/' + P1 + '/cmt', { body: '탈퇴 전 회원 6 댓글' }, 'b'); ok(r.j.ok, '회원 6 댓글(탈퇴 전)', r.j);
