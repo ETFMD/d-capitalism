@@ -6,7 +6,7 @@
 
 자료 검사는 '자료를 다시 계산하면 같은가'(일별 파일 → 같은 판정 함수 → crash.json)와 '알려진 역사적 폭락이 제 날짜·값으로 있는가'를 봅니다.
 늦은 자료(원본 사정)는 경고(WARN)만 — 실패는 커밋을 막음(Actions)."""
-import datetime, json, os, sys, tempfile
+import contextlib, datetime, io, json, os, sys, tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
@@ -93,7 +93,10 @@ def functions():
     ck(len(m) == 31 and m[-1] == ('2000-02-03', 200.0) and m[:20] == old[:20], '이어 붙이기')
     bad = [(d, v * 1.05) for d, v in old[10:]]
     n0 = len(U.ERRS)
-    ck(U.merge('t', old, bad) == old and len(U.ERRS) == n0 + 1, '원본 이상(5일 넘게 0.2% 넘게 다름) → 보관본 그대로')
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):   # 일부러 넣은 이상 — '오류:' 줄이 로그에 섞이지 않게 받아서 확인
+        m2 = U.merge('t', old, bad)
+    ck(m2 == old and len(U.ERRS) == n0 + 1 and buf.getvalue().startswith('오류: t'), '원본 이상(5일 넘게 0.2% 넘게 다름) → 보관본 그대로 · 오류 기록')
     U.ERRS[:] = U.ERRS[:n0]
     # 11. 일별 파일 저장·읽기
     d0 = U.DDIR
