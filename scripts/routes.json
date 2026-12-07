@@ -307,6 +307,14 @@
       "desc": "연준(FOMC)이 기준금리를 정할 때 보는 물가·고용·성장 지표와 점도표, 연방기금 선물 금리 확률을 과거·현재·예상치까지 봅니다."
     },
     {
+      "path": "market-crashes",
+      "tab": "crash",
+      "group": "invest",
+      "title": "미국과 한국 증시의 대폭락 — 코스피·S&P 500·나스닥·필라델피아 반도체·다우 폭락 시기와 사유, MDD별 횟수, PER",
+      "short": "미국과 한국 증시의 대폭락",
+      "desc": "코스피·S&P 500·나스닥·필라델피아 반도체·다우가 처음부터 겪은 모든 폭락의 시기·사유·낙폭별 횟수와 PER을 봅니다."
+    },
+    {
       "path": "semiconductor-index",
       "tab": "semis",
       "group": "invest",

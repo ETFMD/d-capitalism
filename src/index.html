@@ -2053,6 +2053,150 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
     .fi-mob tbody td[colspan] { grid-column:1 / -1; }
   }
   @media (max-width:420px) { .fi-kpis { grid-template-columns:minmax(0,1fr); } }
+  /* [CRASH] 미국과 한국 증시의 대폭락 (지수별 폭락 시기·사유·MDD 구간별 횟수·고점/저점 PER) */
+  .cr-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .cr-kpi { padding:13px 14px 12px; display:flex; flex-direction:column; gap:3px; min-width:0; cursor:pointer; text-align:left; font:inherit; color:inherit; transition:border-color .15s, background .15s; }
+  .cr-kpi:hover, .cr-kpi:focus-visible { border-color:rgba(49,130,246,.45); }
+  .cr-kpi.on { border-color:var(--accent); background:rgba(49,130,246,.06); box-shadow:inset 0 -3px 0 var(--accent); }
+  .cr-kpi-n { font-size:12.5px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cr-kpi-n small { font-weight:500; color:var(--text3); font-size:11px; margin-left:4px; }
+  .cr-kpi-v { font-family:var(--mono); font-size:21px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+  .cr-kpi-v small { font-family:var(--font); font-size:11px; font-weight:500; color:var(--text3); margin-left:4px; }
+  .cr-kpi-c, .cr-kpi-x { font-size:11.5px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cr-kpi-x { color:var(--text3); }
+  .cr-chip { display:inline-block; align-self:flex-start; font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px; line-height:1.5; background:rgba(var(--fg-rgb),.07); color:var(--text2); white-space:nowrap; }
+  .cr-chip.cr-on { background:rgba(240,68,82,.12); color:#e5383b; }
+  .cr-chip.cr-cor { background:rgba(245,165,36,.16); color:#c27b00; }
+  .cr-chip.cr-hi { background:rgba(18,184,134,.13); color:#0c8a64; }
+  .cr-live-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#12b886; margin-right:5px; vertical-align:1px; animation:crPulse 2s ease-in-out infinite; }
+  @keyframes crPulse { 50% { opacity:.35; } }
+  .cr-red { color:#f04452; } .cr-mut { color:var(--text3); }
+  .cr-card { padding:20px 24px; margin-bottom:16px; }
+  .cr-top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .cr-top .acc-title small { font-size:11.5px; color:var(--text3); font-weight:500; margin-left:6px; }
+  .cr-tabs { flex-wrap:wrap; }
+  .cr-tabs .chart-tab { padding:6px 12px; }
+  .cr-sum { font-size:13px; color:var(--text2); line-height:1.7; margin:0 0 10px; }
+  .cr-sum b { color:var(--text); }
+  .cr-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .cr-chk { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--text2); cursor:pointer; white-space:nowrap; }
+  .cr-mini { border:1px solid var(--card-border); background:var(--bg2); color:var(--text2); font:inherit; font-size:12px; border-radius:8px; padding:6px 10px; cursor:pointer; }
+  .cr-mini:hover { border-color:var(--accent); color:var(--accent); }
+  .cr-mini[hidden] { display:none; }
+  .cr-chartbox { position:relative; height:460px; margin-top:4px; touch-action:pan-y; }
+  .cr-chartbox canvas { display:block; width:100%; height:100%; cursor:crosshair; }
+  .cr-tip { position:absolute; z-index:3; pointer-events:none; background:var(--card); border:1px solid var(--card-border); border-radius:10px; padding:8px 10px; font-size:12px; box-shadow:0 6px 20px rgba(0,0,0,.18); min-width:170px; max-width:260px; display:none; line-height:1.6; }
+  .cr-tip b { display:block; font-size:11.5px; color:var(--text2); }
+  .cr-tip div { display:flex; justify-content:space-between; gap:10px; }
+  .cr-tip div span { color:var(--text2); }
+  .cr-tip div em { font-style:normal; font-family:var(--mono); font-weight:700; color:var(--text); white-space:nowrap; }
+  .cr-tip i { display:block; font-style:normal; font-size:11.5px; color:#e5383b; margin-top:2px; }
+  .cr-leg { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:12px; color:var(--text2); }
+  .cr-leg span { display:inline-flex; align-items:center; gap:6px; }
+  .cr-leg i { display:inline-block; width:14px; height:10px; border-radius:2px; background:var(--c); }
+  .cr-leg i.cr-leg-l { height:0; border-top:2.5px solid var(--c); background:none; border-radius:0; }
+  .cr-src { font-size:11.5px; color:var(--text3); margin:10px 0 0; line-height:1.65; }
+  .cr-src a { color:var(--text2); }
+  .cr-listtop { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:20px 0 8px; }
+  .cr-sub { font-size:14px; font-weight:700; color:var(--text); }
+  .cr-sub small { font-weight:500; color:var(--text3); font-size:11.5px; margin-left:4px; }
+  .cr-filters { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .cr-filters select { font:inherit; font-size:12.5px; padding:6px 10px; border-radius:8px; border:1px solid var(--card-border); background:var(--bg2); color:var(--text); }
+  .cr-tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table.cr-tbl { width:100%; min-width:0; border-collapse:collapse; font-size:13px; }
+  .cr-tbl thead th { font-size:11.5px; font-weight:600; color:var(--text3); text-align:left; padding:8px 8px; border-bottom:1px solid var(--card-border); white-space:nowrap; position:static; box-shadow:none; background:transparent; letter-spacing:0; vertical-align:bottom; }
+  .cr-tbl thead th small { display:block; font-weight:500; font-size:10.5px; }
+  .cr-tbl tbody td { padding:8px 8px; border-bottom:1px solid rgba(var(--fg-rgb),.06); color:var(--text); text-align:left; vertical-align:middle; font-family:var(--font); white-space:nowrap; }
+  .cr-tbl td.n, .cr-tbl th.n { text-align:right; font-family:var(--mono); }
+  .cr-tbl td small { display:block; color:var(--text3); font-size:11px; font-family:var(--font); margin-top:1px; }
+  .cr-cnt td.n b { font-size:14px; }
+  .cr-cnt td.n button { font:inherit; font-family:var(--mono); font-weight:700; font-size:14px; color:var(--text); background:none; border:none; padding:2px 6px; border-radius:6px; cursor:pointer; }
+  .cr-cnt td.n button:hover { background:rgba(49,130,246,.12); color:var(--accent); }
+  .cr-cnt td.n button[disabled] { color:var(--text3); cursor:default; background:none; }
+  .cr-cnt tr.on td { background:rgba(49,130,246,.06); }
+  .cr-cnt .cr-tot { color:#e5383b; }
+  .cr-list tbody tr.cr-row { cursor:pointer; }
+  .cr-list tbody tr.cr-row:hover td { background:rgba(var(--fg-rgb),.03); }
+  .cr-list tbody tr.cr-row.on td { background:rgba(49,130,246,.07); }
+  .cr-list tbody tr.cr-ong td { background:rgba(240,68,82,.05); }
+  .cr-list td.cr-ev { white-space:normal; min-width:180px; max-width:280px; }
+  .cr-list td.cr-ev b { font-size:13px; }
+  .cr-list td.cr-ev small { white-space:normal; }
+  .cr-mdd { font-weight:700; }
+  .cr-mdd.b50 { color:#c92a2a; } .cr-mdd.b40 { color:#e03131; } .cr-mdd.b30 { color:#f04452; } .cr-mdd.b20 { color:#f76707; } .cr-mdd.b10 { color:#c27b00; }
+  .cr-pe { font-family:var(--mono); font-size:12.5px; }
+  .cr-pe .cr-f { color:#7950f2; }
+  .cr-pe small.cr-pe-s { display:block; font-family:var(--font); font-size:10.5px; color:var(--text3); white-space:nowrap; }
+  .cr-na { color:var(--text3); font-family:var(--font); font-size:11.5px; }
+  .cr-ref { color:var(--text3); font-family:var(--font); font-size:11px; display:block; }
+  .cr-det td { padding:0 !important; background:rgba(49,130,246,.035); white-space:normal !important; }
+  .cr-det-in { padding:14px 14px 16px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:16px; }
+  .cr-det-in > * { min-width:0; }
+  .cr-why { font-size:13.5px; line-height:1.75; color:var(--text); margin:6px 0 10px; }
+  .cr-tags-in { display:flex; flex-wrap:wrap; gap:5px; }
+  .cr-tag { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:10px; background:rgba(121,80,242,.10); color:#6741d9; white-space:nowrap; }
+  .cr-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px; font-size:12.5px; margin:0; }
+  .cr-facts div { display:flex; flex-direction:column; min-width:0; }
+  .cr-facts dt { color:var(--text3); font-size:11px; }
+  .cr-facts dd { margin:0; font-family:var(--mono); font-weight:600; color:var(--text); overflow-wrap:anywhere; }
+  .cr-facts dd small { font-family:var(--font); font-weight:500; color:var(--text3); font-size:11px; }
+  .cr-h4 { font-size:12px; font-weight:700; color:var(--text2); margin:12px 0 4px; }
+  .cr-legs { font-size:12px; }
+  .cr-legs td { padding:4px 6px !important; }
+  .cr-links { margin:4px 0 0; padding-left:18px; font-size:12px; line-height:1.7; }
+  .cr-links a { color:var(--accent); word-break:break-all; }
+  .cr-pebox { font-size:12px; color:var(--text2); line-height:1.65; }
+  .cr-pebox b { font-family:var(--mono); color:var(--text); }
+  .cr-btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .cr-auto { font-size:12.5px; color:#c27b00; background:rgba(245,165,36,.10); border-radius:8px; padding:8px 10px; margin:6px 0; }
+  .cr-corr { margin-top:18px; }
+  .cr-corr summary { cursor:pointer; font-size:13.5px; font-weight:700; color:var(--text); padding:6px 0; }
+  .cr-corr summary small { font-weight:500; color:var(--text3); font-size:11.5px; margin-left:4px; }
+  .cr-x td.n { cursor:pointer; }
+  .cr-x td.n.cr-xx { color:var(--text3); font-style:italic; cursor:default; }
+  .cr-x td.cr-ev { white-space:normal; min-width:170px; }
+  .cr-x td.n:not(.cr-xx):hover { background:rgba(49,130,246,.08); }
+  .cr-tags { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px 18px; }
+  .cr-tg { display:flex; flex-direction:column; gap:3px; font-size:12.5px; min-width:0; }
+  .cr-tg-h { display:flex; justify-content:space-between; gap:8px; }
+  .cr-tg-h b { color:var(--text); }
+  .cr-tg-h span { font-family:var(--mono); color:var(--text2); white-space:nowrap; }
+  .cr-tg-bar { height:7px; border-radius:4px; background:rgba(var(--fg-rgb),.07); overflow:hidden; }
+  .cr-tg-bar i { display:block; height:100%; background:#7950f2; border-radius:4px; }
+  .cr-tg small { color:var(--text3); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cr-empty { text-align:center; color:var(--text3); padding:24px 0; margin:0; }
+  .guide .cr-gnote { font-size:12px; color:var(--text3); margin:14px 0 0; }
+  @media (max-width:1100px) { .cr-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:900px) { .cr-det-in { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:640px) {
+    .cr-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .cr-kpi { padding:11px 11px 10px; }
+    .cr-kpi-v { font-size:17px; }
+    .cr-card { padding:16px 14px; }
+    .cr-chartbox { height:380px; }
+    table.cr-tbl { font-size:12.5px; }
+    .cr-tbl tbody td, .cr-tbl thead th { padding:7px 5px; }
+    /* 휴대폰: 횟수 표·폭락 목록·조정·같은 사건 표는 한 줄을 작은 카드로(옆으로 밀지 않게) — 칸 이름은 data-l */
+    .cr-mob thead { display:none; }
+    table.cr-mob, .cr-mob tbody { display:block; width:100%; }
+    .cr-mob tbody tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 10px; padding:9px 2px; border-bottom:1px solid rgba(var(--fg-rgb),.08); }
+    .cr-mob tbody td { border:none; padding:1px 0; white-space:normal; min-width:0 !important; max-width:none !important; }
+    .cr-mob tbody td.n { text-align:left; }
+    .cr-mob tbody td[data-l]::before { content:attr(data-l); display:block; font-size:10.5px; color:var(--text3); font-family:var(--font); }
+    .cr-mob tbody td.cr-wide, .cr-mob tbody td[colspan] { grid-column:1 / -1; }
+    .cr-cnt.cr-mob tbody tr { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    .cr-cnt.cr-mob td.n button { padding:2px 0; }
+    .cr-list.cr-mob tbody tr.cr-det { display:block; padding:0; }
+    .cr-x.cr-mob tbody tr { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    .cr-facts { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+    .cr-mob tbody tr.on td, .cr-mob tbody tr.cr-ong td, .cr-list.cr-mob tbody tr.cr-row:hover td { background:none; }
+    .cr-mob tbody tr.on { background:rgba(49,130,246,.07); border-radius:8px; }
+    .cr-mob tbody tr.cr-ong { background:rgba(240,68,82,.06); border-radius:8px; }
+    .cr-list.cr-mob tbody tr.cr-row > td:first-child { display:none; }
+    .cr-mn { display:inline !important; }
+  }
+  .cr-mn { display:none; color:var(--text3); font-weight:600; margin-right:4px; }
+  @media (max-width:380px) { .cr-kpi-v { font-size:15px; } }
   /* [SEMIS] SOX와 NYSE 반도체 지수 분석 (SOXX·SOXQ 구성 종목 실적 · 지수 PER 추이) */
   .sm-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:10px; }
   .sm-tab { padding:14px 16px 13px; display:flex; flex-direction:column; gap:3px; min-width:0; cursor:pointer; text-align:left; font:inherit; color:inherit; transition:border-color .15s, background .15s; }
@@ -14576,6 +14720,129 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
     </section>
   </div><!-- /page-fedind -->
 
+  <!-- ── 미국과 한국 증시의 대폭락 ── [CRASH] 화면은 아래 [CRASH] 스크립트가 data/crash.json · data/crash/<지수>.json(scripts/update_crash.py · Actions '증시 대폭락 자료 갱신' 한국·미국 장 마감 뒤)으로 그림 · 지금 값은 Worker /qs 로 실시간 -->
+  <div class="app-page" id="page-crash">
+    <div class="header">
+      <div class="header-left">
+        <span class="badge">MARKET CRASHES</span>
+        <h1>미국과 한국 증시의 <span>대폭락</span></h1>
+        <p class="subtitle">코스피 · S&amp;P 500 · 나스닥 · 필라델피아 반도체 · 다우존스 지수가 처음 시작된 날부터 고점 대비 20% 넘게 무너진 모든 시기를 고점·저점 날짜와 함께 정리하고, 왜 떨어졌는지와 그때의 PER(후행·선행), 낙폭(MDD) 구간별 횟수를 봅니다 — 매일 장 마감 뒤 자동 갱신 · 지금 값은 실시간</p>
+      </div>
+    </div>
+
+    <div class="cr-kpis" id="cr-kpis" data-share-skip aria-label="지수별 지금 고점 대비 낙폭"></div>
+
+    <div class="card cr-card" data-share-skip>
+      <div class="cr-top">
+        <span class="acc-title">지수별 폭락 횟수 <small>낙폭(MDD) 구간별 · 종가 기준</small></span>
+      </div>
+      <div class="cr-tbl-wrap"><table class="cr-tbl cr-cnt cr-mob" id="cr-cnt" aria-label="지수별 낙폭 구간별 횟수"><tbody><tr><td class="cr-empty">자료를 불러오는 중…</td></tr></tbody></table></div>
+      <p class="cr-src" id="cr-cnt-note"></p>
+    </div>
+
+    <div class="card cr-card" id="cr-main" data-share-skip>
+      <div class="cr-top">
+        <div class="chart-tabs cr-tabs" id="cr-idx" role="tablist" aria-label="지수 고르기"></div>
+      </div>
+      <p class="cr-sum" id="cr-sum"></p>
+      <div class="cr-tools">
+        <div class="chart-tabs cr-tabs" id="cr-rng" role="group" aria-label="차트 기간">
+          <button class="chart-tab active" data-r="all">전체</button><button class="chart-tab" data-r="50">50년</button><button class="chart-tab" data-r="30">30년</button><button class="chart-tab" data-r="20">20년</button><button class="chart-tab" data-r="10">10년</button><button class="chart-tab" data-r="5">5년</button>
+        </div>
+        <label class="cr-chk"><input type="checkbox" id="cr-log" checked> 로그 눈금</label>
+        <button type="button" class="cr-mini" id="cr-unzoom" hidden>전체 기간으로</button>
+      </div>
+      <div class="cr-chartbox" id="cr-chartbox">
+        <canvas id="cr-chart" role="img" aria-label="고른 지수의 종가(위)와 최고가 대비 낙폭(아래) — 붉은 띠가 폭락 구간"></canvas>
+        <div class="cr-tip" id="cr-tip"></div>
+      </div>
+      <div class="cr-leg"><span><i class="cr-leg-l" style="--c:var(--accent)"></i>지수 종가</span><span><i style="--c:rgba(240,68,82,.28)"></i>폭락(고점 → 저점)</span><span><i style="--c:rgba(127,127,127,.18)"></i>고점 회복까지</span><span><i style="--c:rgba(240,68,82,.55)"></i>아래: 그때까지 최고가 대비 낙폭</span></div>
+      <p class="cr-src">띠를 누르면 그 폭락 설명이 열리고, 목록의 '차트에서 보기'를 누르면 그 기간으로 확대합니다. 아래 칸의 숫자는 폭락 번호입니다.</p>
+
+      <div class="cr-listtop">
+        <span class="cr-sub">폭락 목록 <small id="cr-list-n"></small></span>
+        <div class="cr-filters">
+          <div class="chart-tabs cr-tabs" id="cr-bk" role="group" aria-label="낙폭 구간 고르기"></div>
+          <select id="cr-sort" aria-label="정렬">
+            <option value="time">오래된 순</option><option value="new">최근 순</option><option value="mdd">낙폭 큰 순</option><option value="dur">하락 기간 긴 순</option><option value="rec">회복 오래 걸린 순</option>
+          </select>
+        </div>
+      </div>
+      <div class="cr-tbl-wrap">
+        <table class="cr-tbl cr-list cr-mob" aria-label="폭락 목록">
+          <thead><tr><th>#</th><th>사건</th><th>고점 → 저점</th><th class="n">낙폭</th><th class="n">하락 기간</th><th>고점 회복</th><th class="n">고점 PER<small>후행 · 선행</small></th><th class="n">저점 PER<small>후행 · 선행</small></th></tr></thead>
+          <tbody id="cr-list"><tr><td colspan="8" class="cr-empty">불러오는 중…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="cr-src" id="cr-pe-note"></p>
+
+      <details class="cr-corr" id="cr-corr-box">
+        <summary id="cr-corr-sum">조정(−10~−20%) 목록</summary>
+        <div class="cr-tbl-wrap">
+          <table class="cr-tbl cr-mob" aria-label="조정 목록">
+            <thead><tr><th>#</th><th>고점</th><th>저점</th><th class="n">낙폭</th><th class="n">하락 기간</th></tr></thead>
+            <tbody id="cr-corr"></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="cr-src" id="cr-src"></p>
+    </div>
+
+    <div class="card cr-card" data-share-skip>
+      <div class="cr-top">
+        <span class="acc-title">같은 사건, 지수별 낙폭 <small>두 지수 이상에서 20% 넘게 내린 사건</small></span>
+      </div>
+      <div class="cr-tbl-wrap"><table class="cr-tbl cr-x cr-mob" id="cr-x" aria-label="같은 사건의 지수별 낙폭"></table></div>
+      <p class="cr-src">회색 기울임 칸은 그 지수가 20%까지는 내리지 않은 경우로, 같은 기간(가장 이른 고점 ~ 가장 늦은 저점) 안에서 가장 크게 내린 폭입니다. 숫자를 누르면 그 지수의 폭락 설명으로 갑니다.</p>
+    </div>
+
+    <div class="card cr-card" data-share-skip>
+      <div class="cr-top">
+        <span class="acc-title">무엇이 폭락을 불렀나 <small>원인별 횟수 · 다섯 지수 합계 · 한 폭락에 원인이 여럿이면 각각 셈</small></span>
+      </div>
+      <div class="cr-tags" id="cr-tags"></div>
+    </div>
+
+    <!-- [AUTOSUM:crash] 자동 요약 — 빌드 때 data/crash.json 으로 채움(scripts/data_facts.py · 자동 갱신) · 원본에는 빈 표시만 -->
+    <!--AUTOSUM:crash--><!--/AUTOSUM-->
+    <!-- [GUIDE:crash] 자료 설명 · 자주 묻는 질문 -->
+    <section class="guide" aria-labelledby="g-crash-h">
+      <h2 id="g-crash-h">증시 대폭락, 어떻게 세고 무엇을 봐야 하나요</h2>
+      <p class="g-lead">주가지수는 길게 보면 올랐지만, 그 길 위에는 고점에서 20~90% 무너진 폭락이 여러 번 있었습니다. 이 화면은 한국 코스피와 미국 S&amp;P 500 · 나스닥 · 필라델피아 반도체 · 다우존스 지수의 일별 종가를 지수가 처음 시작된 날부터 모아, 고점 대비 20% 넘게 내린 모든 시기를 같은 규칙으로 찾아냅니다. 시기마다 고점·저점 날짜, 낙폭(MDD), 바닥까지 걸린 시간, 고점을 되찾은 날, 그때의 PER, 그리고 왜 떨어졌는지를 함께 정리했습니다. 새 폭락이 생기거나 지금 진행 중인 폭락의 저점이 바뀌면 다음 갱신 때 자동으로 반영됩니다.</p>
+      <div class="g-grid">
+        <article class="g-card"><h3>폭락을 세는 규칙</h3><ul class="g-list">
+<li><b>폭락</b> — 종가 기준 고점에서 20% 이상 내린 경우. 흔히 '약세장(bear market)'이라고 부르는 기준입니다.</li>
+<li><b>하나로 묶기</b> — 저점에서 20% 넘게 반등해도, 바로 이어진 다음 하락이 앞 고점을 되찾지 못한 채 그 저점보다 더 내려가면 같은 폭락으로 봅니다(예: 2000~2002년, 2007~2009년). 묶인 안의 하락은 '세부 구간'으로 따로 보여 줍니다.</li>
+<li><b>조정</b> — 10~20% 하락. 폭락 기간 안에서 생긴 것은 세지 않습니다.</li>
+<li><b>고점 회복</b> — 저점 뒤 처음으로 그 고점 종가를 넘은 날(배당을 뺀 가격 지수 기준).</li></ul></article>
+        <article class="g-card"><h3>지수와 자료</h3><ul class="g-list">
+<li><b>코스피</b> 1980-01-04(기준 100)부터 — 다음 금융·네이버 금융(한국거래소 종가).</li>
+<li><b>S&amp;P 500</b> 1927-12-30부터 — 야후 파이낸스. 1957년 3월 출범 전은 S&amp;P 전신 지수(90종목)를 이어 붙인 값입니다.</li>
+<li><b>나스닥 종합</b> 1971-02-05(기준 100)부터 · <b>필라델피아 반도체(SOX)</b> 1994-05-04부터 — 야후 파이낸스.</li>
+<li><b>다우존스 산업</b> 1896-10-07부터 — 1991년까지 MeasuringWorth, 1992년부터 야후 파이낸스.</li></ul></article>
+        <article class="g-card"><h3>PER(후행·선행)</h3><ul class="g-list">
+<li><b>후행 PER</b> = 그날 주가 ÷ 직전 12개월(4개 분기) 이익. <b>선행 PER</b> = 그날 주가 ÷ 다음 12개월 이익.</li>
+<li>과거 날짜의 선행 PER 은 <b>그 뒤 실제로 나온 이익</b>으로 계산한 값(실제)과, 그때 <b>애널리스트가 예상한 이익</b>으로 계산한 값(당시 예상)이 있어 칸마다 구분해 표시합니다.</li>
+<li>폭락 고점에서는 이익이 곧 줄어들어 '실제' 선행 PER 이 후행보다 높게 나오는 일이 많습니다(예: 2007년 S&amp;P 500).</li></ul></article>
+        <article class="g-card"><h3>갱신</h3><ul class="g-list">
+<li>한국 장 마감 뒤(오후 4시)와 미국 장 마감 뒤(한국 시간 아침 6~7시) 하루 두 번 새 종가로 다시 계산합니다.</li>
+<li>화면을 열어 두면 다섯 지수의 지금 값을 1분마다 실시간으로 받아 '지금 최고가 대비'를 다시 계산합니다.</li>
+<li>진행 중인 폭락은 저점이 더 내려가면 다음 갱신 때 저점·낙폭이 바뀝니다.</li></ul></article>
+      </div>
+      <div class="g-card g-faqs"><h3>자주 묻는 질문</h3>
+<details class="g-faq"><summary>20% 넘게 내렸다가 반등했는데 왜 하나의 폭락으로 묶이나요?</summary><div class="g-ans"><p>2001년 9월~2002년 1월(S&amp;P 500 +21%)이나 2008년 11월~2009년 1월(+24%)처럼 폭락 도중에도 20% 넘는 반등이 자주 나옵니다. 반등만 보고 폭락이 끝났다고 하면 하나의 위기가 여러 번으로 쪼개져 낙폭이 실제보다 작아 보입니다. 그래서 앞 고점을 되찾지 못한 채 그 저점보다 더 내려가면 같은 폭락으로 묶고, 묶인 안의 하락은 '세부 구간'으로 함께 보여 줍니다. 반대로 고점을 되찾지 못했어도 앞 저점보다 높은 곳에서 멈춘 하락(예: 나스닥 2007~2009년)은 따로 셉니다. 묶기는 바로 이어진 하락끼리만 봅니다 — 필라델피아 반도체는 2008년 저점이 2002년 저점보다 낮지만, 그 사이 2002~2003년 하락을 따로 센 뒤라 2004~2008년 하락도 따로 셉니다.</p></div></details>
+<details class="g-faq"><summary>왜 하필 20%를 기준으로 하나요?</summary><div class="g-ans"><p>증권가에서 고점 대비 10% 하락을 '조정', 20% 하락을 '약세장(폭락)'으로 부르는 것이 널리 쓰이는 관례이기 때문입니다. 19.9%와 20.1%는 사실상 같은 크기지만, 기준을 하나로 정해야 지수끼리·시대끼리 비교할 수 있습니다. 그래서 '같은 사건, 지수별 낙폭' 표에는 20%에 조금 못 미친 지수의 낙폭(예: 2025년 S&amp;P 500 −18.9%)도 회색으로 함께 보여 줍니다.</p></div></details>
+<details class="g-faq"><summary>다우존스는 왜 1896년 10월부터인가요? 1914년 전 값이 알던 것과 다릅니다</summary><div class="g-ans"><p>다우존스 산업평균은 1896년 5월 26일 처음 발표됐지만, 10월 7일까지는 구성이 다른 평균이라 이어진 일별 자료로 쓰기 어렵습니다(그 사이 40.94 → 28.48, −30% 하락이 있었습니다). 또 1914년 7월 말 1차 세계대전으로 거래소가 4개월 문을 닫은 사이 지수가 12종목에서 20종목으로 바뀌었는데, MeasuringWorth 는 앞 지수를 새 지수에 이어 붙여 고쳐 놓았습니다. 그래서 1914년 전 값은 당시 신문에 실린 값의 약 0.73배(예: 1906-01-19 발표값 103.00 → 75.45)이고, 하락률은 그대로입니다. 1914년 12월 재개장 날의 공식 기록 '−24%'는 옛 12종목 지수와 새 20종목 지수를 바로 견준 숫자여서, 이어 붙인 이 자료에서는 하루 폭락으로 나오지 않습니다.</p></div></details>
+<details class="g-faq"><summary>PER 이 비어 있거나 'S&amp;P 500 참고'로 나오는 칸은 왜 그런가요?</summary><div class="g-ans"><p>과거 PER 을 날짜마다 공개하는 자료가 지수마다 다릅니다. S&amp;P 500 은 로버트 실러 교수가 1871년부터 정리한 이익 자료(2012년부터는 이 사이트가 구성 종목 공시 이익으로 직접 계산한 값)가 있지만, 다우존스와 나스닥 종합지수는 과거 PER 시계열이 공개돼 있지 않습니다. 그래서 그런 칸은 비워 두고, 같은 날 S&amp;P 500 의 PER 을 '참고'로 작게 보여 줍니다. 나스닥은 2012년부터 대표 100종목(나스닥 100)으로 계산한 값을 쓰고, 2000년 닷컴 고점처럼 공개 기사에 값이 있는 칸은 출처와 함께 넣었습니다.</p></div></details>
+<details class="g-faq"><summary>코스피 PER 은 왜 2004년부터만 있나요?</summary><div class="g-ans"><p>코스피 PER 은 한국거래소가 계산해 한국은행 경제통계시스템(ECOS)에 2004년부터 달마다 싣고 있습니다(그 달 말 값). 이 화면은 그 달 말 PER 에 '그날 종가 ÷ 그 달 말 종가'를 곱해 고점·저점 날의 값으로 바꿉니다. 그 전 시기는 공개된 날짜별 자료가 없어 비워 둡니다. 선행 PER(12개월 예상 이익 기준)은 증권사·금융정보회사 자료라 공개 시계열이 없고, 기사로 확인되는 날만 출처와 함께 넣었습니다.</p></div></details>
+<details class="g-faq"><summary>저점에서 PER 이 오히려 높게 나오는 건 왜인가요?</summary><div class="g-ans"><p>폭락 저점 무렵에는 기업 이익도 함께 무너지기 때문입니다. 예를 들어 2009년 3월 S&amp;P 500 의 후행 PER 은 98배로, 은행들의 대규모 손실 처리로 직전 12개월 회계 이익이 거의 사라졌기 때문입니다. 같은 날 그 뒤 실제 이익으로 계산한 선행 PER 은 11배였습니다. 그래서 폭락의 바닥을 볼 때는 후행 PER 만이 아니라 선행 PER 과 이익의 흐름을 함께 봐야 합니다.</p></div></details>
+<details class="g-faq"><summary>물가를 빼면 폭락의 크기가 달라지나요?</summary><div class="g-ans"><p>이 화면의 낙폭과 회복 기간은 물가를 빼지 않은 지수 그대로입니다. 1970년대처럼 물가가 크게 오른 때는 물가를 빼면 손실이 더 크고 회복도 훨씬 오래 걸립니다(예: 1973~74년 폭락 뒤 S&amp;P 500 은 지수로는 1980년에 고점을 되찾았지만, 물가를 빼면 1987년 여름에야 되찾았습니다 — 실러 월평균 실질 지수 기준). 또 배당을 빼고 셌기 때문에 배당을 다시 투자했다면 회복은 이보다 빨랐습니다.</p></div></details>
+<details class="g-faq"><summary>다음 폭락을 미리 알 수 있나요?</summary><div class="g-ans"><p>이 표가 보여 주는 것은 과거입니다. 높은 PER, 빚을 낸 투기, 급격한 금리 인상, 한 업종으로의 쏠림처럼 폭락 앞에 자주 보인 공통점은 있지만, 같은 조건에서도 몇 년 더 오른 때가 많고 전쟁·팬데믹처럼 예고 없이 온 폭락도 있습니다. 대신 '폭락은 다섯 지수 모두 평균 몇 년에 한 번 온다', '회복에 길게는 수십 년이 걸렸다'는 사실을 알고, 빚을 내지 않고 버틸 수 있는 투자 비중을 정하는 데 쓰는 것이 좋습니다.</p></div></details>
+      </div>
+      <p class="cr-gnote">이 화면은 공개 자료를 정리한 정보이며 투자 권유가 아닙니다. 사유는 여러 원인 중 대표적인 것을 간추린 것이고, 지수·PER 값은 원본 기관 사정으로 고쳐질 수 있습니다. 다우존스 1991년 전 자료: Samuel H. Williamson, 'Daily Closing Value of the Dow Jones Average, 1885 to Present', MeasuringWorth.</p>
+    </section>
+  </div><!-- /page-crash -->
+
   <!-- ════════ [SEMIS] SOX와 NYSE 반도체 지수 분석 (SOXX·SOXQ 구성 종목 실적 · PER 추이) — data/semis/*.json · scripts/update_semis.py ════════ -->
   <div class="app-page" id="page-semis">
     <div class="header">
@@ -15280,8 +15547,8 @@ var SITE_EN = (document.documentElement.getAttribute('lang') || '').indexOf('en'
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
   }
   /* 파일별 갱신 주기(신선도)와 다운로드 제한 시간 — 큰 파일을 불필요하게 두 번 받지 않도록 */
-  var FRESH_MS = { 'fedind.json': 3 * 3600e3, 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) */
-  var BIG = { 'apt_rank.json': 1, 'dxy.json': 1, 'etfcagr.json': 1, 'history.json': 1, 'compare.json': 1, 'muhan.json': 1, 'whatif.json': 1, 'etf_list.json': 1, 'usdkrw.json': 1, 'earnings_kr.json': 1, 'earnings_us.json': 1, 'rates.json': 1, 'semis/soxx_fin.json': 1, 'semis/soxq_fin.json': 1, 'semis/soxx_pe.json': 1, 'semis/soxq_pe.json': 1, 'usidx/ndx_fin.json': 1, 'usidx/spx_fin.json': 1, 'usidx/ndx_pe.json': 1, 'usidx/spx_pe.json': 1 };
+  var FRESH_MS = { 'fedind.json': 3 * 3600e3, 'crash.json': 3 * 86400e3, 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) */
+  var BIG = { 'apt_rank.json': 1, 'dxy.json': 1, 'etfcagr.json': 1, 'history.json': 1, 'compare.json': 1, 'muhan.json': 1, 'whatif.json': 1, 'etf_list.json': 1, 'usdkrw.json': 1, 'earnings_kr.json': 1, 'earnings_us.json': 1, 'rates.json': 1, 'semis/soxx_fin.json': 1, 'semis/soxq_fin.json': 1, 'semis/soxx_pe.json': 1, 'semis/soxq_pe.json': 1, 'usidx/ndx_fin.json': 1, 'usidx/spx_fin.json': 1, 'usidx/ndx_pe.json': 1, 'usidx/spx_pe.json': 1, 'crash/dji.json': 1, 'crash/spx.json': 1, 'crash/ixic.json': 1, 'crash/kospi.json': 1, 'crash/sox.json': 1 };
   function getJSON(url, ms) {
     return timeout(nativeFetch(url, { cache: 'no-cache' }), ms || 6000)
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -15297,7 +15564,7 @@ var SITE_EN = (document.documentElement.getAttribute('lang') || '').indexOf('en'
     var v = '?v=' + Math.floor(Date.now() / TTL);
     var ms = BIG[file] ? 25000 : 6000;
     var p = getJSON('data/' + file + v, ms).catch(function () { return null; }).then(function (a) {
-      var fresh = a && a.updated && (Date.now() - Date.parse(a.updated)) < (FRESH_MS[file] || (/^etf(dist|bt)\//.test(file) ? 7 * 86400e3 : /^(semis|usidx)\//.test(file) ? 26 * 3600e3 : 40 * 60 * 1000));   /* ETF 분배 이력 묶음: 매일 밤 갱신 · 백테스트 식·금리: 매주 갱신 · 반도체·나스닥 100/S&P 500 지수 분석(semis/·usidx/): 내용이 바뀐 날만 updated 가 바뀌므로 26시간 */
+      var fresh = a && a.updated && (Date.now() - Date.parse(a.updated)) < (FRESH_MS[file] || (/^etf(dist|bt)\//.test(file) ? 7 * 86400e3 : /^(semis|usidx)\//.test(file) ? 26 * 3600e3 : /^crash\//.test(file) ? 3 * 86400e3 : 40 * 60 * 1000));   /* ETF 분배 이력 묶음: 매일 밤 갱신 · 백테스트 식·금리: 매주 갱신 · 반도체·나스닥 100/S&P 500 지수 분석(semis/·usidx/): 내용이 바뀐 날만 updated 가 바뀌므로 26시간 · 증시 대폭락(crash.json·crash/): 새 종가가 있을 때만 바뀌어 주말·연휴를 넘기도록 3일 */
       var raw = rawURL(file);
       if (fresh || !raw) return a;
       return getJSON(raw + v, ms).catch(function () { return null; }).then(function (b) {
@@ -22642,6 +22909,487 @@ var TAX = (function () {
                      taylor: taylor, trSeries: trSeries, trInputs: trInputs, trDefaults: trDefaults, liveFetch: liveFetch, render: render, tgtAt: tgtAt };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.fiRender); else window.fiRender();
 })();
+/* ════════════════════════════════════════
+   [CRASH] 미국과 한국 증시의 대폭락 — data/crash.json + data/crash/<지수>.json (scripts/update_crash.py · Actions '증시 대폭락 자료 갱신' 한국·미국 장 마감 뒤)
+   · 위 카드 5개: 지수마다 지금 최고가 대비 낙폭 · 폭락 횟수 · 최악 · 상태(폭락 진행 중 · 조정 중 · 최고가 근처) — Worker /qs 로 지금 값 실시간(열려 있는 동안 1분)
+   · 낙폭(MDD) 구간별 횟수 표(숫자를 누르면 그 지수·구간 목록) · 지수 고르기 → 차트(로그 종가 + 폭락 띠 + 그때까지 최고가 대비 낙폭)
+   · 폭락 목록(사건·고점→저점·낙폭·하락 기간·고점 회복·고점/저점 PER) — 줄을 누르면 사유·세부 구간·PER 출처·참고 자료 · 조정(−10~−20%) 목록
+   · 같은 사건 지수별 낙폭 · 원인별 횟수 · 판정·PER 계산은 모두 update_crash.py — 화면은 그리기만(일별 파일로 차트·낙폭 곡선만 계산)
+   · 공유 링크·내 저장함: window.dcStateX['market-crashes'] · 디버그 window.CRdebug
+════════════════════════════════════════ */
+(function () {
+  var DEF = { k: 'kospi', r: 'all', so: 'time', b: 'all', lg: 1, o: 0 };
+  var S = { d: null, k: DEF.k, r: DEF.r, so: DEF.so, b: DEF.b, lg: DEF.lg, open: 0, win: null, px: {}, pxp: {}, live: {}, liveAt: 0, liveErr: 0, liveTimer: null, liveBusy: null,
+            ep: null, loading: null, timer: null, geo: null };
+  var BK = [['c10', '−10~−20%', '조정'], ['c20', '−20~−30%'], ['c30', '−30~−40%'], ['c40', '−40~−50%'], ['c50', '−50% 넘게']];
+  var BKN = { c20: '−20~−30%', c30: '−30~−40%', c40: '−40~−50%', c50: '−50% 넘게' };
+  var FT = { r: '실제', m: '실제+예상', c: '당시 예상' };
+  var SYM = { kospi: '^KS11', spx: '^GSPC', ixic: '^IXIC', sox: '^SOX', dji: '^DJI' };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dn(s) { var a = String(s).split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +(a[2] || 1)) / 864e5); }
+  function ds(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function kd(s) { return s ? String(s).replace(/-/g, '.') : ''; }
+  function minus(s) { return String(s).replace(/^-/, '−'); }
+  function pct(v, d) { if (v == null || !isFinite(v)) return '—'; var x = (+v).toFixed(d == null ? 1 : d); if (+x === 0) x = (0).toFixed(d == null ? 1 : d); return minus((+x > 0 ? '+' : '') + x) + '%'; }
+  function num(v) { if (v == null || !isFinite(v)) return '—'; return (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function dur(days) {
+    if (days == null) return '—';
+    if (days < 60) return days + '일';
+    var m = Math.round(days / 30.4375), y = Math.floor(m / 12), mm = m % 12;
+    return (y ? y + '년' : '') + (y && mm ? ' ' : '') + (mm ? mm + '개월' : '');
+  }
+  function bcls(mdd) { var a = -mdd; return a >= 50 ? 'b50' : a >= 40 ? 'b40' : a >= 30 ? 'b30' : a >= 20 ? 'b20' : 'b10'; }
+  function I() { return S.d && S.d.idx[S.k]; }
+  function evOf(x) { return x && x.ev && S.d.ev[x.ev]; }
+  function evName(x) { var e = evOf(x); return e ? e.name : '사유 정리 전 (자동 감지)'; }
+  function active() { var pg = $('page-crash'); return !!(pg && pg.classList.contains('active')); }
+
+  /* 지금 값 — 실시간(오늘 날짜 정규장 가격)이 자료 마지막 날보다 새것이면 그것 · 아니면 자료 마지막 종가 */
+  function cur(k) {
+    var v = S.d.idx[k], L = S.live[SYM[k]];
+    if (L && L.rp > 0 && L.d && L.d > v.last[0]) return { v: L.rp, d: L.d, live: 1 };
+    return { v: v.last[1], d: v.last[0], live: 0 };
+  }
+  function nowDD(k) {
+    var v = S.d.idx[k], c = cur(k), ath = v.now.ath[1];
+    return { c: c, dd: c.v >= ath ? 0 : (c.v / ath - 1) * 100, ath: c.v >= ath ? [c.d, c.v] : v.now.ath };
+  }
+  function state(k) {
+    var v = S.d.idx[k], last = v.cr[v.cr.length - 1], n = nowDD(k);
+    if (last && last.on && last.dn) return { c: 'cr-on', t: '폭락 진행 중 · ' + kd(last.h[0]).slice(0, 7) + '부터' };
+    if (last && last.on) return { c: 'cr-cor', t: '고점 회복 중 · ' + kd(last.h[0]).slice(0, 7) + ' 고점 아래' };
+    if (n.dd <= -10) return { c: 'cr-cor', t: '조정 중 (−10% 넘게)' };
+    if (n.dd > -5) return { c: 'cr-hi', t: '최고가 근처' };
+    return { c: '', t: '최고가 대비 ' + pct(n.dd) };
+  }
+
+  function kpis() {
+    var h = '';
+    S.d.order.forEach(function (k) {
+      var v = S.d.idx[k], n = nowDD(k), st = state(k), w = v.cr.reduce(function (a, x) { return !a || x.mdd < a.mdd ? x : a; }, null);
+      h += '<button type="button" class="card cr-kpi' + (k === S.k ? ' on' : '') + '" data-k="' + k + '" aria-pressed="' + (k === S.k) + '">'
+        + '<span class="cr-kpi-n">' + esc(v.name) + '<small>' + v.first[0].slice(0, 4) + '~</small></span>'
+        + '<span class="cr-kpi-v' + (n.dd <= -20 ? ' cr-red' : '') + '">' + pct(n.dd) + '<small>최고가 대비</small></span>'
+        + '<span class="cr-kpi-c">' + (n.c.live ? '<span class="cr-live-dot" aria-hidden="true"></span>' : '') + num(n.c.v) + ' <span class="cr-mut">· ' + (n.c.live ? '실시간 ' : '') + kd(n.c.d).slice(2) + '</span></span>'
+        + '<span class="cr-kpi-x">폭락 ' + v.st.n + '번 · 최악 ' + pct(v.st.worst) + (w ? ' (' + w.h[0].slice(0, 4) + ')' : '') + '</span>'
+        + '<span class="cr-chip ' + st.c + '">' + esc(st.t) + '</span></button>';
+    });
+    $('cr-kpis').innerHTML = h;
+  }
+
+  function counts() {
+    var h = '<thead><tr><th>지수</th><th>자료 시작</th>';
+    BK.forEach(function (b) { h += '<th class="n">' + b[1] + (b[2] ? '<small>' + b[2] + '</small>' : '<small>폭락</small>') + '</th>'; });
+    h += '<th class="n">폭락 합계<small>−20% 넘게</small></th><th class="n">10년에<small>폭락 몇 번</small></th><th class="n">평균 낙폭<small>폭락</small></th><th class="n">고점 회복<small>중앙값 · 고점부터</small></th></tr></thead><tbody>';
+    S.d.order.forEach(function (k) {
+      var v = S.d.idx[k];
+      h += '<tr' + (k === S.k ? ' class="on"' : '') + '><td class="cr-wide" data-l=""><b>' + esc(v.name) + '</b></td><td data-l="자료 시작">' + kd(v.first[0]) + '</td>';
+      BK.forEach(function (b) {
+        var c = v.cnt[b[0]];
+        h += '<td class="n" data-l="' + b[1] + '"><button type="button" data-ck="' + k + '" data-cb="' + b[0] + '"' + (c ? '' : ' disabled') + ' aria-label="' + esc(v.name + ' ' + b[1] + ' ' + c + '번') + '">' + c + '</button></td>';
+      });
+      h += '<td class="n cr-tot" data-l="폭락 합계"><b>' + v.st.n + '</b></td><td class="n" data-l="10년에">' + v.st.per10y.toFixed(1) + '번</td><td class="n" data-l="평균 낙폭">' + pct(v.st.avg) + '</td><td class="n" data-l="회복 중앙값">' + dur(v.st.rt_med) + '</td></tr>';
+    });
+    $('cr-cnt').innerHTML = h + '</tbody>';
+    var on = S.d.order.filter(function (k) { var c = S.d.idx[k].cr; return c.length && c[c.length - 1].on; }).map(function (k) { return S.d.idx[k].name; });
+    $('cr-cnt-note').innerHTML = '숫자를 누르면 그 지수·구간의 목록을 봅니다. 조정(−10~−20%)은 폭락 기간 안의 하락을 빼고 셉니다. 고점 회복 중앙값은 고점부터 그 고점 종가를 다시 넘은 날까지(진행 중 빼고).'
+      + (on.length ? ' <b class="cr-red">지금 폭락이 진행 중인 지수: ' + esc(on.join(' · ')) + '</b> — 저점이 더 내려가면 자동으로 바뀝니다.' : '');
+  }
+
+  function tabs() {
+    $('cr-idx').innerHTML = S.d.order.map(function (k) { return '<button class="chart-tab' + (k === S.k ? ' active' : '') + '" role="tab" aria-selected="' + (k === S.k) + '" data-k="' + k + '">' + esc(S.d.idx[k].name) + '</button>'; }).join('');
+    var bh = '<button class="chart-tab' + (S.b === 'all' ? ' active' : '') + '" data-b="all">전체</button>';
+    ['c20', 'c30', 'c40', 'c50'].forEach(function (b) { bh += '<button class="chart-tab' + (S.b === b ? ' active' : '') + '" data-b="' + b + '">' + BKN[b] + '</button>'; });
+    $('cr-bk').innerHTML = bh;
+    Array.prototype.forEach.call(document.querySelectorAll('#cr-rng [data-r]'), function (b) { b.classList.toggle('active', !S.win && b.getAttribute('data-r') === S.r); });
+    $('cr-sort').value = S.so; $('cr-log').checked = !!S.lg; $('cr-unzoom').hidden = !S.win;
+  }
+
+  function summary() {
+    var v = I(), n = nowDD(S.k), w = v.cr.reduce(function (a, x) { return !a || x.mdd < a.mdd ? x : a; }, null);
+    var lr = v.st.rt_max != null ? v.cr[v.st.rt_max - 1] : null, last = v.cr[v.cr.length - 1];
+    var t = '<b>' + esc(v.name) + '</b> — ' + kd(v.first[0]) + '부터 ' + v.st.yrs + '년 동안 고점 대비 20% 넘게 내린 폭락이 <b>' + v.st.n + '번</b>(10년에 ' + v.st.per10y.toFixed(1) + '번꼴), 10~20% 조정이 ' + v.cnt.c10 + '번 있었습니다.';
+    if (w) t += ' 가장 컸던 폭락은 <b>' + esc(evName(w)) + '</b>(' + kd(w.h[0]) + ' → ' + kd(w.t[0]) + ', <b class="cr-red">' + pct(w.mdd) + '</b>)입니다.';
+    if (lr) t += ' 고점을 되찾는 데 가장 오래 걸린 것은 ' + esc(evName(lr)) + ' 때로 ' + dur(lr.rt) + '이 걸렸습니다.';
+    if (last && last.on && last.dn) t += ' <b class="cr-red">지금은 ' + kd(last.h[0]) + ' 고점 뒤 폭락이 진행 중</b>이며 지금까지 저점은 ' + kd(last.t[0]) + ' ' + num(last.t[1]) + '(' + pct(last.mdd) + '), 지금 값은 최고가 대비 ' + pct(n.dd) + '입니다.';
+    else if (last && last.on) t += ' 지금은 ' + kd(last.h[0]) + ' 고점 뒤 폭락(저점 ' + kd(last.t[0]) + ', ' + pct(last.mdd) + ')에서 20% 넘게 반등했지만 아직 고점을 되찾지 못했습니다(최고가 대비 ' + pct(n.dd) + ').';
+    else t += ' 지금은 최고가(' + kd(n.ath[0]) + ' ' + num(n.ath[1]) + ') 대비 ' + pct(n.dd) + '입니다.';
+    $('cr-sum').innerHTML = t;
+  }
+
+  /* ── PER 칸 ── */
+  function srcName(s) { var p = S.d.pesrc[s]; return p ? p.n : s; }
+  function peCell(p, at) {
+    if (!p) return '<span class="cr-na">자료 없음</span>';
+    var h = '', tt = [];
+    if (p.t != null || p.f != null) {
+      h += (p.t != null ? p.t.toFixed(1) : '—') + ' · <span class="cr-f">' + (p.f != null ? p.f.toFixed(1) : '—') + '</span>';
+      if (p.f != null && p.ft) h += '<small class="cr-pe-s">선행 ' + FT[p.ft] + '</small>';
+      if (p.ts) tt.push('후행: ' + srcName(p.ts)); if (p.fs) tt.push('선행: ' + srcName(p.fs) + (p.ft ? ' (' + FT[p.ft] + ')' : ''));
+      if (p.m && p.m.src) tt.push(p.m.src + (p.m.note ? ' — ' + p.m.note : ''));
+    } else h += '<span class="cr-na">자료 없음</span>';
+    if (p.ref) {
+      h += '<span class="cr-ref">S&amp;P 500 참고 ' + p.ref.t.toFixed(1) + (p.ref.f != null ? ' · ' + p.ref.f.toFixed(1) : '') + '</span>';
+      tt.push('이 지수의 과거 PER 공개 자료가 없어 같은 날 S&P 500 PER 을 참고로 보여 줍니다(' + srcName(p.ref.s) + ')');
+    }
+    return '<span class="cr-pe" title="' + esc(tt.join('\n')) + '">' + h + '</span>';
+  }
+  function peText(p, where) {
+    if (!p) return '<p class="cr-pebox">' + where + ': 공개된 PER 자료가 없습니다.</p>';
+    var a = [];
+    if (p.t != null) a.push('후행 <b>' + p.t.toFixed(1) + '배</b> <span class="cr-mut">(' + esc(srcName(p.ts)) + ')</span>');
+    if (p.f != null) a.push('선행 <b>' + p.f.toFixed(1) + '배</b> <span class="cr-mut">(' + FT[p.ft] + ' · ' + esc(srcName(p.fs)) + ')</span>');
+    if (!a.length) a.push('이 지수의 공개 PER 자료 없음');
+    if (p.ref) a.push('같은 날 S&amp;P 500 참고: 후행 ' + p.ref.t.toFixed(1) + '배' + (p.ref.f != null ? ' · 선행 ' + p.ref.f.toFixed(1) + '배' : ''));
+    var m = p.m ? ' <span class="cr-mut">— ' + (p.m.url ? '<a href="' + esc(p.m.url) + '" target="_blank" rel="noopener">' + esc(p.m.src) + '</a>' : esc(p.m.src)) + (p.m.note ? ' · ' + esc(p.m.note) : '') + '</span>' : '';
+    return '<p class="cr-pebox">' + where + ': ' + a.join(' · ') + m + '</p>';
+  }
+
+  function sorted() {
+    var a = I().cr.filter(function (x) { return S.b === 'all' || x.b === S.b; }).slice();
+    var f = { time: function (x, y) { return x.n - y.n; }, new: function (x, y) { return y.n - x.n; }, mdd: function (x, y) { return x.mdd - y.mdd; },
+              dur: function (x, y) { return y.dd - x.dd; }, rec: function (x, y) { return (y.on ? 1e9 : y.rt) - (x.on ? 1e9 : x.rt); } }[S.so] || function (x, y) { return x.n - y.n; };
+    return a.sort(f);
+  }
+  function detail(x) {
+    var e = evOf(x), v = I();
+    var h = '<tr class="cr-det"><td colspan="8"><div class="cr-det-in"><div>';
+    h += '<div class="cr-tags-in">' + (e ? (e.tag || []).map(function (t) { return '<span class="cr-tag">' + esc(t) + '</span>'; }).join('') : '') + '</div>';
+    if (e) h += '<p class="cr-why">' + esc(e.why) + '</p>';
+    else h += '<p class="cr-auto">새로 감지된 폭락입니다. 사유는 정리되는 대로 더합니다(고점·저점·낙폭은 자동으로 계산된 값).</p>';
+    if (x.legs) {
+      h += '<p class="cr-h4">세부 하락 구간 <span class="cr-mut">(20% 넘는 반등 사이 · 하나의 폭락으로 묶음)</span></p><table class="cr-tbl cr-legs"><tbody>';
+      x.legs.forEach(function (l) { h += '<tr><td>' + kd(l[0]) + ' ' + num(l[1]) + '</td><td>→ ' + kd(l[2]) + ' ' + num(l[3]) + '</td><td class="n"><span class="cr-mdd ' + bcls(l[4]) + '">' + pct(l[4]) + '</span></td></tr>'; });
+      h += '</tbody></table>';
+    }
+    if (e && e.src && e.src.length) h += '<p class="cr-h4">참고 자료</p><ul class="cr-links">' + e.src.map(function (s) { return '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a></li>'; }).join('') + '</ul>';
+    h += '</div><div><dl class="cr-facts">'
+      + '<div><dt>고점</dt><dd>' + num(x.h[1]) + ' <small>' + kd(x.h[0]) + '</small></dd></div>'
+      + '<div><dt>저점' + (x.on ? ' (지금까지)' : '') + '</dt><dd>' + num(x.t[1]) + ' <small>' + kd(x.t[0]) + '</small></dd></div>'
+      + '<div><dt>낙폭(MDD)</dt><dd class="cr-mdd ' + bcls(x.mdd) + '">' + pct(x.mdd, 2) + '</dd></div>'
+      + '<div><dt>고점 → 저점</dt><dd>' + dur(x.dd) + ' <small>' + x.dd.toLocaleString() + '일 · 거래일 ' + x.td.toLocaleString() + '일</small></dd></div>'
+      + '<div><dt>고점 회복</dt><dd>' + (x.rec ? kd(x.rec) : '<span class="cr-red">아직</span>') + '</dd></div>'
+      + '<div><dt>' + (x.rec ? '저점 → 회복 · 고점부터' : '고점부터 지금까지') + '</dt><dd>' + (x.rec ? dur(x.rd) + ' · ' + dur(x.rt) : dur(dn(v.last[0]) - dn(x.h[0]))) + '</dd></div>'
+      + '<div><dt>회복에 필요한 상승</dt><dd>' + pct((x.h[1] / x.t[1] - 1) * 100, 0) + ' <small>저점에서</small></dd></div>'
+      + '</dl>';
+    h += '<p class="cr-h4">PER</p>' + peText(x.pe && x.pe.h, '고점') + peText(x.pe && x.pe.t, '저점');
+    h += '<div class="cr-btns"><button type="button" class="cr-mini" data-zoom="' + x.n + '">차트에서 보기</button><button type="button" class="cr-mini" data-close="1">닫기</button></div>';
+    return h + '</div></div></td></tr>';
+  }
+  function list() {
+    var v = I(), a = sorted(), h = '';
+    if (!a.length) h = '<tr><td colspan="8" class="cr-empty">이 구간의 폭락이 없습니다.</td></tr>';
+    a.forEach(function (x) {
+      h += '<tr class="cr-row' + (x.n === S.open ? ' on' : '') + (x.on ? ' cr-ong' : '') + '" data-n="' + x.n + '" tabindex="0" aria-expanded="' + (x.n === S.open) + '">'
+        + '<td data-l="#">' + x.n + '</td>'
+        + '<td class="cr-ev cr-wide" data-l="사건"><b><span class="cr-mn">#' + x.n + '</span>' + esc(evName(x)) + '</b><small>' + (evOf(x) ? esc(evOf(x).y) + ' · ' : '') + ((evOf(x) || {}).tag || []).slice(0, 3).map(esc).join(' · ') + (x.on ? ' · <span class="cr-red">진행 중</span>' : '') + '</small></td>'
+        + '<td class="cr-wide" data-l="고점 → 저점">' + kd(x.h[0]) + ' → ' + kd(x.t[0]) + '<small>' + num(x.h[1]) + ' → ' + num(x.t[1]) + (x.legs ? ' · 세부 ' + x.legs.length + '구간' : '') + '</small></td>'
+        + '<td class="n" data-l="낙폭"><span class="cr-mdd ' + bcls(x.mdd) + '">' + pct(x.mdd) + '</span></td>'
+        + '<td class="n" data-l="하락 기간">' + dur(x.dd) + '</td>'
+        + '<td data-l="고점 회복">' + (x.rec ? kd(x.rec) + '<small>고점부터 ' + dur(x.rt) + '</small>' : '<span class="cr-red">아직</span><small>' + dur(dn(v.last[0]) - dn(x.h[0])) + '째</small>') + '</td>'
+        + '<td class="n" data-l="고점 PER 후행·선행">' + peCell(x.pe && x.pe.h) + '</td>'
+        + '<td class="n" data-l="저점 PER 후행·선행">' + peCell(x.pe && x.pe.t) + '</td></tr>';
+      if (x.n === S.open) h += detail(x);
+    });
+    $('cr-list').innerHTML = h;
+    $('cr-list-n').textContent = (S.b === 'all' ? '' : BKN[S.b] + ' ') + a.length + '번' + (S.b === 'all' ? '' : ' / 전체 ' + v.cr.length + '번') + ' · 줄을 누르면 사유';
+    var pn = { kospi: '코스피 PER: 2004년부터 한국거래소 PER(한국은행 ECOS 월말 값을 그날 종가로 맞춤) · 그 전은 공개 자료 없음 · 선행은 기사로 확인되는 날만.',
+               spx: 'S&P 500 PER: 2012년 전은 로버트 실러 월별 이익(선행 = 1년 뒤 실제 이익), 2012년부터는 이 사이트가 SPY 구성 종목 공시 이익으로 계산한 값(선행 = 다음 4개 분기, 아직 안 나온 분기는 예상).',
+               ixic: '나스닥 PER: 나스닥 종합지수의 과거 PER 공개 자료가 없어 2012년부터는 나스닥 100(QQQ 구성 종목)으로 계산한 값, 2000년 고점은 기사 값, 나머지는 같은 날 S&P 500 PER 을 참고로 보입니다.',
+               sox: '필라델피아 반도체 PER: 2013년 8월부터 SOXX 구성 종목으로 계산한 값, 2002~2013년은 History of Market 의 SOX 선행 PER(당시 예상), 그 전은 공개 자료 없음.',
+               dji: '다우존스 PER: 과거 PER 공개 시계열이 없어 같은 날 S&P 500 PER 을 참고로 보입니다(1928년 전은 실러 월평균 지수 기준).' };
+    $('cr-pe-note').innerHTML = 'PER 은 <b>후행 · <span class="cr-f" style="color:#7950f2">선행</span></b> 순서(배). ' + esc(pn[S.k] || '') + ' 칸에 마우스를 올리면 출처가 보입니다.';
+  }
+  function corr() {
+    var v = I(), h = '';
+    v.corr.forEach(function (c, i) {
+      h += '<tr><td data-l="#">' + (i + 1) + '</td><td data-l="고점">' + kd(c[0]) + '<small>' + num(c[1]) + '</small></td><td data-l="저점">' + kd(c[2]) + (c[5] ? ' <span class="cr-red">(진행)</span>' : '') + '<small>' + num(c[3]) + '</small></td>'
+        + '<td class="n" data-l="낙폭"><span class="cr-mdd ' + bcls(c[4]) + '">' + pct(c[4]) + '</span></td><td class="n" data-l="하락 기간">' + dur(dn(c[2]) - dn(c[0])) + '</td></tr>';
+    });
+    $('cr-corr').innerHTML = h || '<tr><td colspan="5" class="cr-empty">없음</td></tr>';
+    $('cr-corr-sum').innerHTML = '조정(−10~−20%) 목록 <small>' + v.corr.length + '번 · 폭락 기간 안의 하락은 뺌</small>';
+    $('cr-src').innerHTML = '자료: ' + esc(v.src) + ' · 마지막 종가 ' + kd(v.last[0]) + ' · 자료 갱신 ' + new Date(Date.parse(S.d.updated) + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '(한국 시간)';
+  }
+  function xev() {
+    var h = '<thead><tr><th>사건</th>';
+    S.d.order.forEach(function (k) { h += '<th class="n">' + esc(S.d.idx[k].name) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    S.d.xev.forEach(function (r) {
+      var e = S.d.ev[r.ev] || { name: r.ev, y: '' };
+      h += '<tr><td class="cr-ev cr-wide" data-l=""><b>' + esc(e.name) + '</b><small>' + esc(e.y) + '</small></td>';
+      S.d.order.forEach(function (k) {
+        var c = r.v[k], nm = esc(S.d.idx[k].name);
+        if (!c) { h += '<td class="n cr-xx" data-l="' + nm + '">—</td>'; return; }
+        if (c.x) h += '<td class="n cr-xx" data-l="' + nm + '" title="' + esc('20% 미만 · ' + kd(c.h) + ' → ' + kd(c.t)) + '">' + pct(c.mdd) + '</td>';
+        else h += '<td class="n" data-l="' + nm + '" data-xk="' + k + '" data-xn="' + c.n + '" title="' + esc(kd(c.h) + ' → ' + kd(c.t)) + '"><span class="cr-mdd ' + bcls(c.mdd) + '">' + pct(c.mdd) + '</span></td>';
+      });
+      h += '</tr>';
+    });
+    $('cr-x').innerHTML = h + '</tbody>';
+  }
+  function tags() {
+    var T = {};
+    S.d.order.forEach(function (k) {
+      S.d.idx[k].cr.forEach(function (x) {
+        var e = evOf(x); (e && e.tag ? e.tag : ['사유 정리 전']).forEach(function (t) { var o = T[t] || (T[t] = { n: 0, s: 0, ex: [] }); o.n++; o.s += x.mdd; if (o.ex.indexOf(e ? e.name : '') < 0 && o.ex.length < 3 && e) o.ex.push(e.name); });
+      });
+    });
+    var a = Object.keys(T).map(function (t) { return [t, T[t]]; }).sort(function (x, y) { return y[1].n - x[1].n; }), mx = a.length ? a[0][1].n : 1;
+    $('cr-tags').innerHTML = a.map(function (x) {
+      return '<div class="cr-tg"><div class="cr-tg-h"><b>' + esc(x[0]) + '</b><span>' + x[1].n + '번 · 평균 ' + pct(x[1].s / x[1].n) + '</span></div><div class="cr-tg-bar"><i style="width:' + (x[1].n / mx * 100).toFixed(1) + '%"></i></div><small>' + esc(x[1].ex.join(' · ')) + '</small></div>';
+    }).join('');
+  }
+
+  /* ── 차트: 일별 종가(로그/일반) + 폭락 띠 + 그때까지 최고가 대비 낙폭 ── */
+  function pxLoad(k) {
+    if (S.px[k]) return Promise.resolve(S.px[k]);
+    if (S.pxp[k]) return S.pxp[k];
+    S.pxp[k] = (window.mdLoad ? window.mdLoad('crash/' + k + '.json') : Promise.resolve(null)).then(function (o) {
+      S.pxp[k] = null;
+      if (!o || !o.v || !o.d) return null;
+      var n = o.v.length, D = new Array(n), V = o.v, DD = new Array(n), d = dn(o.s), mx = 0;
+      for (var i = 0; i < n; i++) { d += i ? o.d[i] : 0; D[i] = d; if (V[i] > mx) mx = V[i]; DD[i] = (V[i] / mx - 1) * 100; }
+      return (S.px[k] = { d: D, v: V, dd: DD, last: ds(D[n - 1]) });
+    }, function () { S.pxp[k] = null; return null; });
+    return S.pxp[k];
+  }
+  function range(P) {
+    var t1 = P.d[P.d.length - 1], t0 = P.d[0];
+    if (S.win) return [Math.max(t0, S.win[0]), Math.min(t1, S.win[1])];
+    if (S.r !== 'all') t0 = Math.max(t0, t1 - Math.round(+S.r * 365.25));
+    return [t0, t1];
+  }
+  function lb(a, x) { var lo = 0, hi = a.length; while (lo < hi) { var m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function niceLog(lo, hi) {
+    var t = [], e0 = Math.floor(Math.log10(lo)), e1 = Math.ceil(Math.log10(hi));
+    [[1], [1, 2, 5], [1, 1.5, 2, 3, 5, 7]].some(function (ms) {
+      t = []; for (var e = e0; e <= e1; e++) ms.forEach(function (m) { var v = m * Math.pow(10, e); if (v >= lo && v <= hi) t.push(v); });
+      return t.length >= 4;
+    });
+    if (t.length > 9) { var s = Math.ceil(t.length / 8); t = t.filter(function (_, i) { return i % s === 0; }); }
+    return t;
+  }
+  function niceLin(lo, hi, n) {
+    var sp = (hi - lo) / (n || 5), p = Math.pow(10, Math.floor(Math.log10(sp))), st = [1, 2, 2.5, 5, 10].map(function (m) { return m * p; }).filter(function (s) { return s >= sp; })[0] || sp;
+    var t = []; for (var v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) t.push(+v.toFixed(10));
+    return t;
+  }
+  function fmtAx(v) { return v >= 10000 ? (v / 1000).toLocaleString('en-US', { maximumFractionDigits: 0 }) + 'k' : v >= 1000 ? (v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : v >= 10 ? Math.round(v).toString() : v.toFixed(1); }
+  function chart() {
+    var cv = $('cr-chart'), box = $('cr-chartbox'); if (!cv || !box) return;
+    var P = S.px[S.k];
+    var W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var txt = css('--text3') || '#888', grid = 'rgba(127,127,127,.16)', acc = css('--accent') || '#3182f6', font = '11px ' + (css('--font') || 'sans-serif');
+    if (!P) { g.fillStyle = txt; g.font = '13px ' + (css('--font') || 'sans-serif'); g.textAlign = 'center'; g.fillText(S.pxp[S.k] ? '일별 자료를 불러오는 중…' : '일별 자료를 불러오지 못했습니다', W / 2, H / 2); S.geo = null; return; }
+    var rg = range(P), t0 = rg[0], t1 = rg[1], i0 = Math.max(0, lb(P.d, t0)), i1 = Math.min(P.d.length - 1, lb(P.d, t1 + 1) - 1);
+    var live = cur(S.k), lv = live.live ? { d: dn(live.d), v: live.v } : null;
+    if (lv && lv.d > t1 && !S.win) t1 = lv.d;
+    var mob = W < 560, L = mob ? 40 : 50, R = 10, T = 8, B = 20, gap = 14, h1 = Math.round((H - T - B - gap) * 0.64), h2 = H - T - B - gap - h1, y2t = T + h1 + gap;
+    var lo = Infinity, hi = -Infinity, dmin = 0;
+    for (var i = i0; i <= i1; i++) { var v = P.v[i]; if (v < lo) lo = v; if (v > hi) hi = v; if (P.dd[i] < dmin) dmin = P.dd[i]; }
+    if (lv) { lo = Math.min(lo, lv.v); hi = Math.max(hi, lv.v); }
+    var logOn = !!S.lg && lo > 0, pad = logOn ? Math.log10(hi / lo) * 0.04 : (hi - lo) * 0.05;
+    var ylo = logOn ? Math.log10(lo) - pad : lo - pad, yhi = logOn ? Math.log10(hi) + pad : hi + pad;
+    if (yhi === ylo) { yhi += 1; ylo -= 1; }
+    dmin = Math.min(-5, Math.floor(dmin / 10) * 10 - (dmin < -80 ? 0 : 5));
+    function X(d) { return L + (d - t0) / Math.max(1, t1 - t0) * (W - L - R); }
+    function Y(v) { var y = logOn ? Math.log10(v) : v; return T + h1 - (y - ylo) / (yhi - ylo) * h1; }
+    function Y2(p) { return y2t + (p / dmin) * h2; }
+    S.geo = { X: X, Y: Y, Y2: Y2, t0: t0, t1: t1, L: L, R: R, W: W, T: T, h1: h1, y2t: y2t, h2: h2, i0: i0, i1: i1, lv: lv };
+    g.font = font; g.textBaseline = 'middle';
+    // 폭락 띠
+    var v0 = I();
+    v0.cr.forEach(function (x) {
+      var a = dn(x.h[0]), b = dn(x.t[0]), c = x.rec ? dn(x.rec) : (lv ? lv.d : P.d[P.d.length - 1]);
+      if (c < t0 || a > t1) return;
+      var on = x.n === S.open;
+      g.fillStyle = on ? 'rgba(240,68,82,.30)' : 'rgba(240,68,82,.15)';
+      g.fillRect(X(Math.max(a, t0)), T, Math.max(1, X(Math.min(b, t1)) - X(Math.max(a, t0))), h1 + gap + h2);
+      if (c > b) { g.fillStyle = on ? 'rgba(127,127,127,.20)' : 'rgba(127,127,127,.06)'; g.fillRect(X(Math.max(b, t0)), T, Math.max(0, X(Math.min(c, t1)) - X(Math.max(b, t0))), h1 + gap + h2); }
+    });
+    // 눈금(가격)
+    var yt = logOn ? niceLog(Math.pow(10, ylo), Math.pow(10, yhi)) : niceLin(ylo, yhi, 5);
+    g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = txt; g.textAlign = 'right';
+    yt.forEach(function (v) { var y = Y(v); if (y < T - 1 || y > T + h1 + 1) return; g.beginPath(); g.moveTo(L, Math.round(y) + .5); g.lineTo(W - R, Math.round(y) + .5); g.stroke(); g.fillText(fmtAx(v), L - 5, y); });
+    [0, -20, -40, -60, -80].forEach(function (p) { if (p < dmin) return; var y = Y2(p); g.beginPath(); g.moveTo(L, Math.round(y) + .5); g.lineTo(W - R, Math.round(y) + .5); g.stroke(); g.fillText(p + '%', L - 5, y); });
+    // 눈금(연도)
+    var yrs = (t1 - t0) / 365.25, step = [1, 2, 5, 10, 20, 25, 50].filter(function (s) { return yrs / s <= (mob ? 5 : 9); })[0] || 50;
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    var y0 = new Date(t0 * 864e5).getUTCFullYear(), yEnd = new Date(t1 * 864e5).getUTCFullYear();
+    if (yrs < 1.6) {   // 짧은 기간: 달 눈금
+      for (var m = 0; m < 30; m++) { var dt = new Date(Date.UTC(y0, new Date(t0 * 864e5).getUTCMonth() + m, 1)), dd = Math.round(dt.getTime() / 864e5); if (dd > t1) break; if (dd < t0) continue;
+        if (yrs > .7 && m % 2) continue; g.fillText(dt.getUTCFullYear().toString().slice(2) + '.' + ('0' + (dt.getUTCMonth() + 1)).slice(-2), X(dd), H - B + 4); }
+    } else for (var yy = Math.ceil(y0 / step) * step; yy <= yEnd; yy += step) { var x = X(dn(yy + '-01-01')); if (x < L || x > W - R) continue; g.fillText(String(yy), x, H - B + 4); g.strokeStyle = grid; g.beginPath(); g.moveTo(Math.round(x) + .5, T); g.lineTo(Math.round(x) + .5, H - B); g.stroke(); }
+    // 선(한 화면 칸마다 최소·최대)
+    function line(get, Yf, col, w, area) {
+      var cols = [], lastX = -1;
+      for (var i = i0; i <= i1; i++) {
+        var xx = Math.floor(X(P.d[i])), y = Yf(get(i));
+        if (xx !== lastX) { cols.push([xx, y, y, y, y]); lastX = xx; }
+        else { var c = cols[cols.length - 1]; if (y < c[1]) c[1] = y; if (y > c[2]) c[2] = y; c[4] = y; }
+      }
+      if (!cols.length) return;
+      g.beginPath(); g.moveTo(cols[0][0], cols[0][3]);
+      cols.forEach(function (c) { g.lineTo(c[0], c[3]); g.lineTo(c[0], c[1]); g.lineTo(c[0], c[2]); g.lineTo(c[0], c[4]); });
+      if (area) { g.lineTo(cols[cols.length - 1][0], area); g.lineTo(cols[0][0], area); g.closePath(); g.fillStyle = 'rgba(240,68,82,.22)'; g.fill(); }
+      g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.stroke();
+    }
+    g.save(); g.beginPath(); g.rect(L, T, W - L - R, h1); g.clip();
+    line(function (i) { return P.v[i]; }, Y, acc, 1.4);
+    if (lv && lv.d > P.d[i1]) { g.setLineDash([3, 3]); g.strokeStyle = acc; g.beginPath(); g.moveTo(X(P.d[i1]), Y(P.v[i1])); g.lineTo(X(lv.d), Y(lv.v)); g.stroke(); g.setLineDash([]); g.fillStyle = '#12b886'; g.beginPath(); g.arc(X(lv.d), Y(lv.v), 3.5, 0, 7); g.fill(); }
+    g.restore();
+    g.save(); g.beginPath(); g.rect(L, y2t, W - L - R, h2 + 1); g.clip();
+    line(function (i) { return P.dd[i]; }, Y2, 'rgba(240,68,82,.85)', 1, Y2(0));
+    g.restore();
+    // 폭락 번호(아래 칸 저점)
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.font = 'bold 10.5px ' + (css('--font') || 'sans-serif');
+    var lastLab = -99;
+    v0.cr.forEach(function (x) {
+      var d = dn(x.t[0]); if (d < t0 || d > t1) return;
+      var xx = X(d), yy = Math.min(y2t + h2 - 12, Y2(Math.max(dmin, x.mdd)) + 2);
+      if (xx - lastLab < 14) return; lastLab = xx;
+      g.fillStyle = x.n === S.open ? '#e5383b' : txt; g.fillText(String(x.n), xx, yy);
+    });
+    g.strokeStyle = grid; g.strokeRect(L + .5, T + .5, W - L - R - 1, h1 - 1);
+  }
+  function tip(ev) {
+    var G = S.geo, P = S.px[S.k], tp = $('cr-tip'); if (!G || !P || !tp) return;
+    var rc = $('cr-chart').getBoundingClientRect(), e = ev.touches ? ev.touches[0] : ev, mx = e.clientX - rc.left, my = e.clientY - rc.top;
+    if (mx < G.L || mx > G.W - G.R) { tp.style.display = 'none'; return; }
+    var d = G.t0 + (mx - G.L) / (G.W - G.L - G.R) * (G.t1 - G.t0), i = Math.min(G.i1, Math.max(G.i0, lb(P.d, d)));
+    if (i > G.i0 && Math.abs(P.d[i - 1] - d) < Math.abs(P.d[i] - d)) i--;
+    var day = ds(P.d[i]), hit = I().cr.filter(function (x) { return day >= x.h[0] && day <= (x.rec || '9999'); })[0];
+    var h = '<b>' + kd(day) + '</b><div><span>' + esc(I().name) + '</span><em>' + num(P.v[i]) + '</em></div><div><span>최고가 대비</span><em>' + pct(P.dd[i]) + '</em></div>';
+    if (hit) h += '<i>#' + hit.n + ' ' + esc(evName(hit)) + (day <= hit.t[0] ? ' · 하락 중' : ' · 회복 중') + '</i>';
+    tp.innerHTML = h; tp.style.display = 'block';
+    var bw = $('cr-chartbox').clientWidth, x = G.X(P.d[i]);
+    tp.style.left = Math.max(0, Math.min(bw - tp.offsetWidth - 4, x + (x > bw / 2 ? -tp.offsetWidth - 12 : 12))) + 'px';
+    tp.style.top = Math.max(0, Math.min(G.y2t + G.h2 - tp.offsetHeight, my - tp.offsetHeight / 2)) + 'px';
+  }
+  function zoomTo(n) {
+    var x = I().cr[n - 1], P = S.px[S.k]; if (!x) return;
+    var a = dn(x.h[0]), c = x.rec ? dn(x.rec) : (P ? P.d[P.d.length - 1] : dn(I().last[0])), m = Math.max(30, Math.round((c - a) * 0.15));
+    S.win = [a - m, c + m]; S.open = n; tabs(); chart(); list();
+    var b = $('cr-chartbox'); if (b && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function detailAll() { if (!S.d) return; tabs(); summary(); list(); corr(); chart(); pxLoad(S.k).then(function () { if (active()) chart(); }); }
+  function render() {
+    if (!S.d) return;
+    if (!S.d.idx[S.k]) S.k = DEF.k;
+    if (S.open && !I().cr[S.open - 1]) S.open = 0;
+    kpis(); counts(); detailAll(); xev(); tags();
+  }
+  function pick(k, keepOpen) {
+    if (!S.d || !S.d.idx[k]) return;
+    if (k !== S.k) { S.k = k; S.win = null; if (!keepOpen) S.open = 0; S.b = 'all'; }
+    kpis(); counts(); detailAll();
+  }
+
+  /* ── 실시간 지금 값 (Worker GET /qs · 열려 있는 동안 1분마다 · 실패하면 점점 늦게) ── */
+  function epGet() { if (S.ep !== null) return Promise.resolve(S.ep); return (window.mdLoad ? window.mdLoad('counter.json') : Promise.resolve(null)).then(function (c) { S.ep = c && c.endpoint ? String(c.endpoint).replace(/\/$/, '') : ''; return S.ep; }, function () { S.ep = ''; return ''; }); }
+  function liveFetch() {
+    if (S.liveBusy || !S.d) return S.liveBusy;
+    var syms = S.d.order.map(function (k) { return SYM[k]; });
+    S.liveBusy = epGet().then(function (ep) {
+      if (!ep) throw new Error('no endpoint');
+      return Promise.race([fetch(ep + '/qs?s=' + syms.map(encodeURIComponent).join(','), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }),
+        new Promise(function (_, j) { setTimeout(function () { j(new Error('timeout')); }, 9000); })]);
+    }).then(function (j) {
+      var n = 0; syms.forEach(function (s) { var q = j && j.q && j.q[s]; if (q && q.rp > 0 && q.d) { S.live[s] = { rp: +q.rp, d: String(q.d), pc: +q.pc || null }; n++; } });
+      if (n) { S.liveAt = Date.now(); S.liveErr = 0; } else S.liveErr++;
+    }).catch(function () { S.liveErr++; }).then(function () { S.liveBusy = null; if (active() && S.d) { kpis(); summary(); chart(); } });
+    return S.liveBusy;
+  }
+  function liveLoop() {
+    clearTimeout(S.liveTimer); S.liveTimer = null;
+    if (!active()) return;
+    if (!document.hidden) liveFetch();
+    S.liveTimer = setTimeout(liveLoop, S.liveErr ? Math.min(600e3, 60e3 * Math.pow(2, S.liveErr)) : 60e3);
+  }
+
+  async function load() {
+    if (!window.mdLoad) return;
+    var d = await window.mdLoad('crash.json').catch(function () { return null; });
+    if (d && d.idx && d.order) {
+      if (S.d && S.d.updated === d.updated) return;
+      if (S.d) S.px = {};
+      S.d = d; render();
+    } else if (!S.d) $('cr-kpis').innerHTML = '<p class="cr-empty">자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>';
+  }
+  window.crRender = function () {
+    if (!active()) { clearInterval(S.timer); S.timer = null; clearTimeout(S.liveTimer); S.liveTimer = null; return; }
+    if (!S.loading) S.loading = load().then(function () { if (!S.liveTimer) liveLoop(); }).finally(function () { setTimeout(function () { S.loading = null; }, 5 * 60 * 1000); });
+    if (S.d) render();
+    if (!S.timer) S.timer = setInterval(function () {   /* 열려 있는 동안 30분마다 새 자료 확인 */
+      if (!active()) { clearInterval(S.timer); S.timer = null; return; }
+      if (!document.hidden) { S.loading = null; load(); }
+    }, 30 * 60 * 1000);
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && active() && Date.now() - S.liveAt > 55e3) liveLoop(); });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('#page-crash')) return;
+    var b;
+    if ((b = t.closest('[data-ck]'))) { var bk = b.getAttribute('data-cb'); pick(b.getAttribute('data-ck')); S.b = bk === 'c10' ? 'all' : bk; S.open = 0; tabs(); list();
+      if (bk === 'c10') { var cb = $('cr-corr-box'); if (cb) { cb.open = true; if (cb.scrollIntoView) cb.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+      else { var lt = $('cr-list'); if (lt && lt.scrollIntoView) lt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+    if ((b = t.closest('.cr-kpi[data-k], #cr-idx [data-k]'))) { pick(b.getAttribute('data-k')); return; }
+    if ((b = t.closest('#cr-rng [data-r]'))) { S.r = b.getAttribute('data-r'); S.win = null; tabs(); chart(); return; }
+    if (t.closest('#cr-unzoom')) { S.win = null; tabs(); chart(); return; }
+    if ((b = t.closest('#cr-bk [data-b]'))) { S.b = b.getAttribute('data-b'); S.open = 0; tabs(); list(); return; }
+    if ((b = t.closest('[data-zoom]'))) { zoomTo(+b.getAttribute('data-zoom')); return; }
+    if (t.closest('[data-close]')) { S.open = 0; list(); chart(); return; }
+    if ((b = t.closest('[data-xk]'))) { var xn = +b.getAttribute('data-xn'); pick(b.getAttribute('data-xk')); S.open = xn; list(); chart(); var r = document.querySelector('#cr-list tr[data-n="' + xn + '"]'); if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (t.closest('a')) return;
+    if ((b = t.closest('#cr-list tr.cr-row'))) { var n = +b.getAttribute('data-n'); S.open = S.open === n ? 0 : n; list(); chart(); return; }
+    if (t.closest('#cr-chart') && S.geo && S.px[S.k] && Date.now() - (S.touchAt || 0) > 800) {
+      var G = S.geo, rc = $('cr-chart').getBoundingClientRect(), d = ds(Math.round(G.t0 + (e.clientX - rc.left - G.L) / (G.W - G.L - G.R) * (G.t1 - G.t0)));
+      var hit = I().cr.filter(function (x) { return d >= x.h[0] && d <= (x.rec || '9999'); })[0];
+      if (hit) { S.open = hit.n; list(); chart(); var rr = document.querySelector('#cr-list tr[data-n="' + hit.n + '"]'); if (rr && rr.scrollIntoView) rr.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target; if (!t || !t.closest || (e.key !== 'Enter' && e.key !== ' ')) return;
+    var r = t.closest('#cr-list tr.cr-row'); if (!r) return;
+    e.preventDefault(); var n = +r.getAttribute('data-n'); S.open = S.open === n ? 0 : n; list(); chart();
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.id || !t.closest('#page-crash')) return;
+    if (t.id === 'cr-sort') { S.so = t.value; list(); return; }
+    if (t.id === 'cr-log') { S.lg = t.checked ? 1 : 0; chart(); return; }
+  });
+  function wire() {
+    var cv = $('cr-chart'); if (!cv || cv._w) return; cv._w = 1;
+    cv.addEventListener('mousemove', tip); cv.addEventListener('touchmove', tip, { passive: true });
+    cv.addEventListener('touchstart', function (e) { S.touchAt = Date.now(); tip(e); }, { passive: true });   /* 휴대폰: 눌러서 값 보기(목록으로 건너뛰지 않음) */
+    cv.addEventListener('mouseleave', function () { $('cr-tip').style.display = 'none'; });
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (active() && S.d) chart(); }, 150); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+  new MutationObserver(function () { if (S.d && active()) chart(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* 공유 링크·내 저장함 */
+  window.dcStateX = window.dcStateX || {};
+  window.dcStateX['market-crashes'] = {
+    get: function () { return { k: S.k, r: S.r, so: S.so, b: S.b, lg: S.lg, o: S.open }; },
+    set: function (v) {
+      if (!v) return;
+      S.k = SYM[v.k] ? v.k : DEF.k; S.r = /^(all|50|30|20|10|5)$/.test(v.r) ? v.r : DEF.r; S.so = /^(time|new|mdd|dur|rec)$/.test(v.so) ? v.so : DEF.so;
+      S.b = /^(all|c20|c30|c40|c50)$/.test(v.b) ? v.b : DEF.b; S.lg = v.lg == null ? 1 : v.lg ? 1 : 0; S.open = +v.o > 0 ? +v.o : 0; S.win = null;
+      if (S.d) render();
+    },
+    def: { k: DEF.k, r: DEF.r, so: DEF.so, b: DEF.b, lg: DEF.lg, o: 0 }
+  };
+  window.CRdebug = { S: S, load: load, pxLoad: pxLoad, render: render, chart: chart, cur: cur, nowDD: nowDD, state: state, dur: dur, pct: pct, liveFetch: liveFetch, zoomTo: zoomTo, sorted: sorted };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.crRender); else window.crRender();
+})();
 
 /* ════════════════════════════════════════
    [SEMIS] SOX와 NYSE 반도체 지수 분석 — data/semis/*.json (scripts/update_semis.py · Actions '반도체 지수 분석 갱신' 평일 2번·토요일)
@@ -27719,6 +28467,7 @@ function switchSubTab(tab, grpId, btn) {
   if (window.erRender) window.erRender();   /* [EARN] 실적발표 캘린더: 열리면 그리고, 다른 탭이면 자동 갱신 중지 */
   if (window.wrRender) window.wrRender();   /* [RATES] 전세계 금리: 열리면 그리고, 다른 탭이면 자동 갱신 중지 */
   if (window.fiRender) window.fiRender();   /* [FEDIND] 연준 금리 결정 지표: 열리면 그리고, 다른 탭이면 자동 갱신·실시간 선물 멈춤 */
+  if (window.crRender) window.crRender();   /* [CRASH] 미국과 한국 증시의 대폭락: 열리면 그리고, 다른 탭이면 자동 갱신·실시간 값 멈춤 */
   if (window.smRender) window.smRender();   /* [SEMIS] 반도체 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
   if (window.uxRender) window.uxRender();   /* [USIDX] 나스닥 100·S&P 500 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
   if (tab === 'aptrank' && window.apRender) window.apRender();
@@ -45938,6 +46687,7 @@ var YE = (function () {
     <button class="drop-item" id="drop-earn" onclick="switchSubTab('earn','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><rect x="2.3" y="3.4" width="13.4" height="12.3" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M2.3 7h13.4M5.8 1.9v2.8M12.2 1.9v2.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><rect x="5" y="11.4" width="1.7" height="2.6" rx="0.4" fill="currentColor"/><rect x="8.15" y="9.6" width="1.7" height="4.4" rx="0.4" fill="currentColor"/><rect x="11.3" y="8.4" width="1.7" height="5.6" rx="0.4" fill="currentColor"/></svg>실적발표 캘린더</button>
     <button class="drop-item" id="drop-rates" onclick="switchSubTab('rates','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><circle cx="9" cy="9" r="6.6" stroke="currentColor" stroke-width="1.2"/><path d="M2.6 9h12.8M9 2.4c1.8 1.9 2.6 4.1 2.6 6.6S10.8 13.7 9 15.6M9 2.4C7.2 4.3 6.4 6.5 6.4 9s.8 4.7 2.6 6.6" stroke="currentColor" stroke-width="0.9" opacity=".5"/><path d="M11.6 5.6 6.4 12.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6.6" cy="6.4" r="1.1" fill="currentColor"/><circle cx="11.4" cy="11.6" r="1.1" fill="currentColor"/></svg>전세계 금리</button>
     <button class="drop-item" id="drop-fedind" onclick="switchSubTab('fedind','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.4 15.4h13.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M3.2 12.6 7 9.4l3 1.6 4.8-5.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><circle cx="4.6" cy="6.2" r="1.15" fill="currentColor"/><circle cx="8" cy="4.6" r="1.15" fill="currentColor"/><circle cx="8" cy="7.4" r="1.15" fill="currentColor"/><circle cx="11.6" cy="3.4" r="1.15" fill="currentColor"/><path d="M13.2 9.2v4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11.6 10.8l1.6-1.6 1.6 1.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>연준 금리 결정 지표</button>
+    <button class="drop-item" id="drop-crash" onclick="switchSubTab('crash','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.4 15.4h13.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M2.8 9.6 5.4 6.2l2.2 1.6 2.4-3.6 1.4 6.4 1.6 1.2 2.4 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.4 10.6v3.6h-3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><rect x="9.6" y="2.6" width="3.2" height="12.8" rx=".6" fill="currentColor" opacity=".13"/></svg>미국과 한국 증시의 대폭락</button>
     <button class="drop-item" id="drop-semis" onclick="switchSubTab('semis','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><rect x="4.6" y="4.6" width="8.8" height="8.8" rx="1.6" stroke="currentColor" stroke-width="1.3"/><rect x="7.2" y="7.2" width="3.6" height="3.6" rx=".6" fill="currentColor" opacity=".55"/><path d="M7 4.6V2.4M11 4.6V2.4M7 15.6v-2.2M11 15.6v-2.2M4.6 7H2.4M4.6 11H2.4M15.6 7h-2.2M15.6 11h-2.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>SOX와 NYSE 반도체 지수 분석</button>
     <button class="drop-item" id="drop-usidx" onclick="switchSubTab('usidx','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><rect x="2.3" y="9.5" width="3" height="6" rx=".6" fill="currentColor" opacity=".55"/><rect x="7.5" y="6" width="3" height="9.5" rx=".6" fill="currentColor" opacity=".75"/><rect x="12.7" y="2.5" width="3" height="13" rx=".6" fill="currentColor"/><path d="M2 7.2 7.2 3.6l3.6 2.2L16 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/></svg>NASDAQ 100과 S&amp;P500 지수 분석</button>
     <div class="drop-parent" data-sub="ssres">

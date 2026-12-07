@@ -1290,7 +1290,7 @@ def t72_public_check(page, base, fail, routes):
 
 ADS_TAG = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8051182229751523'
 STATIC_PAGES = ('about/', 'terms/', 'privacy/', 'disclaimer/')
-AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx', 'fedind': 'fedind'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
+AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx', 'fedind': 'fedind', 'crash': 'crash'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
 HUB_GUIDE = ('me', 'pay', 'realty', 'capital')                              # 단계 해설 [HUB-GUIDE] 을 넣은 허브(영역)
 
 
@@ -5083,6 +5083,269 @@ def fedind_check(page, base, fail, errs, ignorable, local):
             fail('fedind', '연준 지표 자료가 %.0f시간 동안 갱신되지 않음 (update-fedind 워크플로 확인)' % age)
 
 
+CRASH_JS = """async () => {
+  const W = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 150 && !(window.CRdebug && CRdebug.S.d && CRdebug.S.px[CRdebug.S.k]); i++) await W(100);
+  const S = window.CRdebug && CRdebug.S;
+  if (!S || !S.d) return { err: '자료를 불러오지 못함' };
+  for (let i = 0; i < 120 && !S.liveAt; i++) await W(100);
+  const txt = el => el ? el.innerText.replace(/\\s+/g, ' ').trim() : null;
+  const o = { liveAt: S.liveAt, live: Object.keys(S.live), kpi: {}, cnt: [], idx: {}, xev: [], tags: [] };
+  document.querySelectorAll('.cr-kpi').forEach(b => { o.kpi[b.getAttribute('data-k')] = { v: txt(b.querySelector('.cr-kpi-v')), chip: txt(b.querySelector('.cr-chip')), on: b.classList.contains('on') }; });
+  document.querySelectorAll('#cr-cnt [data-ck]').forEach(b => o.cnt.push([b.getAttribute('data-ck'), b.getAttribute('data-cb'), b.textContent.trim()]));
+  const canvasInk = () => { const c = document.getElementById('cr-chart'), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 64) if (d[i] > 0) n++; return n; };
+  for (const k of S.d.order) {
+    document.querySelector('#cr-idx [data-k="' + k + '"]').click();
+    for (let i = 0; i < 150 && !S.px[k]; i++) await W(100);
+    await W(150);
+    const rows = [...document.querySelectorAll('#cr-list tr.cr-row')].map(r => ({ n: +r.getAttribute('data-n'), ev: txt(r.children[1].querySelector('b')), d: r.children[2].firstChild.textContent.trim(),
+      mdd: txt(r.children[3]), dur: txt(r.children[4]), rec: txt(r.children[5]), peh: txt(r.children[6]), pet: txt(r.children[7]) }));
+    const x = { rows, ink: canvasInk(), geo: !!S.geo, sum: txt(document.getElementById('cr-sum')), corrN: document.querySelectorAll('#cr-corr tr').length, src: txt(document.getElementById('cr-src')) };
+    // 가장 세부 구간이 많은 폭락 열기 → 사유·세부 구간·참고 자료
+    const many = S.d.idx[k].cr.reduce((a, c) => (c.legs ? c.legs.length : 0) > (a && a.legs ? a.legs.length : 0) ? c : a, S.d.idx[k].cr[0]);
+    const row = document.querySelector('#cr-list tr.cr-row[data-n="' + many.n + '"]'); row.click(); await W(120);
+    const det = document.querySelector('#cr-list tr.cr-det');
+    x.det = { n: many.n, why: det && det.querySelector('.cr-why') ? det.querySelector('.cr-why').textContent : null, auto: !!(det && det.querySelector('.cr-auto')),
+              legs: det ? det.querySelectorAll('.cr-legs tr').length : -1, links: det ? det.querySelectorAll('.cr-links a').length : -1, facts: det ? txt(det.querySelector('.cr-facts')) : null };
+    det.querySelector('[data-zoom]').click(); await W(150);
+    x.win = S.win ? S.win.slice() : null; x.unzoom = !document.getElementById('cr-unzoom').hidden; x.inkZoom = canvasInk();
+    // 차트 손가락 값(확대한 화면 — 한 칸이 하루보다 짧게): 그 폭락의 저점 날 위치
+    if (S.geo) {
+      const cv = document.getElementById('cr-chart'), rc = cv.getBoundingClientRect(), day = Math.round(Date.parse(many.t[0]) / 864e5);
+      cv.dispatchEvent(new MouseEvent('mousemove', { clientX: rc.left + S.geo.X(day), clientY: rc.top + S.geo.T + 30, bubbles: true }));
+      await W(50);
+      x.tip = txt(document.getElementById('cr-tip')); x.tipDay = many.t[0]; x.dpp = (S.geo.t1 - S.geo.t0) / (S.geo.W - S.geo.L - S.geo.R);
+    }
+    document.getElementById('cr-unzoom').click(); await W(80);
+    x.winAfter = S.win;
+    o.idx[k] = x;
+  }
+  // 구간 거르기·정렬 (다우)
+  document.querySelector('#cr-idx [data-k="dji"]').click(); await W(300);
+  document.querySelector('#cr-bk [data-b="c40"]').click(); await W(80);
+  o.c40 = [...document.querySelectorAll('#cr-list tr.cr-row')].map(r => +r.getAttribute('data-n'));
+  document.querySelector('#cr-bk [data-b="all"]').click(); await W(50);
+  const sel = document.getElementById('cr-sort'); sel.value = 'mdd'; sel.dispatchEvent(new Event('change', { bubbles: true })); await W(80);
+  o.byMdd = [...document.querySelectorAll('#cr-list tr.cr-row')].map(r => +r.getAttribute('data-n'));
+  sel.value = 'rec'; sel.dispatchEvent(new Event('change', { bubbles: true })); await W(80);
+  o.byRec = [...document.querySelectorAll('#cr-list tr.cr-row')].map(r => +r.getAttribute('data-n'));
+  sel.value = 'time'; sel.dispatchEvent(new Event('change', { bubbles: true })); await W(50);
+  // 횟수 표 숫자 → 그 지수·구간
+  document.querySelector('#cr-cnt [data-ck="spx"][data-cb="c50"]').click(); await W(300);
+  o.cntClick = { k: S.k, b: S.b, rows: [...document.querySelectorAll('#cr-list tr.cr-row')].map(r => +r.getAttribute('data-n')) };
+  // 같은 사건 표 · 원인별
+  document.querySelectorAll('#cr-x tbody tr').forEach(tr => o.xev.push([...tr.children].map(td => txt(td))));
+  const xc = document.querySelector('#cr-x [data-xk="ixic"]');
+  if (xc) { const xk = xc.getAttribute('data-xk'), xn = +xc.getAttribute('data-xn'); xc.click(); await W(300); o.xClick = [xk, xn, S.k, S.open]; }
+  document.querySelectorAll('#cr-tags .cr-tg').forEach(t => o.tags.push(txt(t.querySelector('.cr-tg-h'))));
+  // 공유 상태
+  const X = window.dcStateX && window.dcStateX['market-crashes'];
+  X.set({ k: 'sox', r: '10', so: 'new', b: 'c30', lg: 0, o: 4 }); await W(300);
+  o.st = X.get(); o.stRows = [...document.querySelectorAll('#cr-list tr.cr-row')].map(r => +r.getAttribute('data-n')); o.stLog = document.getElementById('cr-log').checked; o.stDet = !!document.querySelector('#cr-list tr.cr-det');
+  X.set({ k: 'zzz', r: '7', so: 'x', b: 'c99', lg: 1, o: -2 }); await W(200);
+  o.st2 = X.get();
+  X.set(X.def); await W(200);
+  return o;
+}"""
+
+
+def crash_check(page, base, fail, errs, ignorable, local):
+    """[CRASH] 미국과 한국 증시의 대폭락 (/market-crashes/) — 카드(지금 낙폭 · 실시간: 로컬 가짜 시세 / 배포 Worker /qs) · 횟수 표 = 자료 · 지수마다 목록 줄 = 자료(날짜·낙폭·기간·회복·PER 칸)
+    · 차트 그림·손가락 값 = 일별 파일 · 사유·세부 구간·참고 자료 · 확대/전체 · 구간 거르기·정렬 · 같은 사건 표 · 원인별 횟수 · 공유 상태 · 휴대폰(360·390) 넘침·카드 줄 · 콘솔 · 배포 신선도"""
+    import datetime as _dt
+    errs.clear()
+    rd = (lambda p: json.load(open(os.path.join(ROOT, 'data', p), encoding='utf-8'))) if local else (lambda p: json.loads(http_text(base + 'data/' + p)))
+    d = rd('crash.json')
+    O = d['order']
+    px = {}
+    for k in O:
+        o = rd('crash/%s.json' % k)
+        cur, rows = _dt.date.fromisoformat(o['s']), []
+        for i, (g, v) in enumerate(zip(o['d'], o['v'])):
+            cur = cur + _dt.timedelta(days=g) if i else cur
+            rows.append((cur.isoformat(), v))
+        px[k] = rows
+    from decimal import Decimal as _D, ROUND_HALF_UP as _HU
+    def pc(v, nd=1):   # 화면 pct(): JS toFixed(가운데면 절댓값이 큰 쪽) — 파이썬 반올림(짝수 쪽)과 다름
+        if v is None:
+            return '—'
+        s = str(abs(_D(v)).quantize(_D(1).scaleb(-nd), rounding=_HU))
+        return ('−' if v < 0 and float(s) != 0 else '+' if v > 0 and float(s) != 0 else '') + s + '%'
+    def dur(n):
+        if n < 60:
+            return f'{n}일'
+        m = int(n / 30.4375 + 0.5); y, mm = divmod(m, 12)
+        return ((f'{y}년' if y else '') + (' ' if y and mm else '') + (f'{mm}개월' if mm else ''))
+    SYM = {'kospi': '^KS11', 'spx': '^GSPC', 'ixic': '^IXIC', 'sox': '^SOX', 'dji': '^DJI'}
+    fake = {}
+    if local:   # 가짜 실시간: 코스피 = 다음 날 · 자료 마지막 × 0.9 / S&P 500 = 자료와 같은 날(쓰지 않아야) / 나스닥 = 없음 / 반도체 = 최고가 위 / 다우 = 다음 날 × 0.95
+        nx = lambda s: (_dt.date.fromisoformat(s) + _dt.timedelta(days=1)).isoformat()
+        I = d['idx']
+        fake = {'^KS11': {'rp': round(I['kospi']['last'][1] * 0.9, 2), 'd': nx(I['kospi']['last'][0])}, '^GSPC': {'rp': round(I['spx']['last'][1] * 1.3, 2), 'd': I['spx']['last'][0]},
+                '^IXIC': None, '^SOX': {'rp': round(I['sox']['now']['ath'][1] * 1.01, 2), 'd': nx(I['sox']['last'][0])}, '^DJI': {'rp': round(I['dji']['last'][1] * 0.95, 2), 'd': nx(I['dji']['last'][0])}}
+        def h(route):
+            route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}, body=json.dumps({'at': int(time.time()), 'q': fake}))
+        page.route(re.compile(r'.*/qs\?s=.*'), h)
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(base + 'market-crashes/', wait_until='load'); page.wait_for_timeout(500)
+    o = page.evaluate(CRASH_JS)
+    if o.get('err'):
+        fail('crash', o['err']); return
+    I = d['idx']
+    # 실시간
+    if not o['liveAt'] or len(o['live']) < (4 if local else 4):
+        fail('crash', '실시간 지금 값(Worker /qs)을 받지 못함 %s' % o['live'])
+    for k in O:
+        v = I[k]; ath = v['now']['ath'][1]
+        q = fake.get(SYM[k]) if local else None
+        if local:
+            use = q and q['d'] > v['last'][0]
+            val = q['rp'] if use else v['last'][1]
+            want = 0.0 if val >= ath else (val / ath - 1) * 100
+        else:
+            want = None
+        got = o['kpi'].get(k, {}).get('v') or ''
+        if want is not None and not got.startswith(pc(want)):
+            fail('crash', '%s 카드 지금 낙폭 %s ≠ %s (실시간 %s)' % (v['name'], got, pc(want), q))
+        last = v['cr'][-1]
+        chip = o['kpi'][k]['chip'] or ''
+        if last.get('on') and last.get('dn') and not chip.startswith('폭락 진행 중'):
+            fail('crash', '%s 진행 중 폭락인데 카드 표시 %s' % (v['name'], chip))
+        if not last.get('on') and chip.startswith('폭락'):
+            fail('crash', '%s 진행 중 폭락이 없는데 카드 표시 %s' % (v['name'], chip))
+    if local and not o['kpi']['sox']['chip'].startswith(('폭락 진행 중', '고점 회복 중', '최고가 근처')):
+        fail('crash', '반도체 카드(가짜 실시간 = 최고가 위) 표시 %s' % o['kpi']['sox'])
+    # 횟수 표
+    want = [[k, b, str(I[k]['cnt'][b])] for k in O for b in ('c10', 'c20', 'c30', 'c40', 'c50')]
+    if o['cnt'] != want:
+        fail('crash', '횟수 표 ≠ 자료 %s / %s' % (o['cnt'][:6], want[:6]))
+    # 지수마다 목록
+    for k in O:
+        v, x = I[k], o['idx'][k]
+        P = dict(px[k])
+        if [r['n'] for r in x['rows']] != [c['n'] for c in v['cr']]:
+            fail('crash', '%s 목록 줄 ≠ 자료 %s' % (v['name'], [r['n'] for r in x['rows']])); continue
+        for r, c in zip(x['rows'], v['cr']):
+            nm = (d['ev'].get(c.get('ev')) or {}).get('name') or '사유 정리 전 (자동 감지)'
+            exp_d = c['h'][0].replace('-', '.') + ' → ' + c['t'][0].replace('-', '.')
+            if not r['ev'].endswith(nm) or r['d'] != exp_d or r['mdd'] != pc(c['mdd']) or r['dur'] != dur(c['dd']):
+                fail('crash', '%s #%d 줄 ≠ 자료 %s / %s %s %s %s' % (v['name'], c['n'], r, nm, exp_d, pc(c['mdd']), dur(c['dd']))); break
+            if c.get('rec'):
+                if not r['rec'].startswith(c['rec'].replace('-', '.')) or ('고점부터 ' + dur(c['rt'])) not in r['rec']:
+                    fail('crash', '%s #%d 고점 회복 칸 %s' % (v['name'], c['n'], r['rec'])); break
+            elif not r['rec'].startswith('아직'):
+                fail('crash', '%s #%d 진행 중 회복 칸 %s' % (v['name'], c['n'], r['rec'])); break
+            for w, cell in (('h', r['peh']), ('t', r['pet'])):
+                p = (c.get('pe') or {}).get(w)
+                if not p:
+                    exp = '자료 없음'
+                else:
+                    exp = ''
+                    if p.get('t') is not None or p.get('f') is not None:
+                        exp = ('%.1f' % p['t'] if p.get('t') is not None else '—') + ' · ' + ('%.1f' % p['f'] if p.get('f') is not None else '—')
+                        if p.get('f') is not None and p.get('ft'):
+                            exp += ' 선행 ' + {'r': '실제', 'm': '실제+예상', 'c': '당시 예상'}[p['ft']]
+                    else:
+                        exp = '자료 없음'
+                    if p.get('ref'):
+                        exp += ' S&P 500 참고 %.1f' % p['ref']['t'] + (' · %.1f' % p['ref']['f'] if p['ref'].get('f') is not None else '')
+                if (cell or '').replace(' ', '') != exp.replace(' ', ''):
+                    fail('crash', '%s #%d %s PER 칸 %s ≠ %s' % (v['name'], c['n'], '고점' if w == 'h' else '저점', cell, exp)); break
+        if not x['geo'] or x['ink'] < 300:
+            fail('crash', '%s 차트가 그려지지 않음 (ink %s)' % (v['name'], x['ink']))
+        if x['corrN'] != max(1, len(v['corr'])):
+            fail('crash', '%s 조정 목록 줄 %d ≠ %d' % (v['name'], x['corrN'], len(v['corr'])))
+        if v['src'] not in (x['src'] or '') and v['src'].replace('&', '&') not in (x['src'] or ''):
+            fail('crash', '%s 자료 출처 글 %s' % (v['name'], (x['src'] or '')[:80]))
+        # 손가락 값 = 일별 종가
+        if x.get('tip') is not None:   # 손가락 값 = 그 날짜의 일별 종가 · 날짜는 가리킨 곳에서 한 칸(화면 1px = dpp 일) 안
+            mm = re.match(r'^(\d{4})\.(\d{2})\.(\d{2}) ', x['tip'])
+            td_ = '%s-%s-%s' % mm.groups() if mm else None
+            far = abs((_dt.date.fromisoformat(td_) - _dt.date.fromisoformat(x['tipDay'])).days) if td_ else 1e9
+            if not td_ or td_ not in P or ('{:,.2f}'.format(P[td_])) not in x['tip'] or far > x['dpp'] + 2:
+                fail('crash', '%s 차트 손가락 값 %s · 가리킨 날 %s (1px = %.1f일)' % (v['name'], x['tip'][:80], x['tipDay'], x.get('dpp') or 0))
+            elif ('최고가 대비 ' + pc((P[td_] / max(r_[1] for r_ in px[k] if r_[0] <= td_) - 1) * 100)) not in x['tip']:   # 아래 칸 낙폭 = 그날까지 최고 종가 대비
+                fail('crash', '%s 차트 손가락 낙폭 %s ≠ 그날까지 최고가 대비' % (v['name'], x['tip'][:80]))
+        else:
+            fail('crash', '%s 차트 손가락 값이 나오지 않음' % v['name'])
+        # 사유·세부 구간·참고 자료
+        c = v['cr'][x['det']['n'] - 1]; e = d['ev'].get(c.get('ev'))
+        if e and x['det']['why'] != e['why']:
+            fail('crash', '%s #%d 사유 글 ≠ 자료' % (v['name'], c['n']))
+        if not e and not x['det']['auto']:
+            fail('crash', '%s #%d 사유 없는 폭락 안내 없음' % (v['name'], c['n']))
+        if x['det']['legs'] != len(c.get('legs') or []) or (e and x['det']['links'] != len(e['src'])):
+            fail('crash', '%s #%d 세부 구간 %d/%d · 참고 자료 %d' % (v['name'], c['n'], x['det']['legs'], len(c.get('legs') or []), x['det']['links']))
+        if pc(c['mdd'], 2) not in (x['det']['facts'] or '') or ('{:,.2f}'.format(c['t'][1])) not in (x['det']['facts'] or ''):
+            fail('crash', '%s #%d 상세 숫자 %s' % (v['name'], c['n'], (x['det']['facts'] or '')[:120]))
+        # 확대
+        a = _dt.date.fromisoformat(c['h'][0]).toordinal() - 719163
+        cc = (_dt.date.fromisoformat(c['rec']).toordinal() - 719163) if c.get('rec') else (_dt.date.fromisoformat(px[k][-1][0]).toordinal() - 719163)
+        m = max(30, _math.floor((cc - a) * 0.15 + 0.5))   # 화면: Math.max(30, Math.round((c − a) × 0.15))
+        if not x['win'] or abs(x['win'][0] - (a - m)) > 1 or abs(x['win'][1] - (cc + m)) > 1 or not x['unzoom'] or x['winAfter'] or x['inkZoom'] < 300:
+            fail('crash', '%s #%d 차트에서 보기(확대) %s / %s · 전체 보기 %s' % (v['name'], c['n'], x['win'], [a - m, cc + m], x['winAfter']))
+    # 구간 거르기·정렬
+    dj = I['dji']['cr']
+    if o['c40'] != [c['n'] for c in dj if c['b'] == 'c40']:
+        fail('crash', '다우 −40~−50%% 거르기 %s' % o['c40'])
+    if o['byMdd'] != [c['n'] for c in sorted(dj, key=lambda c: c['mdd'])]:
+        fail('crash', '다우 낙폭 순 정렬 %s' % o['byMdd'][:6])
+    if o['byRec'] != [c['n'] for c in sorted(dj, key=lambda c: -(1e9 if c.get('on') else c['rt']))]:
+        fail('crash', '다우 회복 오래 걸린 순 %s' % o['byRec'][:6])
+    if o['cntClick'] != {'k': 'spx', 'b': 'c50', 'rows': [c['n'] for c in I['spx']['cr'] if c['b'] == 'c50']}:
+        fail('crash', '횟수 표 숫자 누르기 → 그 지수·구간 %s' % o['cntClick'])
+    # 같은 사건 표
+    if len(o['xev']) != len(d['xev']):
+        fail('crash', '같은 사건 표 줄 %d ≠ %d' % (len(o['xev']), len(d['xev'])))
+    else:
+        for row, r in zip(o['xev'], d['xev']):
+            want = [pc(r['v'][k]['mdd']) if k in r['v'] else '—' for k in O]
+            if row[1:] != want:
+                fail('crash', '같은 사건 %s 칸 %s ≠ %s' % (r['ev'], row[1:], want)); break
+    if o.get('xClick') and (o['xClick'][2] != o['xClick'][0] or o['xClick'][3] != o['xClick'][1]):
+        fail('crash', '같은 사건 칸 누르기 → 그 지수 폭락 열기 %s' % o.get('xClick'))
+    # 원인별 횟수
+    T = {}
+    for k in O:
+        for c in I[k]['cr']:
+            for t in ((d['ev'].get(c.get('ev')) or {}).get('tag') or ['사유 정리 전']):
+                T.setdefault(t, []).append(c['mdd'])
+    got = {}
+    for t in o['tags']:
+        mm = re.match(r'^(.+?) (\d+)번 · 평균 (\S+)$', t or '')
+        if mm:
+            got[mm.group(1)] = (int(mm.group(2)), mm.group(3))
+    want = {t: (len(v_), pc(sum(v_) / len(v_))) for t, v_ in T.items()}
+    if got != want:
+        fail('crash', '원인별 횟수 ≠ 자료 %s / %s' % (sorted(got.items())[:3], sorted(want.items())[:3]))
+    # 공유 상태
+    if o['st'] != {'k': 'sox', 'r': '10', 'so': 'new', 'b': 'c30', 'lg': 0, 'o': 4} or o['stRows'] != [c['n'] for c in sorted(I['sox']['cr'], key=lambda c: -c['n']) if c['b'] == 'c30'] or o['stLog'] or not o['stDet']:
+        fail('crash', '공유 상태 되살리기 %s rows %s log %s det %s' % (o['st'], o['stRows'], o['stLog'], o['stDet']))
+    if o['st2'] != {'k': 'kospi', 'r': 'all', 'so': 'time', 'b': 'all', 'lg': 1, 'o': 0}:
+        fail('crash', '공유 상태 잘못된 값 바로잡기 %s' % o['st2'])
+    # 휴대폰
+    for w in (360, 390):
+        page.set_viewport_size({'width': w, 'height': 800}); page.wait_for_timeout(350)
+        r = page.evaluate("""() => { const tr = document.querySelector('#cr-cnt tbody tr'), lr = document.querySelector('#cr-list tr.cr-row');
+          return [document.documentElement.scrollWidth, innerWidth, tr && getComputedStyle(tr).display, lr && getComputedStyle(lr).display,
+                  Math.max(...[...document.querySelectorAll('#page-crash .cr-tbl')].map(t => t.getBoundingClientRect().width - t.closest('.cr-tbl-wrap').getBoundingClientRect().width))]; }""")
+        if r[0] > r[1] + 1:
+            fail('crash', '휴대폰(%d) 가로 넘침 %s' % (w, r))
+        if r[2] != 'grid' or r[3] != 'grid' or r[4] > 1:
+            fail('crash', '휴대폰(%d) 표가 카드 줄이 아니거나 칸 밖으로 넘침 %s' % (w, r))
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    for t in [t for t, u_ in errs if not ignorable(t, u_)][:3]:
+        fail('crash', '콘솔 오류: ' + t[:200])
+    if local:
+        page.unroute(re.compile(r'.*/qs\?s=.*'))
+    else:   # 자료 신선도: 원본 마지막 종가가 열흘 넘게 오래되면 갱신 멈춤
+        today = _dt.date.today()
+        for k in O:
+            lag = (today - _dt.date.fromisoformat(I[k]['last'][0])).days
+            if lag > 10:
+                fail('crash', '%s 마지막 종가 %s — %d일 동안 갱신되지 않음 (update-crash 워크플로 확인)' % (I[k]['name'], I[k]['last'][0], lag))
+
+
 def semis_check(page, base, fail, errs, ignorable):
     """[SEMIS] SOX와 NYSE 반도체 지수 분석 (/semiconductor-index/) — 화면 흐름 SEMIS_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류 · 자료 갱신 멈춤"""
     errs.clear()
@@ -5467,6 +5730,13 @@ def main():
         print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'fedind_test: 출력 없음', flush=True)
         if _r.returncode != 0:
             fail('fedind', '연준 지표 자료 검사 실패: ' + (' | '.join(l for l in _r.stdout.splitlines() if l.startswith('FAIL')) or _r.stderr.strip())[:400])
+
+    # [CRASH] 증시 대폭락: 판정 함수(지그재그·묶기·저점·회복·조정) · PER 계산 · data/crash.json = 일별 파일로 다시 계산 · 알려진 폭락 — 네트워크 없이
+    if not a.etf_audit:
+        _r = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'crash_test.py')], capture_output=True, text=True, timeout=300)
+        print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'crash_test: 출력 없음', flush=True)
+        if _r.returncode != 0:
+            fail('crash', '증시 대폭락 자료 검사 실패: ' + (' | '.join(l.strip() for l in _r.stdout.splitlines() if l.strip().startswith('실패')) or _r.stderr.strip())[:400])
 
     # [SEMIS] 반도체 지수 분석: data/semis/*.json 형식·기준일까지 = 파이프라인 게시본·기준일 뒤 PER = 가격 변화·기업 표·시가총액 단위 — 네트워크 없이
     if not a.etf_audit:
@@ -6542,6 +6812,10 @@ def main():
         if 'fed-indicators/' in paths:
             print('[5b-1] 연준 금리 결정 지표', flush=True)
             fedind_check(page, base, fail, errs, ignorable, local)
+        # [CRASH] 미국과 한국 증시의 대폭락 — 카드(지금 낙폭·실시간) · 횟수 표 · 지수마다 목록 = 자료 · 차트·손가락 값 = 일별 파일 · 사유·세부 구간 · 확대 · 거르기·정렬 · 같은 사건 · 원인별 · 공유 상태 · 휴대폰
+        if 'market-crashes/' in paths:
+            print('[5b-1b] 미국과 한국 증시의 대폭락', flush=True)
+            crash_check(page, base, fail, errs, ignorable, local)
         # [SEMIS] SOX와 NYSE 반도체 지수 분석 — 카드 = summary · 구성 종목 표(정렬·찾기·분야)·기업 상세(타일·14차트·기간 표·분기/연간)·PER 추이(요약 = summary·기간·선 끄기·설명창·기준일 뒤 표시)·SOXQ 상장선·공유 상태·주소 #·휴대폰 넘침
         if 'semiconductor-index/' in paths:
             print('[5b-2] 반도체 지수 분석', flush=True)

@@ -957,7 +957,36 @@ def autosum_fedind():
                 '위 카드·차트·확률은 페이지를 열 때 최신 자료로 다시 그려집니다.')
 
 
-AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind}
+
+def autosum_crash():
+    """[CRASH] 미국과 한국 증시의 대폭락 — 지수별 폭락 횟수(MDD 구간별)·가장 큰 폭락·지금 최고가 대비 · 지수별 큰 폭락 3개 · 고점을 아직 못 되찾은 폭락"""
+    r = _load('crash.json')
+    I, E, O = r.get('idx') or {}, r.get('ev') or {}, r.get('order') or []
+    if len(O) != 5 or any(not (I.get(k) or {}).get('cr') for k in O):
+        raise ValueError('crash.json 지수·폭락 부족')
+    from decimal import Decimal, ROUND_HALF_UP
+    r1 = lambda v: str(abs(Decimal(v)).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP))   # 화면 toFixed(1) 과 같은 반올림(가운데면 절댓값이 큰 쪽)
+    pc = lambda v: ('−' if v < 0 and r1(v) != '0.0' else '+' if v > 0 and r1(v) != '0.0' else '') + r1(v) + '%'
+    nm = lambda x: esc((E.get(x.get('ev')) or {}).get('name') or '사유 정리 전')
+    rows, li = [], []
+    for k in O:
+        v = I[k]; c = v['cnt']; w = min(v['cr'], key=lambda x: x['mdd'])
+        rows.append([esc(v['name']), (ymd_dot(v['first'][0]), 'n'), (f"{v['st']['n']}번", 'n'), (f"{c['c20']} · {c['c30']} · {c['c40']} · {c['c50']}", 'n'),
+                     (f"{c['c10']}번", 'n'), (f"{pc(w['mdd'])} ({w['h'][0][:4]}~{w['t'][0][:4]})", 'n'), (pc(v['now']['ddath']), 'n')])
+        top = sorted(v['cr'], key=lambda x: x['mdd'])[:3]
+        li.append(f"{esc(v['name'])}의 가장 큰 폭락: " + ', '.join(f"{nm(x)}({x['h'][0][:4]}~{x['t'][0][:4]}, {pc(x['mdd'])})" for x in top) + '.')
+    for k in O:
+        x = I[k]['cr'][-1]
+        if x.get('on'):
+            li.append(f"{esc(I[k]['name'])}: {ymd_ko(x['h'][0])} 고점 {x['h'][1]:,.2f} 뒤 아직 고점을 되찾지 못했습니다 — 지금까지 저점 {ymd_ko(x['t'][0])} {x['t'][1]:,.2f}({pc(x['mdd'])})"
+                      + (', 아직 20% 넘게 반등하지 못한 진행 중인 폭락입니다.' if x.get('dn') else '.'))
+    inner = _tbl(['지수', ('자료 시작', 'n'), ('폭락(−20%↑)', 'n'), ('−20 · −30 · −40 · −50%↑', 'n'), ('조정(−10~−20%)', 'n'), ('가장 큰 폭락', 'n'), ('지금 최고가 대비', 'n')], rows) + _ul(li)
+    return _sec('crash', '미국과 한국 증시의 대폭락 요약 — 지수별 폭락 횟수와 가장 큰 폭락', f'지수별 폭락 <small>{_when(r["updated"])} 갱신 · 자동 갱신</small>', inner,
+                '자료: 다음·네이버 금융(코스피), 야후 파이낸스(S&amp;P 500·나스닥 종합·필라델피아 반도체·다우 1992~), MeasuringWorth(다우 1896~1991) (data/crash.json). '
+                '폭락 = 종가 기준 고점 대비 20% 이상 하락(앞 고점을 되찾기 전에 더 낮은 저점이 나오면 하나로 묶음). 위 표·차트는 페이지를 열 때 최신 자료로 다시 그려집니다.')
+
+
+AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind, 'crash': autosum_crash}
 
 
 def autosum(key, src_text=None):
