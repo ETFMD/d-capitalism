@@ -1,0 +1,52 @@
+name: 증시 대폭락 자료 갱신
+
+# [CRASH] 미국과 한국 증시의 대폭락 (data/crash.json · data/crash/<지수>.json) — scripts/update_crash.py · 화면 /market-crashes/
+#  · 한국 장 마감 뒤(UTC 07:07 = 한국 16:07) · 미국 장 마감 뒤(UTC 21:41 = 미국 동부 16:41~17:41 · 한국 다음 날 06:41) · 토요일 한 번 더(빠진 실행 보충)
+#  · 코스피는 네이버 금융(안 되면 다음 금융) · 미국 지수는 야후 — 최근 400일을 받아 보관본에 이어 붙임(0.2% 넘게 다른 날이 5일 넘으면 보관본 그대로)
+#  · 폭락 판정·PER·사유 붙이기는 모두 이 스크립트 — 화면은 그리기만
+#  · 커밋 전 tests/crash_test.py — 하나라도 틀리면 커밋하지 않음(직전 자료 유지)
+#  · ECOS_API_KEY(선택 · GitHub Secrets): 한국은행 ECOS 인증키 — 없으면 공개 시험용 키로 코스피 PER 최근 10개월만 받음
+on:
+  schedule:
+    - cron: '7 7 * * 1-5'
+    - cron: '41 21 * * 1-5'
+    - cron: '17 3 * * 6'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/update_crash.py', 'scripts/crash_events.json', 'scripts/crash_pe.json', 'tests/crash_test.py', '.github/workflows/update-crash.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crash
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}   # 앞 실행을 기다린 실행도 시작 시점 main 최신본에서
+      - name: 지수 일별 종가 · 폭락 판정 · PER
+        run: python3 scripts/update_crash.py
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+      - name: 자료 검사
+        run: python3 tests/crash_test.py
+      - name: 변경된 경우에만 커밋
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
+          git add data/crash.json data/crash/
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "chore: 증시 대폭락 자료 갱신"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          exit 1
