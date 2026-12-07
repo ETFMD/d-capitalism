@@ -12,6 +12,9 @@
    · ⑨ SPXL 화면(/spxl-sma200/ 'SPXL SMA 200' · 원본 SPCFG · 2026-12-05): 기본값(= 시뮬레이터 라이브러리 #47) · 종목 칸 · 첫 시작 가능일 · 설명서 숫자 · ②·⑤ 를 SPXL 자료로
    · ⑩ 3종 SMA 백테스트([SMA3-ENG] SMB3 · 2026-12-06): 엔진 o.tax.due 연결부(SMB·SMBB — 없으면 예전과 같음 · 있으면 그 세액) · 계좌 하나 = 그 엔진 그대로 · 따로 = 계좌 합 ·
         합산 신고(그해 합계 차익 − 250만 × 22% · 이익 비율 몫 · 고정점) · 끝날 합산 세금 따로 다시 셈 · 화면 손잡이 = 각 화면 base() · 설명서 숫자(2026-12-04 까지)
+   · ⑪ 국내 결제일(SMB.krTab · 2026-12-07 — 한국 증권사(토스증권) 기준): 미국 거래일 → 미국 결제일(T+1 · 2024-05-28 전 T+2 · 2017-09-05 전 T+3 · 은행 휴일 건너뜀) → 다음 첫 한국 영업일(매매기준율 고시일)
+        = 시험의 독립 계산(따로 꺼낸 달력 · 하루씩 걸어 찾음)과 모든 거래일에서 같음 · 토스증권 안내 날짜 · 해마다 '12월 마지막 한국 영업일 전 미국 결제일'까지가 그해 · 자료 밖(끝 뒤·첫날 앞) ·
+        ②·⑧ 독립 검산의 절반은 국내 결제일 기준으로(엔진 = krTab · 검산 = 독립 계산) · 화면·설명서 숫자는 국내 결제일 기준
    · ⑧ 바닥 분할매수 덧붙이기([SMA200-BOT] SMBB · SOXL 화면 SXCFG.bot · 2026-12-01): 끄면 SMB.run·one 과 모든 값이 같음 · 시뮬 방식 = 주 전략 계좌 + 따로 든 SOXL 계산 · 실전·세금 검산(②)에 바닥 분할매수 거래까지 · 산 날 규칙 · 도우미(낙폭 · 선행 PER 이어 붙이기 · 그날 전 값)
    실패가 있으면 'FAIL …' 줄과 종료 코드 1 */
 'use strict';
@@ -86,6 +89,19 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   const J = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'etfcagr.json'), 'utf8')), X = {};
   for (const k of ['tqqq', 'qqq', 'spy', 'qld', 'sso', 'spxl']) X[k] = MBT.fromCagr(J.series[k.toUpperCase()]);
   const D = SMB.fromSeries(X), N = D.d.length, Fx = await MBT.fxData(), fx = MBT.fxFor(D.d, Fx);
+  /* ── 국내 결제일(2026-12-07 · SMB.krTab) 독립 계산 — 엔진과 다른 길: 시험이 따로 꺼낸 [MUHAN] 달력(tdayT) · 날짜를 하루씩 걸어 고시일 집합에서 찾음 ── */
+  const dStr = n => new Date(n * 864e5).toISOString().slice(0, 10), FXS = new Map(Fx.d.map((n, i) => [dStr(n), Fx.v[i]])), FX0 = dStr(Fx.d[0]), FX1 = dStr(Fx.d[Fx.d.length - 1]);
+  const dAdd = (s2, n) => new Date(Date.parse(s2 + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), dWd = s2 => new Date(s2 + 'T12:00:00Z').getUTCDay();
+  const bankT = s2 => { const md = s2.slice(5), w = dWd(s2), dd = +s2.slice(8); return (s2.slice(5, 7) === '10' && w === 1 && dd >= 8 && dd <= 14) || (md === '11-11' && w >= 1 && w <= 5) || (md === '11-12' && w === 1); };
+  const usSetT = s2 => { let n = s2 < '2017-09-05' ? 3 : s2 < '2024-05-28' ? 2 : 1, t = s2; while (n > 0) { t = dAdd(t, 1); if (tdayT(t) && !bankT(t)) n--; } return t; };
+  const krOneT = s2 => { const u = usSetT(s2); let k = u, got = null;
+    if (u >= FX0 && u < FX1) for (let i = 0; i < 14 && !got; i++) { k = dAdd(k, 1); if (FXS.has(k)) got = k; }   /* 14일 안에 고시일이 없으면 자료 구멍 → 평일 규칙 */
+    if (!got) { k = u; do k = dAdd(k, 1); while (dWd(k) === 0 || dWd(k) === 6 || k.slice(5) === '01-01' || k.slice(5) === '12-25'); }
+    let fb = Fx.v[0]; if (!got && u >= FX0) { let t = k; for (let i = 0; i < 20000 && !FXS.has(t); i++) t = dAdd(t, -1); fb = FXS.has(t) ? FXS.get(t) : Fx.v[0]; }   /* 그날까지의 마지막 값 */
+    return { u, k: got || k, fx: got ? FXS.get(got) : fb }; };
+  const KRC = new Map();
+  const krOf = D2 => { let x = KRC.get(D2); if (!x) { const r = D2.d.map(krOneT); x = { eng: SMB.krTab(D2.d, Fx.d, Fx.v), ref: { y: r.map(z => +z.k.slice(0, 4)), fx: r.map(z => z.fx), k: r.map(z => z.k), u: r.map(z => z.u) } }; KRC.set(D2, x); } return x; };
+  let NKR = 0, NMOVED = 0;   /* 국내 결제일 기준으로 검산한 번 수 · 그 가운데 귀속 해가 미국 결제일 기준과 달라진 매도 수 */
   check('실제 일봉: 상장 뒤 빠진 날 0', D.gaps.length === 0, D.gaps.slice(0, 5));
   check('실제 일봉: 달력 밖 날 0', D.extra.length === 0, D.extra.slice(0, 5));
   check('실제 일봉: SQQQ 없음(0)', D.px.sqqq.every(v => v === 0));
@@ -99,9 +115,11 @@ const pick = a => a[Math.floor(rnd() * a.length)];
   /* ── ② 실전·세금 독립 검산 — recheck(자료, 환율, 횟수, 손잡이 만들기, 이름 앞글자) · TQQQ 자료(여기) · SOXL 자료(⑥) ── */
   const recheck = (D, fx, NR, gen, tag, XB) => {   /* XB = { run(D, p, o) · bot(D) → o.bot · n(지나간 단계 수) } — 바닥 분할매수(SMBB) 검산 (⑧) */
   const N = D.d.length;
+  let KRr = null;   /* 홀수 번째(t % 2 === 1)는 국내 결제일 기준(2026-12-07): 엔진엔 SMB.krTab(krOf(D).eng) · 검산은 시험의 독립 계산(krOf(D).ref) */
   const sIdx = i => i + (D.d[i] < '2024-05-28' ? 2 : 1);
-  const yr = i => { const j = sIdx(i); if (j < N) return +D.d[j].slice(0, 4); const t = new Date(D.d[N - 1] + 'T12:00:00Z'); let m = j - (N - 1); while (m > 0) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) m--; } return t.getUTCFullYear(); };
-  const fxA = i => fx[Math.min(N - 1, sIdx(i))];
+  const yrUS = i => { const j = sIdx(i); return j < N ? +D.d[j].slice(0, 4) : null; };
+  const yr = i => { if (KRr) return KRr.y[i]; const j = sIdx(i); if (j < N) return +D.d[j].slice(0, 4); const t = new Date(D.d[N - 1] + 'T12:00:00Z'); let m = j - (N - 1); while (m > 0) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) m--; } return t.getUTCFullYear(); };
+  const fxA = i => KRr ? KRr.fx[i] : fx[Math.min(N - 1, sIdx(i))];
   let runs = 0, wPer = 0, wG = 0, wLiq = 0, wDiv = 0, wInt = 0, wEq = 0, nTaxSell = 0, nPaid = 0, nDiv = 0, nBase = 0, nEx = 0, nPend = 0;
   for (let t = 0; t < NR; t++) {
     const p = gen(t);
@@ -109,6 +127,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     const a = fv + Math.floor(rnd() * (N - fv - 300)), b = Math.min(N - 1, a + 60 + Math.floor(rnd() * 5000));
     const mode = rnd() < 0.75 ? 'real' : 'sim', fee = pick([0, 0.0002, 0.001, 0.0025, 0.005]), method = pick(['fifo', 'avg']), intTax = pick([0, 0.154]);
     const o = { from: a, to: b, capital: pick([3000, 20000, 100000, 1e6]), mode, fee, sec: 0.0000206, divTax: 0.15, intTax, tax: { fx: i => fx[i], method }, rows: true };
+    KRr = t % 2 === 1 ? krOf(D).ref : null; if (KRr) { o.tax.kr = krOf(D).eng; NKR++; }
     const lag0 = t % 7 === 3;   /* 일부는 예전 방식(divLag 0 — 분배락일 장 마감 뒤 바로 · 버림 없음 · 프로그램 core.simulate 대조 시험이 씀) */
     if (lag0) o.divLag = 0;
     if (XB) o.bot = XB.bot(D);
@@ -133,7 +152,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
         const w = net * fxA(i); let base = 0;
         if (method === 'avg') { const P = pool[s.k] || { q: 0, c: 0 }; base = P.q > 0 ? P.c * Math.min(1, s.q / P.q) : 0; P.c -= base; P.q -= s.q; if (P.q <= 1e-12) { P.q = 0; P.c = 0; } pool[s.k] = P; }
         else { const Lq = lots[s.k] || []; let need = s.q; while (need > 1e-12 && Lq.length) { const z = Lq[0], tk = Math.min(need, z[0]); base += tk * z[1]; z[0] -= tk; need -= tk; if (z[0] <= 1e-12) Lq.shift(); } if (need > 1e-6) check('없는 주식 매도', false, D.d[i]); }
-        const y = yr(i); gain[y] = (gain[y] || 0) + w - base;
+        const y = yr(i); gain[y] = (gain[y] || 0) + w - base; if (KRr && yrUS(i) != null && yrUS(i) !== y) NMOVED++;
       };
       r.s.filter(s => !s.tax && !s.bot).forEach(doSell);   /* 엔진 순서: 신호 매도 → 양도세(모자라면 보유 매도 → 납부) → 매수 → 바닥 분할매수(판 뒤 삼) → 분배금 */
       r.s.filter(s => s.tax).forEach(s => { doSell(s); nTaxSell++; });
@@ -565,15 +584,15 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     check('SPXL 기본값 첫 시작 가능일 = 지표가 모두 나온 첫날 = SPXL 상장 첫날 2008-11-05 (QQQ 200·300일 평균 · RSI 는 QQQ 상장 1999-03 부터 이미 나옴) = 설명서 글', fv === e && fv === lst && DP.d[fv] === '2008-11-05' &&
       src.indexOf('모든 지표가 처음 갖춰지는 2008년 11월 5일부터') > 0 && src.indexOf('2009년 6월 23일에 처음 사요') > 0, [DP.d[fv], DP.d[e], DP.d[lst]]);
     {   /* 설명서 글의 실제 일봉 숫자 — 2026-12-04 까지 기본값 실전(수수료 0.1% · 선입선출 · 이자세)으로 셈 (자료가 늘어도 이 기간은 그대로) */
-      const to = DP.d.indexOf('2026-12-04'), R = SMB.run(DP, PS, { from: fv, to, capital: 1e5, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => fxP[i], method: 'fifo' }, rows: true });
+      const to = DP.d.indexOf('2026-12-04'), R = SMB.run(DP, PS, { from: fv, to, capital: 1e5, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => fxP[i], method: 'fifo', kr: krOf(DP).eng }, rows: true });
       const why = {}; R.periods.filter(p => p.why !== 'open').forEach(p => { why[p.why] = (why[p.why] || 0) + 1; });   /* 'open' = 끝날까지 들고 있는 구간 */
       const hot = R.periods.filter(p => p.why === 'hot').map(p => DP.d[p.to].slice(0, 7)).join(), bel = R.periods.filter(p => p.why === 'below').map(p => DP.d[p.to]).join();
       let on = 0, st = 0, pv = false, nd = 0; for (let i = fv; i <= to; i++) { const b = b300[i] && DP.px.qqq[i] / b300[i] - 1 >= 0.3; nd++; if (b) on++; if (b && !pv) st++; pv = b; }
       let pk = -1, pi = 0, mdd = 0, ma = 0, mb = 0; R.eq.forEach((v, j) => { if (v > pk) { pk = v; pi = j; } if (v / pk - 1 < mdd) { mdd = v / pk - 1; ma = pi; mb = j; } });
-      check('SPXL 설명서 숫자 (2026-12-04 까지 — 첫 매수 2009-06-23 · 판 16번 = 과열 7 · 평균 아래 1(2022-05-05) · 버블 8 · 버블 보험 10번 켜짐 · 켜진 날 약 0.8% · 최대 낙폭 2011-04-29 → 2011-10-03 −54.7%)', to > 0 && DP.d[R.periods[0].from] === '2009-06-23' && R.nSell === 16 &&
+      check('SPXL 설명서 숫자 (2026-12-04 까지 — 첫 매수 2009-06-23 · 판 16번 = 과열 7 · 평균 아래 1(2022-05-05) · 버블 8 · 버블 보험 10번 켜짐 · 켜진 날 약 0.8% · 최대 낙폭 2011-04-29 → 2011-10-03 −56.9% — 국내 결제일 기준(2026-12-07 · 예전 미국 결제일 기준 −54.7%: 2009-12-28 매도가 T+3 결제 12/31 → 국내 결제 2010-01-04 라 2010년 귀속 → 2011-05 납부))', to > 0 && DP.d[R.periods[0].from] === '2009-06-23' && R.nSell === 16 &&
         JSON.stringify(why) === '{"bubble":8,"hot":7,"below":1}' && hot === '2010-11,2012-03,2017-02,2017-05,2018-01,2020-01,2026-05' && bel === '2022-05-05' && st === 10 && Math.round(on / nd * 1000) === 8 &&
-        DP.d[fv + ma] === '2011-04-29' && DP.d[fv + mb] === '2011-10-03' && (mdd * 100).toFixed(1) === '-54.7' &&
-        ['SPXL을 판 16번 중 과열', '7번(2010-11 · 2012-03 · 2017-02 · 2017-05 · 2018-01 · 2020-01 · 2026-05)', '200일 평균 −10% 아래가 1번(2022-05-05)', '버블 보험이 8번', '버블 보험(QQQ가 300일 평균 +30% 이상)은 10번 켜졌고 켜져 있던 날은 약 0.8%뿐', '2011년 4~10월 −54.7%'].every(t => src.indexOf(t) > 0),
+        DP.d[fv + ma] === '2011-04-29' && DP.d[fv + mb] === '2011-10-03' && (mdd * 100).toFixed(1) === '-56.9' &&
+        ['SPXL을 판 16번 중 과열', '7번(2010-11 · 2012-03 · 2017-02 · 2017-05 · 2018-01 · 2020-01 · 2026-05)', '200일 평균 −10% 아래가 1번(2022-05-05)', '버블 보험이 8번', '버블 보험(QQQ가 300일 평균 +30% 이상)은 10번 켜졌고 켜져 있던 날은 약 0.8%뿐', '2011년 4~10월 −56.9%'].every(t => src.indexOf(t) > 0),
         [DP.d[R.periods[0].from], R.nSell, why, hot, bel, st, on, nd, DP.d[fv + ma], DP.d[fv + mb], mdd]);
     }
     const genP = (mix, every) => t => {
@@ -605,16 +624,16 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     for (const s of STs) {
       let u = SMB.used(SMB.knobs(s.p)); if (s.bot && u.indexOf('soxx') < 0) u = u.concat(['soxx']);
       const Y = {}; u.forEach(k => { Y[k] = MBT.fromCagr(J.series[(s.src[k] || k).toUpperCase()]); });
-      s.D = SMB.fromSeries(Y); s.fx = MBT.fxFor(s.D.d, Fx); s.fv = SMB.firstValid(s.D, s.p);
+      s.D = SMB.fromSeries(Y); s.fx = MBT.fxFor(s.D.d, Fx); s.kr = krOf(s.D).eng; s.fv = SMB.firstValid(s.D, s.p);   /* kr = 국내 결제일 기준(화면과 같게 · 2026-12-07) */
       if (s.bot) s.bo = { lv: s.bot.lv.split(',').map(x => -Math.abs(+x) / 100), tr: +s.bot.tr / 100, cap: +s.bot.pe, dd: SMBB.ddArr(s.D, 'soxx', 252), pe: SMBB.peArr(s.D, PR.rows, 10) };
     }
     check('3종 자료: 첫 시작 가능일 TQQQ 2010-11-24 · SOXL 2011-03-07 · SPXL 2008-11-05 (각 화면 설명서와 같음)', STs.map(s => s.D.d[s.fv]).join() === '2010-11-24,2011-03-07,2008-11-05', STs.map(s => s.D.d[s.fv]));
     const eng = (s, o) => s.bo ? SMBB.run(s.D, s.p, Object.assign({ bot: s.bo }, o)) : SMB.run(s.D, s.p, o);
-    const optOf = (s, a, b, cap, x) => Object.assign({ from: a, to: b, capital: cap, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => s.fx[i], method: 'fifo' } }, x || {});
+    const optOf = (s, a, b, cap, x) => Object.assign({ from: a, to: b, capital: cap, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => s.fx[i], method: 'fifo', kr: s.kr } }, x || {});
     {   /* a) 연결부: due 가 정한 세액 그대로 (SMB · SMBB) — 끝난 해 목록 · 낸 양도세 합 · 0 이면 안 냄 */
       let okD = 0, nD = 0;
       for (const s of STs) for (const val of [0, 1234567, 98765432]) {
-        const a = s.fv, b = s.D.d.length - 1, R = eng(s, optOf(s, a, b, 1e5, { tax: { fx: i => s.fx[i], method: 'fifo', due: () => val } })), R0 = eng(s, optOf(s, a, b, 1e5));
+        const a = s.fv, b = s.D.d.length - 1, R = eng(s, optOf(s, a, b, 1e5, { tax: { fx: i => s.fx[i], method: 'fifo', kr: s.kr, due: () => val } })), R0 = eng(s, optOf(s, a, b, 1e5));
         const done = R.taxes.filter(t => !t.partial), paidUsd = done.filter(t => t.paid && t.paid !== '-').reduce((x, t) => x + t.usd, 0);
         nD++; if (done.length === R0.taxes.filter(t => !t.partial).length && done.length > 5 && done.every(t => t.tax === val) && Math.abs(paidUsd - R.taxPaid) < 1e-6 && (val > 0 ? R.taxPaid > 0 : R.taxPaid === 0) &&
           R.taxes.filter(t => t.partial).every(t => t.tax === Math.max(0, t.gain - SMB.DED) * SMB.RATE)) okD++;
@@ -622,13 +641,13 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       check('엔진 연결부 o.tax.due: 끝난 해 세액 = 그 값 · 낸 양도세 = 그 값들(그날 환율) · 0 이면 안 냄 · 마지막(안 끝난) 해는 그대로 (TQQQ·SOXL(SMBB)·SPXL × 3가지)', okD === nD && nD === 9, [okD, nD]);
       /* due 가 엔진 계산과 같은 값을 주면 = 없을 때와 모든 값이 같음 */
       let okS = 0;
-      for (const s of STs) { const a = s.fv, b = s.D.d.length - 1, R0 = eng(s, optOf(s, a, b, 1e5, { rows: true })), R1 = eng(s, optOf(s, a, b, 1e5, { rows: true, tax: { fx: i => s.fx[i], method: 'fifo', due: (y, g) => Math.max(0, g - SMB.DED) * SMB.RATE } }));
+      for (const s of STs) { const a = s.fv, b = s.D.d.length - 1, R0 = eng(s, optOf(s, a, b, 1e5, { rows: true })), R1 = eng(s, optOf(s, a, b, 1e5, { rows: true, tax: { fx: i => s.fx[i], method: 'fifo', kr: s.kr, due: (y, g) => Math.max(0, g - SMB.DED) * SMB.RATE } }));
         if (R0.final === R1.final && R0.liq === R1.liq && R0.taxPaid === R1.taxPaid && R0.eq.every((v, t) => v === R1.eq[t]) && R0.nSell === R1.nSell) okS++; }
       check('엔진 연결부: 엔진과 같은 세액을 주면 없을 때와 모든 값이 같음 (세 전략)', okS === 3, okS);
     }
     const d0 = '2011-03-07', d1 = STs.map(s => s.D.d[s.D.d.length - 1]).sort()[0];
     const mk = (w, a0, a1, cap) => { const t = w.reduce((x, y) => x + y, 0), act = w.map((x, i) => x > 0 ? i : -1).filter(i => i >= 0), last = act[act.length - 1]; let left = cap;
-      return STs.map((s, i) => { if (!(w[i] > 0)) return null; const c = i === last ? left : cap * w[i] / t; if (i !== last) left -= c; return { D: s.D, p: s.p, cap: c, from: s.D.d.indexOf(a0), to: s.D.d.indexOf(a1), fx: s.fx, bot: s.bo }; }); };
+      return STs.map((s, i) => { if (!(w[i] > 0)) return null; const c = i === last ? left : cap * w[i] / t; if (i !== last) left -= c; return { D: s.D, p: s.p, cap: c, from: s.D.d.indexOf(a0), to: s.D.d.indexOf(a1), fx: s.fx, kr: s.kr, bot: s.bo }; }); };
     const O = (x) => Object.assign({ mode: 'real', lag: 0, fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: 'fifo', joint: true }, x || {});
     {   /* b) 계좌 하나 = 그 엔진 그대로 · c) 따로 = 계좌 합 */
       let ok1 = 0;
@@ -689,12 +708,13 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       const got = { cagr: (st.cagr * 100).toFixed(2), mdd: (m * 100).toFixed(2), mddAt: dates[ma] + '~' + dates[mb], al: al.join(' '), sep: (ss.cagr * 100).toFixed(2), gain: Math.round(C.final - C.sepC.final), cr: cr.join(' '), wEnd: wEnd.join(' '), it: C.it,
         y22: a22.g.map(man).join(' ') + ' | ' + man(a22.tot) + ' | ' + a22.tax + ' | ' + man(a22.sep), y20: man(a20.tot) + ' | ' + man(a20.tax) + ' | ' + a20.sh.map(man).join(' ') };
       /* 2026-12-06: 분배금을 실행기처럼 분배락 35거래일 뒤에 넣으며 다시 셈(예전 분배락일: 40.30 · −49.52(2020-02-19~03-23) · 39.34/−47.01 43.22/−59.43 36.10/−53.81 · 따로 40.13 · $376,000) */
-      const want = { cagr: '40.26', mdd: '-49.71', mddAt: '2018-03-12~2018-12-24', al: '39.31/-47.13 43.19/-59.58 36.02/-53.81', sep: '40.10', cr: '0.66 0.73 0.57', wEnd: '30.9 47.4 21.7', it: 7,
-        y22: '−4억 6,624만 1억 623만 3억 4,630만 | −1,371만 | 0 | 9,846만', y20: '19억 4,111만 | 4억 2,649만 | 2억 800만 3,765만 1억 8,085만' };
-      const txt = ['합계 연 40.26% · 최대 낙폭 −49.71%(2018년 3~12월 · 2020년 2~3월 코로나 때도 −49.63%)', 'TQQQ SMA 200 연 39.31% · MDD −47.13%, SOXL SMA 160 43.19% · −59.58%, SPXL SMA 200 36.02% · −53.81%', 'TQQQ–SOXL 0.66 · TQQQ–SPXL 0.73 · SOXL–SPXL 0.57',
-        '연 40.10%로, 합산 신고가 최종 평가금을 약 $375,000 늘렸어요', '끝 비중 TQQQ 30.9% · SOXL 47.4% · SPXL 21.7%', 'TQQQ 계좌 −4억 6,624만 원 · SOXL 계좌 +1억 623만 원 · SPXL 계좌 +3억 4,630만 원 → 합계 −1,371만 원이라 <b>세금 0원</b>',
-        '합해 9,846만 원을 냈어요', '합계 +19억 4,111만 원 → 세액 4억 2,649만 원을 TQQQ 2억 800만 · SOXL 3,765만 · SPXL 1억 8,085만 원으로 나눠 냄', '(기본 설정 7번 · 계산 1초 안팎)'];
-      check('3종 설명서 숫자 (2026-12-04 까지 기본 설정 — 합계 · 원금 전부였다면 · 상관 · 따로 신고 · 끝 비중 · 2022·2020 양도세 예 · 되풀이 횟수)', JSON.stringify(Object.assign({}, got, { gain: undefined })) === JSON.stringify(want) && Math.round(got.gain / 1000) === 375 &&
+      /* 2026-12-07: 국내 결제일 기준(SMB.krTab)으로 다시 셈 (예전 미국 결제일 기준: 40.26 · −49.71 · 39.31/−47.13 43.19/−59.58 36.02/−53.81 · 따로 40.10 · $375,000 · 30.9 47.4 21.7 · 7번) */
+      const want = { cagr: '40.18', mdd: '-49.78', mddAt: '2018-03-12~2018-12-24', al: '39.25/-47.16 43.03/-59.61 36.01/-53.81', sep: '39.99', cr: '0.66 0.73 0.57', wEnd: '31.0 47.2 21.9', it: 8,
+        y22: '−4억 7,547만 1억 1,341만 3억 4,886만 | −1,319만 | 0 | 1억 60만', y20: '19억 7,015만 | 4억 3,288만 | 2억 1,111만 3,893만 1억 8,284만' };
+      const txt = ['합계 연 40.18% · 최대 낙폭 −49.78%(2018년 3~12월 · 2020년 2~3월 코로나 때도 −49.61%)', 'TQQQ SMA 200 연 39.25% · MDD −47.16%, SOXL SMA 160 43.03% · −59.61%, SPXL SMA 200 36.01% · −53.81%', 'TQQQ–SOXL 0.66 · TQQQ–SPXL 0.73 · SOXL–SPXL 0.57',
+        '연 39.99%로, 합산 신고가 최종 평가금을 약 $422,000 늘렸어요', '끝 비중 TQQQ 31.0% · SOXL 47.2% · SPXL 21.9%', 'TQQQ 계좌 −4억 7,547만 원 · SOXL 계좌 +1억 1,341만 원 · SPXL 계좌 +3억 4,886만 원 → 합계 −1,319만 원이라 <b>세금 0원</b>',
+        '합해 1억 60만 원을 냈어요', '합계 +19억 7,015만 원 → 세액 4억 3,288만 원을 TQQQ 2억 1,111만 · SOXL 3,893만 · SPXL 1억 8,284만 원으로 나눠 냄', '(기본 설정 8번 · 계산 1초 안팎)'];
+      check('3종 설명서 숫자 (2026-12-04 까지 기본 설정 — 합계 · 원금 전부였다면 · 상관 · 따로 신고 · 끝 비중 · 2022·2020 양도세 예 · 되풀이 횟수)', JSON.stringify(Object.assign({}, got, { gain: undefined })) === JSON.stringify(want) && Math.round(got.gain / 1000) === 422 &&
         txt.every(t => src.indexOf(t) > 0), [got, txt.filter(t => src.indexOf(t) < 0)]);
     }
   }
@@ -901,6 +921,72 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       }
       check('원천징수 몫 = 실제 종가로 셈한 그날 분배금 몫 (0.1% 안 · ' + ng + '건)', ng >= 300 && wg < 1e-3, [ng, wg]);
     }
+  }
+  /* ── ⑪ 국내 결제일 (SMB.krTab · 2026-12-07 사용자 요청 '한국 증권사(토스증권) 기준으로') ── */
+  {
+    const same = (a, b) => ['y', 'fx', 'k', 'u'].every(f => a[f].length === b[f].length && a[f].every((v, i) => v === b[f][i]));
+    const first = (a, b) => { for (let i = 0; i < a.k.length; i++) if (a.k[i] !== b.k[i] || a.fx[i] !== b.fx[i] || a.u[i] !== b.u[i] || a.y[i] !== b.y[i]) return [i, a.u[i], a.k[i], a.fx[i], b.u[i], b.k[i], b.fx[i]]; return null; };
+    const kD = krOf(D), kS = krOf(Dsim);
+    check('국내 결제일: 엔진(krTab) = 독립 계산 — 실제 일봉 달력 모든 날 (' + D.d.length + '일 · 미국 결제일 · 국내 결제일 · 환율 · 귀속 해)', same(kD.eng, kD.ref), first(kD.eng, kD.ref));
+    check('국내 결제일: 엔진 = 독립 계산 — 시뮬레이터 달력 1971~ (' + Dsim.d.length + '일 · 환율 자료 첫날(1990-01-03) 앞은 평일 규칙 · 첫 환율)', same(kS.eng, kS.ref) && kS.eng.fx[0] === Fx.v[0] && kS.eng.y[0] === 1971, first(kS.eng, kS.ref));
+    const strD = Fx.d.map(dStr), kStr = SMB.krTab(D.d, strD, Fx.v);
+    check('국내 결제일: 고시일을 문자열로 줘도 일수로 줘도 같음(프로그램은 문자열 · 화면은 일수)', same(kStr, kD.eng));
+    const K1 = a => SMB.krTab(a, Fx.d, Fx.v), kk = a => K1(a).k.join(), yy = a => K1(a).y.join();
+    /* 토스증권 안내: 2025년 귀속 = 결제일 12/31 · 판매일 12/29 까지 / 2026-07 공제율 공지: 7/29 장(한국시간 7/30 오전 8:50 까지) 매도 → 7/31 결제 · 그 뒤는 8월
+       금감원 2026-07 유의사항 예: 7/27 체결 → 7/29 결제 · 7/31 체결 → 8/4 결제 · 5/29 체결 → 6/2 결제 / 2026-05 RIA: 5/27 장까지 → 5/29 결제 */
+    check('국내 결제일: 토스증권·금감원 안내 날짜 그대로', kk(['2025-12-26', '2025-12-29', '2025-12-30', '2025-12-31']) === '2025-12-30,2025-12-31,2026-01-02,2026-01-05' && yy(['2025-12-29', '2025-12-30']) === '2025,2026' &&
+      kk(['2026-07-27', '2026-07-29', '2026-07-30', '2026-07-31']) === '2026-07-29,2026-07-31,2026-08-03,2026-08-04' && kk(['2026-05-27', '2026-05-28', '2026-05-29']) === '2026-05-29,2026-06-01,2026-06-02' &&
+      kk(['2024-12-27', '2024-12-30', '2024-12-31']) === '2024-12-31,2025-01-02,2025-01-03', [kk(['2025-12-26', '2025-12-29', '2025-12-30', '2025-12-31']), kk(['2026-07-27', '2026-07-29', '2026-07-30', '2026-07-31']), kk(['2026-05-27', '2026-05-28', '2026-05-29']), kk(['2024-12-27', '2024-12-30', '2024-12-31'])]);
+    /* 결제 주기(체결일 기준 2017-09-05 부터 T+2 · 2024-05-28 부터 T+1) · 은행 휴일(콜럼버스 데이 2025-10-13 · 재향군인의 날 2025-11-11 화) · 한국 연휴(2025 추석 10/3~10/9) */
+    const uu = a => K1(a).u.join();
+    check('국내 결제일: 미국 결제 주기 T+3 → T+2 → T+1 · 은행 휴일 건너뜀 · 한국 연휴 뒤 첫 영업일', uu(['2009-12-28', '2011-12-27', '2017-09-01', '2017-09-05', '2024-05-24', '2024-05-28']) === '2009-12-31,2011-12-30,2017-09-07,2017-09-07,2024-05-29,2024-05-29' &&
+      kk(['2009-12-28', '2011-12-27']) === '2010-01-04,2012-01-02' && yy(['2009-12-28', '2011-12-27']) === '2010,2012' &&
+      uu(['2025-10-10', '2025-11-10']) === '2025-10-14,2025-11-12' && kk(['2025-10-10', '2025-11-10']) === '2025-10-15,2025-11-13' && uu(['2025-10-02']) === '2025-10-03' && kk(['2025-10-02']) === '2025-10-10' &&
+      SMB.bankOnly('2025-10-13') && SMB.bankOnly('2025-11-11') && SMB.bankOnly('2029-11-12') && !SMB.bankOnly('2028-11-10') && !SMB.bankOnly('2025-10-06') && SMB.usSettle('2026-12-30') === '2026-12-31',
+      [uu(['2009-12-28', '2011-12-27', '2017-09-01', '2017-09-05', '2024-05-24', '2024-05-28']), kk(['2009-12-28', '2011-12-27']), uu(['2025-10-10', '2025-11-10']), kk(['2025-10-10', '2025-11-10']), kk(['2025-10-02'])]);
+    /* 해마다(자료 안): 12월 마지막 한국 영업일 L(= 그해 마지막 고시일) 앞에 미국 결제가 끝나는 마지막 매도일까지 그해 · 다음 거래일 매도는 다음 해 — 따로 셈 */
+    { let okY = 0, nY = 0; const bad2 = [];
+      for (let y = 2008; y <= +FX1.slice(0, 4) - 1; y++) {
+        const L = strD.filter(x => x.slice(0, 4) === String(y)).pop(); let cut = null;
+        for (let t = y + '-12-15'; t <= y + '-12-31'; t = dAdd(t, 1)) if (tdayT(t) && usSetT(t) < L) cut = t;
+        let nx = cut; do nx = dAdd(nx, 1); while (!tdayT(nx));
+        const r = K1([cut, nx]); nY++; if (r.y[0] === y && r.y[1] === y + 1 && r.k[0] <= L && r.k[1] > y + '-12-31') okY++; else bad2.push([y, L, cut, nx, r.k]);
+      }
+      check('국내 결제일: 해마다 12월 마지막 한국 영업일 전에 미국 결제가 끝나는 매도까지 그해 · 다음 거래일 매도는 다음 해 (2008~ ' + nY + '해)', okY === nY && nY >= 18, bad2.slice(0, 3)); }
+    /* 자료 끝 뒤(아직 고시 전)는 평일 규칙 — 앞으로 10년 '그해 마지막 매도일'(자료가 늘어도 같은 날짜) */
+    const fut = { 2026: '12-29', 2027: '12-29', 2028: '12-27', 2029: '12-27', 2030: '12-27', 2031: '12-29', 2032: '12-29', 2033: '12-28', 2034: '12-27', 2035: '12-27' };
+    check('국내 결제일: 앞으로 10년 그해 귀속 마지막 매도일(2026 12/29 · 2028 12/27 · 2030 12/27 …) · 그 다음 거래일은 다음 해', Object.keys(fut).every(y => { const c = y + '-' + fut[y]; let nx = c; do nx = dAdd(nx, 1); while (!tdayT(nx)); const r = K1([c, nx]); return r.y[0] === +y && r.y[1] === +y + 1; }),
+      Object.keys(fut).map(y => K1([y + '-' + fut[y]]).k[0]));
+    /* 자료 구멍(첫 고시일이 14일 넘게 뒤) → 평일 규칙 · 환율은 그날까지의 마지막 값 — 연말에 자료가 빠져도 귀속 해가 넘어가지 않음 */
+    { const hk = ['2026-12-01', '2026-12-28', '2027-02-01'], hc = [1300, 1310, 1320], r = SMB.krTab(['2026-12-29', '2026-12-30', '2027-01-28'], hk, hc), rn = SMB.krTab(['2026-12-29', '2026-12-30', '2027-01-28'], hk.map(SMB.dnum), hc);
+      check('국내 결제일: 자료 구멍(14일 넘게 고시 없음)은 평일 규칙으로 · 환율은 그날까지의 마지막 값 · 14일 안이면 자료 그대로', r.k.join() === '2026-12-31,2027-01-04,2027-02-01' && r.y.join() === '2026,2027,2027' && r.fx.join() === '1310,1310,1320' && rn.k.join() === r.k.join() && rn.fx.join() === r.fx.join(), [r.k, r.y, r.fx]); }
+    /* 해 마감 기록의 차익 = 그해 끝까지의 차익 — 그해 귀속 마지막 날에 바닥 분할매수 매도가 있어도(해 마감 뒤에 팜) 세액에 들어감
+       (예전: 2022-11 시작 SOXL SMA 160 은 2022-12-27 바닥 매도 차익이 2022년 세액에서 빠졌음) · SOXL 화면 기본값 + 바닥 분할매수 · 시작일 3거래일마다 */
+    { const SXc = (() => { const i = src.indexOf('var SXCFG = '); return new Function('return ' + src.slice(i + 12, src.indexOf('};', i) + 1))(); })();
+      const pX = Object.assign({}, SMB.PRESET, { out: 'spy', cr: '0', din: '5', dout: '5', xb: '0.8' }, SXc.def), sr = SXc.src || {}, Y2 = {};
+      SMB.used(SMB.knobs(pX)).concat(['soxx']).filter((k, i, a) => a.indexOf(k) === i).forEach(k => { Y2[k] = MBT.fromCagr(J.series[(sr[k] || k).toUpperCase()]); });
+      const D2 = SMB.fromSeries(Y2), fx2 = MBT.fxFor(D2.d, Fx), kr2 = krOf(D2).eng, fv2 = SMB.firstValid(D2, pX), PR2 = SMBB.peRows(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'semis', 'sox_fwd_ref.json'), 'utf8')), JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'semis', 'soxq_pe.json'), 'utf8')));
+      const bo2 = { lv: SXc.bot.lv.split(',').map(x => -Math.abs(+x) / 100), tr: +SXc.bot.tr / 100, cap: +SXc.bot.pe, dd: SMBB.ddArr(D2, 'soxx', 252), pe: SMBB.peArr(D2, PR2.rows, 10) };
+      let nRun = 0, nHit = 0, nBad2 = 0; const to2 = D2.d.indexOf('2026-12-04'), ex = [];
+      for (let s2 = fv2; s2 < to2 - 60; s2 += (FULL ? 3 : 9)) {
+        const R2 = SMBB.run(D2, pX, { from: s2, to: to2, capital: 1e5, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => fx2[i], method: 'fifo', kr: kr2 }, rows: true, bot: bo2 }); nRun++;
+        for (const r of R2.rows) if ((r.s || []).some(x => x.bot) && r.i < to2 && kr2.y[r.i + 1] !== kr2.y[r.i]) nHit++;
+        for (const T2 of R2.taxes) if (!T2.partial && (Math.abs(T2.gain - (R2.gain[T2.y] || 0)) > 1e-6 || Math.abs(T2.tax - Math.max(0, (R2.gain[T2.y] || 0) - SMB.DED) * SMB.RATE) > 1e-6)) { nBad2++; if (ex.length < 3) ex.push([D2.d[s2], T2.y, T2.gain, R2.gain[T2.y]]); }
+      }
+      const s22 = D2.d.indexOf('2022-11-11'), R22 = SMBB.run(D2, pX, { from: s22, to: to2, capital: 1e5, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0.154, tax: { fx: i => fx2[i], method: 'fifo', kr: kr2 }, rows: true, bot: bo2 });
+      const d27 = R22.rows.find(r => D2.d[r.i] === '2022-12-27'), t22 = R22.taxes.find(t => t.y === 2022);
+      check('해 마감 세액 = 그해 끝까지의 차익(그해 귀속 마지막 날의 바닥 분할매수 매도 포함) — SOXL 기본값 시작일 ' + nRun + '곳 · 마지막 날 바닥 매도 ' + nHit + '번 · 2022-11-11 시작: 2022-12-27 바닥 매도 차익이 2022년 세액에', nBad2 === 0 && nRun > 100 &&
+        !!d27 && (d27.s || []).some(x => x.bot) && kr2.y[d27.i] === 2022 && kr2.y[d27.i + 1] === 2023 && !!t22 && t22.gain === R22.gain[2022] && t22.gain !== 0, [nBad2, ex, t22 && t22.gain, R22.gain[2022]]); }
+    let thrown = false; try { SMB.krTab(D.d, [], []); } catch (e) { thrown = true; }
+    check('국내 결제일: 환율 자료가 없으면 오류(조용히 틀린 값을 내지 않음)', thrown);
+    check('국내 결제일: ②·⑧ 독립 검산이 국내 결제일 기준으로 돈 번 수 · 귀속 해가 미국 결제일 기준과 달라진 매도를 지나감', NKR >= 300 && NMOVED > 0, [NKR, NMOVED]);
+    /* kr 를 넣으면 달라지고(환율 날짜) · 안 넣으면 예전 값 그대로 — 기본값 한 번 */
+    { const a = SMB.firstValid(D, SMB.PRESET), o0 = { from: a, to: N - 1, capital: 1e5, mode: 'real', fee: 0.001, sec: 0.0000206, divTax: 0.15, intTax: 0, rows: false };
+      const R0 = SMB.run(D, SMB.PRESET, Object.assign({ tax: { fx: i => fx[i], method: 'fifo' } }, o0)), R1 = SMB.run(D, SMB.PRESET, Object.assign({ tax: { fx: i => fx[i], method: 'fifo', kr: kD.eng } }, o0)), R2 = SMB.run(D, SMB.PRESET, Object.assign({ tax: { fx: i => fx[i], method: 'fifo', kr: null } }, o0));
+      check('국내 결제일: kr 없음(null) = 예전 값 그대로 · kr 을 넣으면 낸 양도세가 달라짐(환율 날짜 · 귀속 해)', R0.final === R2.final && R0.taxPaid === R2.taxPaid && R1.taxPaid !== R0.taxPaid && R1.nSell === R0.nSell && Math.abs(R1.final / R0.final - 1) < 0.02, [R0.final, R1.final, R0.taxPaid, R1.taxPaid]); }
+    /* 화면: 자료에 kr 을 붙여 엔진에 넘김 · 설명서 글 */
+    check('국내 결제일: 화면(TQQQ·SOXL·SPXL · 3종)이 자료에 krTab 을 붙여 엔진에 넘김', src.indexOf('if (D.kr === undefined) D.kr = G.F ? SMB.krTab(D.d, G.F.d, G.F.v) : null;') > 0 && src.indexOf("method: S.tax, kr: D.kr } : null;") > 0 &&
+      src.indexOf('D.kr = g.F ? SMB.krTab(D.d, g.F.d, g.F.v) : null;') > 0 && src.indexOf("kr: S.tax !== 'none' ? D.kr : null, bot: bo }") > 0 && src.indexOf('method: o.tax, kr: a.kr || null }') > 0);
   }
   console.log((bad ? 'FAIL ' : '') + 'sma200_test: ' + ok + '개 통과 · ' + bad + '개 실패 (시뮬레이터 대조 ' + n1 + '번 · 실전·세금 검산 TQQQ ' + runs + '번 · SOXL ' + runsX + '번 · SPXL ' + runsP + '번 · 시뮬레이터 세금 대조 ' + taxN + '번)');
   process.exit(bad ? 1 : 0);

@@ -13533,7 +13533,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
         <article class="g-card"><h3>비용과 세금은 이렇게 빠져요</h3><ul class="g-list">
 <li><b>수수료</b>: 살 때·팔 때마다 체결 금액 × 0.1%, 팔 때는 SEC 수수료 0.00206%를 더해요</li>
 <li><b>분배금</b>: 분배락일 아침에 들고 있던 주식 × 주당 분배금에서 미국 세금 15%를 뗀 85%(센트 아래 버림)가 <b>분배락 35거래일 뒤</b> 장 열기 전에 현금으로 들어와요 — 자동매매 실행기 원장과 같은 때예요(실제 지급은 대부분 더 빠르고 SPY 는 약 31거래일 뒤라, 가장 늦은 것에 증권사 입금 여유를 더한 값). 그날부터 1주 단위로 다시 사고, 끝날까지 안 들어온 분배금은 평가금에 넣지 않고 '끝날 전부 팔면'에만 더해요</li>
-<li><b>양도소득세 계산</b>: 1~12월에 판 이익·손실을 결제일(2024-05-28 전 T+2, 그 뒤 T+1) 기준으로 그해에 넣고, 결제일 원/달러 매매기준율로 원화로 바꿔 모두 더해요. 여기서 250만 원을 빼고 22%(지방소득세 포함). 취득가 = 산 돈 + 수수료, 양도가 = 판 돈 − 수수료·SEC, 먼저 산 주식부터 판 것으로 봐요(선입선출)</li>
+<li><b>양도소득세 계산</b>: 판 이익·손실을 <b>국내 결제일</b>(국내 증권사 계좌에 결제되는 날 = 미국 결제일 다음 한국 영업일 — 지금은 판 날에서 2영업일 뒤 · 2024-05-28 전에 판 것은 3영업일 · 2017-09-05 전은 4영업일 뒤 · 한국·미국 휴일이 끼면 그만큼 뒤)이 속한 해에 넣고, 그날 원/달러 매매기준율로 원화로 바꿔 모두 더해요. 그래서 해마다 미국 마지막 2거래일에 판 것은 다음 해 몫이에요(2026년은 미국 12월 29일에 판 것까지 2026년 — 토스증권 등 국내 증권사 세금 자료와 같은 기준). 여기서 250만 원을 빼고 22%(지방소득세 포함). 취득가 = 산 돈 + 수수료, 양도가 = 판 돈 − 수수료·SEC, 먼저 산 주식부터 판 것으로 봐요(선입선출)</li>
 <li><b>양도소득세 납부</b>: 다음 해 <b>5월 1일</b>(휴장이면 그다음 첫 거래일)에 그날 환율로 달러로 바꿔 계좌 현금에서 내요. 현금이 모자라면 그날 종가에 들고 있는 주식을 필요한 만큼(1주 올림) 팔아 채우고, 다 팔아도 모자라면 밖에서 낸 것으로 보고 평가금에서 빼요</li>
 <li><b>현금 이자</b>: 기본은 연 0%(시장 밖에서도 SPY를 들고 있어 현금이 거의 없어요). 이자율을 넣으면 달이 바뀐 첫 거래일에 그때 현금 × 연 이자율 ÷ 12가 붙고, 이자 소득세 15.4%를 떼요</li></ul></article>
         <article class="g-card"><h3>예를 들어 볼게요</h3><ol class="g-steps">
@@ -13603,7 +13603,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
         <article class="g-card"><h3>비용과 세금은 이렇게 빠져요</h3><ul class="g-list">
 <li><b>수수료</b>: 살 때·팔 때마다 체결 금액 × 0.1%, 팔 때는 SEC 수수료 0.00206%를 더해요</li>
 <li><b>분배금</b>: 분배락일 아침에 들고 있던 주식 × 주당 분배금에서 미국 세금 15%를 뗀 85%(센트 아래 버림)가 <b>분배락 35거래일 뒤</b> 장 열기 전에 현금으로 들어와요 — 자동매매 실행기 원장과 같은 때예요(실제 지급은 대부분 더 빠르고 SPY 는 약 31거래일 뒤라, 가장 늦은 것에 증권사 입금 여유를 더한 값). 그날부터 1주 단위로 다시 사고, 끝날까지 안 들어온 분배금은 평가금에 넣지 않고 '끝날 전부 팔면'에만 더해요</li>
-<li><b>양도소득세 계산</b>: 1~12월에 판 이익·손실을 결제일(2024-05-28 전 T+2, 그 뒤 T+1) 기준으로 그해에 넣고, 결제일 원/달러 매매기준율로 원화로 바꿔 모두 더해요. 여기서 250만 원을 빼고 22%(지방소득세 포함). 취득가 = 산 돈 + 수수료, 양도가 = 판 돈 − 수수료·SEC, 먼저 산 주식부터 판 것으로 봐요(선입선출)</li>
+<li><b>양도소득세 계산</b>: 판 이익·손실을 <b>국내 결제일</b>(국내 증권사 계좌에 결제되는 날 = 미국 결제일 다음 한국 영업일 — 지금은 판 날에서 2영업일 뒤 · 2024-05-28 전에 판 것은 3영업일 · 2017-09-05 전은 4영업일 뒤 · 한국·미국 휴일이 끼면 그만큼 뒤)이 속한 해에 넣고, 그날 원/달러 매매기준율로 원화로 바꿔 모두 더해요. 그래서 해마다 미국 마지막 2거래일에 판 것은 다음 해 몫이에요(2026년은 미국 12월 29일에 판 것까지 2026년 — 토스증권 등 국내 증권사 세금 자료와 같은 기준). 여기서 250만 원을 빼고 22%(지방소득세 포함). 취득가 = 산 돈 + 수수료, 양도가 = 판 돈 − 수수료·SEC, 먼저 산 주식부터 판 것으로 봐요(선입선출)</li>
 <li><b>양도소득세 납부</b>: 다음 해 <b>5월 1일</b>(휴장이면 그다음 첫 거래일)에 그날 환율로 달러로 바꿔 계좌 현금에서 내요. 현금이 모자라면 그날 종가에 들고 있는 주식을 필요한 만큼(1주 올림) 팔아 채우고, 다 팔아도 모자라면 밖에서 낸 것으로 보고 평가금에서 빼요</li>
 <li><b>현금 이자</b>: 기본은 연 0%(시장 밖에서도 IVV를 들고 있어 현금은 SOXL을 나눠 사는 동안 · 버블 보험 때 정도만 있어요). 이자율을 넣으면 달이 바뀐 첫 거래일에 그때 현금 × 연 이자율 ÷ 12가 붙고, 이자 소득세 15.4%를 떼요</li></ul></article>
         <article class="g-card"><h3>예를 들어 볼게요</h3><ol class="g-steps">
@@ -13671,7 +13671,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
         <article class="g-card"><h3>비용과 세금은 이렇게 빠져요</h3><ul class="g-list">
 <li><b>수수료</b>: 살 때·팔 때마다 체결 금액 × 0.1%, 팔 때는 SEC 수수료 0.00206%를 더해요</li>
 <li><b>분배금</b>: 분배락일 아침에 들고 있던 주식 × 주당 분배금에서 미국 세금 15%를 뗀 85%(센트 아래 버림)가 <b>분배락 35거래일 뒤</b> 장 열기 전에 현금으로 들어와요 — 자동매매 실행기 원장과 같은 때예요(실제 지급은 대부분 더 빠르고 SPY 는 약 31거래일 뒤라, 가장 늦은 것에 증권사 입금 여유를 더한 값). 그날부터 1주 단위로 다시 사고, 끝날까지 안 들어온 분배금은 평가금에 넣지 않고 '끝날 전부 팔면'에만 더해요</li>
-<li><b>양도소득세 계산</b>: 1~12월에 판 이익·손실을 결제일(2024-05-28 전 T+2, 그 뒤 T+1) 기준으로 그해에 넣고, 결제일 원/달러 매매기준율로 원화로 바꿔 모두 더해요. 여기서 250만 원을 빼고 22%(지방소득세 포함). 취득가 = 산 돈 + 수수료, 양도가 = 판 돈 − 수수료·SEC, 먼저 산 주식부터 판 것으로 봐요(선입선출)</li>
+<li><b>양도소득세 계산</b>: 판 이익·손실을 <b>국내 결제일</b>(국내 증권사 계좌에 결제되는 날 = 미국 결제일 다음 한국 영업일 — 지금은 판 날에서 2영업일 뒤 · 2024-05-28 전에 판 것은 3영업일 · 2017-09-05 전은 4영업일 뒤 · 한국·미국 휴일이 끼면 그만큼 뒤)이 속한 해에 넣고, 그날 원/달러 매매기준율로 원화로 바꿔 모두 더해요. 그래서 해마다 미국 마지막 2거래일에 판 것은 다음 해 몫이에요(2026년은 미국 12월 29일에 판 것까지 2026년 — 토스증권 등 국내 증권사 세금 자료와 같은 기준). 여기서 250만 원을 빼고 22%(지방소득세 포함). 취득가 = 산 돈 + 수수료, 양도가 = 판 돈 − 수수료·SEC, 먼저 산 주식부터 판 것으로 봐요(선입선출)</li>
 <li><b>양도소득세 납부</b>: 다음 해 <b>5월 1일</b>(휴장이면 그다음 첫 거래일)에 그날 환율로 달러로 바꿔 계좌 현금에서 내요. 현금이 모자라면 그날 종가에 들고 있는 주식을 필요한 만큼(1주 올림) 팔아 채우고, 다 팔아도 모자라면 밖에서 낸 것으로 보고 평가금에서 빼요</li>
 <li><b>현금 이자</b>: 기본은 연 0%(보수적으로 — 시장 밖에서는 현금으로 기다려요). 이자율을 넣으면 달이 바뀐 첫 거래일에 그때 현금 × 연 이자율 ÷ 12가 붙고, 이자 소득세 15.4%를 떼요</li></ul></article>
         <article class="g-card"><h3>예를 들어 볼게요</h3><ol class="g-steps">
@@ -13692,12 +13692,12 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 <details class="g-faq"><summary>왜 SPXL(S&amp;P 500 3배)을 QQQ(나스닥100) 신호로 사고파나요?</summary><div class="g-ans"><p>자동매매 셋째 전략을 찾을 때 조건이 '세후 연 35% 이상 · 지금 두 전략(TQQQ · SOXL)과 겹치지 않게 사고 들고 있는 종목에 SOXL·TQQQ·SPY·IVV를 쓰지 않음'이었어요. SPXL·QLD·TECL·ROM·SSO 다섯 후보군을 따로따로 약 17만 가지 설정으로 돌린 탐색에서, 35%를 넘으면서 2000년 닷컴·2008년 금융위기까지 버틴 설정은 SPXL 후보군에서만 나왔고, 그중 2000년 뒤 낙폭이 가장 얕고(결선 38개 중) 1996년 이후 어느 달에 시작해 5년을 들고 있어도 손실이 없었던 것이 QQQ로 신호를 보고 SPXL을 사는 이 설정이에요(탐색 때 투자전략 시뮬레이터 조건 — $100,000 한 번 · 수수료 0.1% · 양도세 22% · 원천징수 15%: 2011년 6월~ 연 35.4% · MDD −52.7% / 2000년~ 연 26.8% · MDD −54.8% / 고를 때 한 번도 안 본 1980~1999년 재현 자료 연 14.1% · MDD −78.6%). 다른 후보군(QLD·TECL·ROM·SSO)에서 35%를 넘은 설정은 2000년 닷컴 때 대부분 −94~−100%가 되거나(시장 밖에서도 TECL을 들고 있는 꼴), 고를 때 안 본 1980~1999년에 −96% 안팎으로 무너졌어요. '신호 종목'을 SPY로 바꿔 비교해 볼 수 있어요.</p></div></details>
 <details class="g-faq"><summary>200일 · 살 때 +1.4% · 팔 때 −10% · 확인 10일 같은 설정은 얼마나 믿을 만한가요?</summary><div class="g-ans"><p>이동평균은 180~200일이 모두 같은 결과(2011년 6월~ 연 35.4%)였고 210~240일도 33.7~34.1%로 평평했어요. 손잡이를 하나씩 한 칸 바꾼 이웃 설정 중 75%는 끝 금액이 ±25% 안이었어요. 다만 몇 손잡이는 한 칸에 크게 흔들려요 — 사기 확인 10일 → 5일이면 끝 금액 −58%, 팔기 확인 10일 → 5일 −46%, 과열 RSI 70 → 65 −53% · 70 → 75 −64%, 버블 30% → 25% −44%. 같은 자료로 고르고 같은 자료로 잰 값이라 앞으로는 이보다 낮다고 보세요. 특히 2011년~ 연 35%는 탐색 조건의 경계선이고, 그중 약 6%p는 2020년 3월 4일 코로나 폭락 도중 다시 사기 시작할 때 15일에 나눠 산 한 번의 덕이에요(한 번에 사면 연 29%).</p></div></details>
 <details class="g-faq"><summary>과열 매도(RSI 70)와 버블 보험은 얼마나 자주 켜지나요?</summary><div class="g-ans"><p>실제 일봉(2008년 11월~2026년 12월)에서 SPXL을 판 16번 중 과열(QQQ 19일 RSI 70 이상이 10거래일 이어짐)이 7번(2010-11 · 2012-03 · 2017-02 · 2017-05 · 2018-01 · 2020-01 · 2026-05), 200일 평균 −10% 아래가 1번(2022-05-05), 버블 보험이 8번이었어요. 과열로 판 뒤에는 보통 3~7주 뒤 다시 샀고, 2018년 1월과 2020년 1월에는 큰 하락 직전에 빠졌어요. 버블 보험(QQQ가 300일 평균 +30% 이상)은 10번 켜졌고 켜져 있던 날은 약 0.8%뿐이에요 — 2009년 말~2010년 초 2번, 2020년 8월~2021년 2월 8번(그때마다 1~3주 뒤 다시 삼). 보유 구간별 표에서 구간마다 끝난 까닭을 볼 수 있어요.</p></div></details>
-<details class="g-faq"><summary>시장 밖에서 왜 S&amp;P 500이 아니라 현금으로 기다리나요?</summary><div class="g-ans"><p>이 설정은 긴 하락장(QQQ가 200일 평균보다 10% 넘게 아래로 10거래일)이나 과열 때만 빠져나오는 규칙이라, 빠져나온 동안 S&amp;P 500을 들고 있으면 같이 떨어지는 일이 많았어요. 2008년 11월~ 실제 일봉만 보면 대기 종목을 SPY·QQQ로 바꿔도 연 36.5~37.8% · MDD −55% 안팎으로 현금(연 37.7%)과 거의 같지만, 닷컴·금융위기가 들어간 투자전략 시뮬레이터 재현 자료 2000년~(2026-12-04 자료)에서는 현금 연 26.7% · MDD −54.8%, SPY 22.6% · −72.7%, QQQ 20.9% · −76.2%로 현금이 가장 덜 잃었어요. 대신 하락장이 짧았던 1980~1999년에는 SPY·QQQ 대기가 더 좋았어요(연 17.6~18.9% · 현금 14.1%). 현금 이자는 기본 0%로 보수적으로 두었으니(실제로는 달러 예금·단기 채권 이자를 받을 수 있음) '팔았을 때 들고 있을 것'을 SPY로 바꾸거나 현금 이자를 넣어 비교해 보세요.</p></div></details>
+<details class="g-faq"><summary>시장 밖에서 왜 S&amp;P 500이 아니라 현금으로 기다리나요?</summary><div class="g-ans"><p>이 설정은 긴 하락장(QQQ가 200일 평균보다 10% 넘게 아래로 10거래일)이나 과열 때만 빠져나오는 규칙이라, 빠져나온 동안 S&amp;P 500을 들고 있으면 같이 떨어지는 일이 많았어요. 2008년 11월~ 실제 일봉만 보면 대기 종목을 SPY·QQQ로 바꿔도 연 36.3~37.7% · MDD −57% 안팎으로 현금(연 37.6%)과 거의 같지만, 닷컴·금융위기가 들어간 투자전략 시뮬레이터 재현 자료 2000년~(2026-12-04 자료)에서는 현금 연 26.7% · MDD −54.8%, SPY 22.6% · −72.7%, QQQ 20.9% · −76.2%로 현금이 가장 덜 잃었어요. 대신 하락장이 짧았던 1980~1999년에는 SPY·QQQ 대기가 더 좋았어요(연 17.6~18.9% · 현금 14.1%). 현금 이자는 기본 0%로 보수적으로 두었으니(실제로는 달러 예금·단기 채권 이자를 받을 수 있음) '팔았을 때 들고 있을 것'을 SPY로 바꾸거나 현금 이자를 넣어 비교해 보세요.</p></div></details>
 <details class="g-faq"><summary>같은 날 종가로 판단해서 그 종가에 사고파는 게 실제로 가능한가요?</summary><div class="g-ans"><p>그대로는 불가능해요. 실제로는 장 마감 직전(미국 동부 15:50 무렵) 시세로 판단하고 장 마감 주문(MOC)을 내야 비슷해져요. 차이가 걱정되면 '신호 → 체결'을 '다음 거래일 종가'로 바꿔 하루 늦게 체결했을 때와 비교해 보세요.</p></div></details>
 <details class="g-faq"><summary>양도소득세를 왜 5월 1일에 내는 것으로 계산하나요?</summary><div class="g-ans"><p>해외주식 양도소득세는 다음 해 5월 1일~31일에 신고·납부해요. 이 백테스트는 그 첫날인 5월 1일(휴장이면 다음 거래일)에 계좌에서 빠지는 것으로 계산해요 — 'TQQQ SMA 200 백테스트'·'SOXL SMA 160 백테스트'·72루틴과 자동매매 프로그램도 같은 날짜를 써요. 실제로 5월 말에 내면 한 달 동안 그 돈이 더 투자돼 있으니 결과가 조금 달라질 수 있어요.</p></div></details>
 <details class="g-faq"><summary>SPXL 가격이 2009년에 $1.2~4.9 정도로 아주 싼데 맞나요?</summary><div class="g-ans"><p>주식 분할을 반영한 가격이라 그래요. 그래서 초기의 '1주'는 실제 1주보다 작은 단위예요 — 원금이 클 때는 차이가 거의 없어요. 분배금은 분배락일에 현금으로 따로 받는 것으로 계산해요.</p></div></details>
 <details class="g-faq"><summary>'상장 전 포함'은 어디까지 거슬러 올라가나요?</summary><div class="g-ans"><p>SPXL 상장(2008년 11월) 전은 SSO(S&amp;P 500 2배) × 1.5배, SSO 상장(2006년 6월) 전은 S&amp;P 500 총수익 지수 × 2배(현금 금리 · 상장 뒤 실제와 맞춘 비용)로, QQQ 상장(1999년 3월) 전은 나스닥100 지수로 재현한 가격을 이어 붙여요 — ETF 차트 비교·72루틴 화면 '상장 전 포함'과 같은 식이에요. 재현 가격은 실제 거래된 가격이 아니라서 오차가 있어요.</p></div></details>
-<details class="g-faq"><summary>과거 결과대로 앞으로도 될까요?</summary><div class="g-ans"><p>보장하지 않아요. SPXL은 S&amp;P 500을 하루 3배로 따르는 상품이라 큰 하락장에서는 짧은 기간에도 크게 잃을 수 있어요 — 이 설정도 실제 일봉에서 2011년 4~10월 −54.7%(미국 신용등급 강등), 투자전략 시뮬레이터 재현 자료에서 1987년 블랙먼데이 −78.6%(하루 폭락은 추세 신호로 못 피함)였어요. 설정은 2011~2026년 자료로 세후 35% 이상을 조건으로 고른 값이라, 시작일별 분포(시작 시점에 따라 결과가 얼마나 달라지는지)와 '하루 늦게' 체결, 확인 일수·RSI·버블 보험을 바꾼 결과도 함께 확인해 보세요.</p></div></details>
+<details class="g-faq"><summary>과거 결과대로 앞으로도 될까요?</summary><div class="g-ans"><p>보장하지 않아요. SPXL은 S&amp;P 500을 하루 3배로 따르는 상품이라 큰 하락장에서는 짧은 기간에도 크게 잃을 수 있어요 — 이 설정도 실제 일봉에서 2011년 4~10월 −56.9%(미국 신용등급 강등 · 고점 바로 뒤 2011년 5월에 낸 양도세 몫 약 3%p 포함), 투자전략 시뮬레이터 재현 자료에서 1987년 블랙먼데이 −78.6%(하루 폭락은 추세 신호로 못 피함)였어요. 설정은 2011~2026년 자료로 세후 35% 이상을 조건으로 고른 값이라, 시작일별 분포(시작 시점에 따라 결과가 얼마나 달라지는지)와 '하루 늦게' 체결, 확인 일수·RSI·버블 보험을 바꾼 결과도 함께 확인해 보세요.</p></div></details>
       </div>
     </section></div>
   </div><!-- /page-spxl200 -->
@@ -13725,12 +13725,12 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 <li><b>양도세</b> — 해마다 세 계좌의 실현 손익을 합쳐 한 번에 세금을 정하고, 그 세금을 계좌마다 나눠 다음 해 5월에 각 계좌에서 내요(아래 '양도세 합산 신고')</li>
 <li><b>끝날</b> — '끝날 전부 팔면'은 세 계좌를 끝날 종가에 모두 팔고 수수료·SEC와 아직 안 낸 양도세(올해 손익까지 합산)를 뺀 돈이에요</li></ol></article>
         <article class="g-card"><h3>양도세 합산 신고는 이렇게</h3><ul class="g-list">
-<li><b>그해 세액</b> = (세 계좌 그해 양도차익 합 − 250만 원) × 22% · 0 아래면 0 — 차익은 결제일(2024-05-28 전 T+2, 그 뒤 T+1) 기준 해의 판 이익 − 손실을 결제일 원/달러 매매기준율로 바꾼 값(수수료 포함)</li>
+<li><b>그해 세액</b> = (세 계좌 그해 양도차익 합 − 250만 원) × 22% · 0 아래면 0 — 차익은 국내 결제일(미국 결제일 다음 한국 영업일 — 지금은 판 날에서 2영업일 뒤)이 속한 해의 판 이익 − 손실을 그날 원/달러 매매기준율로 바꾼 값(수수료 포함) · 그래서 해마다 미국 마지막 2거래일에 판 것은 다음 해 몫(국내 증권사 세금 자료와 같은 기준)</li>
 <li><b>계좌마다 몫</b> = 그해 세액 × 그 계좌 이익 ÷ 이익이 난 계좌들 이익 합 — 손실 난 계좌는 0. 자동매매 프로그램의 실제 계좌(같은 증권사 계좌의 전략들을 한 사람으로)와 같은 방식이에요</li>
 <li><b>내는 날</b>: 다음 해 5월 1일(휴장이면 그다음 첫 거래일)에 각 계좌 현금에서 — 모자라면 그 계좌 보유를 그날 종가에 필요한 만큼(1주 올림) 팔아요</li>
-<li><b>예 — 2022년</b>: TQQQ 계좌 −4억 6,624만 원 · SOXL 계좌 +1억 623만 원 · SPXL 계좌 +3억 4,630만 원 → 합계 −1,371만 원이라 <b>세금 0원</b>. 전략마다 따로 신고했다면 SOXL·SPXL 계좌가 합해 9,846만 원을 냈어요</li>
-<li><b>예 — 2020년</b>: 합계 +19억 4,111만 원 → 세액 4억 2,649만 원을 TQQQ 2억 800만 · SOXL 3,765만 · SPXL 1억 8,085만 원으로 나눠 냄</li>
-<li><b>왜 몇 번 되풀이해 계산하나요</b>: 한 계좌가 세금을 내면 그 뒤 살 수 있는 주식 수가 줄어 다음 해 손익이 바뀌고, 그러면 다른 계좌의 몫도 바뀌어요. 그래서 '몫을 정함 → 세 계좌를 다시 계산'을 몫이 더 바뀌지 않을 때까지 되풀이해요(기본 설정 7번 · 계산 1초 안팎)</li></ul></article>
+<li><b>예 — 2022년</b>: TQQQ 계좌 −4억 7,547만 원 · SOXL 계좌 +1억 1,341만 원 · SPXL 계좌 +3억 4,886만 원 → 합계 −1,319만 원이라 <b>세금 0원</b>. 전략마다 따로 신고했다면 SOXL·SPXL 계좌가 합해 1억 60만 원을 냈어요</li>
+<li><b>예 — 2020년</b>: 합계 +19억 7,015만 원 → 세액 4억 3,288만 원을 TQQQ 2억 1,111만 · SOXL 3,893만 · SPXL 1억 8,284만 원으로 나눠 냄</li>
+<li><b>왜 몇 번 되풀이해 계산하나요</b>: 한 계좌가 세금을 내면 그 뒤 살 수 있는 주식 수가 줄어 다음 해 손익이 바뀌고, 그러면 다른 계좌의 몫도 바뀌어요. 그래서 '몫을 정함 → 세 계좌를 다시 계산'을 몫이 더 바뀌지 않을 때까지 되풀이해요(기본 설정 8번 · 계산 1초 안팎)</li></ul></article>
         <article class="g-card"><h3>결과 칸은 이렇게 읽어요</h3><ul class="g-list">
 <li><b>최종 평가금 · 연평균 · 최대 낙폭</b> = 세 계좌 합으로 — 최종 평가금에서 아직 안 낸 올해 양도세는 빼지 않아요('아직 안 낸 양도세' 칸에 따로)</li>
 <li><b>따로 신고였다면</b> = 같은 세 계좌를 계좌마다 250만 원 공제 · 손익 상계 없이 계산한 연평균과 최종 평가금 — 합산 신고가 얼마나 유리했는지 보여 줘요</li>
@@ -13739,9 +13739,9 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 <li><b>연도별 표</b>: 연말 평가금 · 그해 수익률(합계 · 계좌별) · 그해 안 최대 낙폭 · 그해 5월에 낸 양도세 / <b>양도세 표</b>: 해마다 계좌별 차익 · 합산 세액 · 계좌별 몫 · 따로였다면 세액</li></ul></article>
       </div>
       <div class="g-card g-faqs"><h3>자주 묻는 질문</h3>
-<details class="g-faq"><summary>기본 설정(1 : 1 : 1)으로 하면 결과가 어떻게 나오나요?</summary><div class="g-ans"><p>2011년 3월 7일 ~ 2026년 12월 4일 실제 일봉(2026-12-04 자료) · $100,000 · 기본 설정에서 합계 연 40.26% · 최대 낙폭 −49.71%(2018년 3~12월 · 2020년 2~3월 코로나 때도 −49.63%)였어요. 같은 기간 원금 전부를 한 전략에 넣었다면 TQQQ SMA 200 연 39.31% · MDD −47.13%, SOXL SMA 160 43.19% · −59.58%, SPXL SMA 200 36.02% · −53.81%였어요. 세 전략을 나눠 들면 연평균은 셋의 가운데쯤이고, 낙폭은 SOXL·SPXL 하나만 들 때보다 얕지만 TQQQ 하나만 들 때보다는 조금 깊었어요 — 세 전략이 모두 미국 성장주 레버리지라 같이 빠지는 날이 많기 때문이에요(일별 수익률 상관 TQQQ–SOXL 0.66 · TQQQ–SPXL 0.73 · SOXL–SPXL 0.57). 양도세를 계좌마다 따로 신고했다면 연 40.10%로, 합산 신고가 최종 평가금을 약 $375,000 늘렸어요.</p></div></details>
-<details class="g-faq"><summary>왜 리밸런싱(비율 다시 맞추기)을 하지 않나요?</summary><div class="g-ans"><p>자동매매 프로그램이 전략마다 원장을 따로 두고 돈을 옮기지 않기 때문에, 실제로 돌릴 때와 같게 계산하려고 처음에 한 번만 나눠요. 그래서 잘 된 전략의 비중이 시간이 갈수록 커져요(기본 설정 끝 비중 TQQQ 30.9% · SOXL 47.4% · SPXL 21.7%). 리밸런싱을 하려면 많이 오른 계좌를 팔아야 해서 양도세가 앞당겨지고 수수료가 더 들어요.</p></div></details>
-<details class="g-faq"><summary>합산 신고가 실제와 같은가요?</summary><div class="g-ans"><p>해외주식 양도소득세는 한 사람의 1년(결제일 기준) 손익을 모두 합쳐 250만 원을 한 번 빼고 계산해요. 그래서 세 전략을 한 사람이 돌리면 이 화면의 합산 계산이 실제에 가까워요. 다만 이 세 전략 밖에서 다른 해외주식을 사고팔아 손익이 생기면 그것도 합쳐지므로 실제 세금은 달라질 수 있어요. 각 전략 화면의 백테스트는 그 전략 하나만 있다고 보고 계좌마다 따로 계산해요 — '양도세 신고'를 '전략마다 따로'로 바꾸면 그 방식으로 볼 수 있어요.</p></div></details>
+<details class="g-faq"><summary>기본 설정(1 : 1 : 1)으로 하면 결과가 어떻게 나오나요?</summary><div class="g-ans"><p>2011년 3월 7일 ~ 2026년 12월 4일 실제 일봉(2026-12-04 자료) · $100,000 · 기본 설정에서 합계 연 40.18% · 최대 낙폭 −49.78%(2018년 3~12월 · 2020년 2~3월 코로나 때도 −49.61%)였어요. 같은 기간 원금 전부를 한 전략에 넣었다면 TQQQ SMA 200 연 39.25% · MDD −47.16%, SOXL SMA 160 43.03% · −59.61%, SPXL SMA 200 36.01% · −53.81%였어요. 세 전략을 나눠 들면 연평균은 셋의 가운데쯤이고, 낙폭은 SOXL·SPXL 하나만 들 때보다 얕지만 TQQQ 하나만 들 때보다는 조금 깊었어요 — 세 전략이 모두 미국 성장주 레버리지라 같이 빠지는 날이 많기 때문이에요(일별 수익률 상관 TQQQ–SOXL 0.66 · TQQQ–SPXL 0.73 · SOXL–SPXL 0.57). 양도세를 계좌마다 따로 신고했다면 연 39.99%로, 합산 신고가 최종 평가금을 약 $422,000 늘렸어요.</p></div></details>
+<details class="g-faq"><summary>왜 리밸런싱(비율 다시 맞추기)을 하지 않나요?</summary><div class="g-ans"><p>자동매매 프로그램이 전략마다 원장을 따로 두고 돈을 옮기지 않기 때문에, 실제로 돌릴 때와 같게 계산하려고 처음에 한 번만 나눠요. 그래서 잘 된 전략의 비중이 시간이 갈수록 커져요(기본 설정 끝 비중 TQQQ 31.0% · SOXL 47.2% · SPXL 21.9%). 리밸런싱을 하려면 많이 오른 계좌를 팔아야 해서 양도세가 앞당겨지고 수수료가 더 들어요.</p></div></details>
+<details class="g-faq"><summary>합산 신고가 실제와 같은가요?</summary><div class="g-ans"><p>해외주식 양도소득세는 한 사람의 1년(국내 결제일 기준) 손익을 모두 합쳐 250만 원을 한 번 빼고 계산해요. 그래서 세 전략을 한 사람이 돌리면 이 화면의 합산 계산이 실제에 가까워요. 다만 이 세 전략 밖에서 다른 해외주식을 사고팔아 손익이 생기면 그것도 합쳐지므로 실제 세금은 달라질 수 있어요. 각 전략 화면의 백테스트는 그 전략 하나만 있다고 보고 계좌마다 따로 계산해요 — '양도세 신고'를 '전략마다 따로'로 바꾸면 그 방식으로 볼 수 있어요.</p></div></details>
 <details class="g-faq"><summary>각 화면에서 바꾼 설정은 여기에 반영되나요?</summary><div class="g-ans"><p>아니요. 이 화면은 세 전략 화면의 기본값 묶음을 봐요(바닥 분할매수만 켜고 끌 수 있음). 한 전략의 설정을 바꿔 보고 싶으면 그 전략 화면에서 따로 비교해 보세요. 기본값이 바뀌면(화면 설정) 이 화면도 같이 바뀌어요.</p></div></details>
 <details class="g-faq"><summary>기간이 왜 2011년 3월부터인가요?</summary><div class="g-ans"><p>세 계좌를 같은 날 시작해야 합칠 수 있어서, 세 전략 중 가장 늦게 시작할 수 있는 날에 맞춰요. SOXL SMA 160은 SOXL 상장(2010년 3월 11일)부터 250거래일이 지나야 버블 보험의 250일 평균이 나와 2011년 3월 7일부터예요. SOXL 비율을 0으로 하면 TQQQ SMA 200에 맞춰 2010년 11월 24일부터 계산할 수 있고, '상장 전 포함'을 고르면 재현 가격으로 더 거슬러 올라가요.</p></div></details>
 <details class="g-faq"><summary>과거 결과대로 앞으로도 될까요?</summary><div class="g-ans"><p>보장하지 않아요. 세 전략 모두 하루 3배 레버리지 ETF를 사고, 설정은 과거 자료를 보고 고른 값이라 앞으로는 이보다 낮을 수 있어요(각 전략 화면 설명서의 주의 참고). 세 전략이 같은 미국 주식 시장에 묶여 있어 큰 하락장에서는 함께 크게 빠질 수 있어요. 시작일과 기간(1·3·5·10년), 비율, '하루 늦게' 체결을 바꿔 결과가 얼마나 달라지는지 함께 보세요.</p></div></details>
@@ -36361,7 +36361,7 @@ window.dcAdmin = (function () {
    · 더한 것: 실전 방식(1주 단위 · 수수료 = 체결 금액 × 수수료율 · 매도 SEC · 분배금 원천징수) · 해외주식 양도소득세(72루틴 엔진 MHV.run 과 같은 규칙) · 현금 이자 소득세
    · 분배금(실전 · 2026-12-06 — 자동매매 실행기 원장과 같게): 분배락일 아침 보유 × 주당 분배금 × (1 − 원천징수)를 센트 아래 버림 → 분배락 뒤 35거래일(실행기 달력) 날 장 열기 전에 현금
              · 끝날까지 안 들어온 것은 평가금 밖(divPend — 실행기 원장과 같음) · '끝날 전부 팔면'(liq)엔 더함 · 그냥 보유(bh)도 같은 날 그날 종가로 다시 삼 (아래 divBook)
-   · 양도세: 22% × (그해 실현 손익 − 250만 원), 원화 · 결제일(2024-05-28 전 T+2, 뒤 T+1) 환율 · 결제일 연도 · 취득가 = 산 돈 + 수수료 · 양도가 = 판 돈 − 수수료·SEC
+   · 양도세: 22% × (그해 실현 손익 − 250만 원), 원화 · 국내 결제일(미국 결제일 다음 한국 영업일 — o.tax.kr = krTab · 2026-12-07 · 화면·프로그램은 늘 이 기준) 환율·연도 (kr 없이 부르면 예전 미국 결제일(2024-05-28 전 T+2, 뒤 T+1) 환율·연도) · 취득가 = 산 돈 + 수수료 · 양도가 = 판 돈 − 수수료·SEC
              · 선입선출(fifo) 또는 이동평균(avg) · 종목마다 장부, 손익은 해마다 합침 · 다음 해 5월 1일(그날 또는 뒤 첫 거래일)에 계좌 현금으로 냄(모자라면 그날 종가에 보유를 팔아서 · 다 팔아도 모자라면 밖에서 낸 것으로)
    · 자료 D = { d:[YYYY-MM-DD], px:{종목:[종가 · 없으면 0]}, dv:{종목:[주당 분배금]}|null } — 날짜는 모든 종목이 같은 달력
    · 시작일 from = 돈을 넣는 날(그날 종가에 신호가 '보유'면 바로 삼) · 연평균 = (끝 평가금 ÷ 원금)^(365.25 ÷ 달력 일수) − 1 · 최대 낙폭 = 날마다 평가금(현금 + 보유 × 종가 − 밖에서 낸 세금)의 최고점 대비
@@ -36500,6 +36500,50 @@ var SMB = (function () {
   function payDate(ex, n) { n = n == null ? PAY_DAYS : n; var k = ex + '|' + n; return PAYD[k] || (PAYD[k] = addTd(ex, n)); }
   /* 들어오는 날의 자료 인덱스(그 날짜 또는 뒤 첫 날 · 자료 끝까지 없으면 −1) */
   function payIdx(D, m, n) { var ps = payDate(D.d[m], n), N = D.d.length, j = m + 1; while (j < N && D.d[j] < ps) j++; return j < N ? j : -1; }
+  /* ── 국내 결제일 (2026-12-07 사용자 요청 — '한국 증권사(토스증권) 기준으로 · 백테스트와 자동매매가 장기적으로 오차 없이') ──
+     해외주식 양도 시기와 원화 환산은 국내 증권사 계좌에 결제된 날(국내 결제일) 기준:
+       미국 거래일 S → 미국 결제일 U = S 뒤 n 번째 결제 영업일 (n = 1 · 2024-05-28 전 체결 2 · 2017-09-05 전 체결 3
+                       · 실행기 달력(tday)의 거래일 가운데 은행이 쉬어 결제가 없는 콜럼버스 데이·재향군인의 날은 건너뜀)
+                   → 국내 결제일 K = U 다음 첫 한국 영업일 → 양도 시기 = K 의 해 · 원화 환산 = K 의 매매기준율
+     · 한국 영업일 = 매매기준율이 고시된 날(kd — 한국은행 ECOS 731Y001: 한국 공휴일·대체·임시공휴일·선거일은 없고, 증시만 쉬는 12월 31일은 있음)
+       → 한국 달력을 따로 두지 않음 · 환율 자료가 갱신되면 그대로 따라감
+     · 자료 밖(끝 뒤 — 아직 고시 전 · 첫날 앞)이거나 첫 고시일이 U 에서 14일 넘게 뒤(자료에 구멍 — 한국 연휴는 길어야 열흘 남짓): U 다음 평일(1월 1일·12월 25일 건너뜀) · 환율은 그날까지의 마지막 값(첫날 앞은 첫 값) → 자료가 오면 그 값으로 바뀜
+     · 근거(토스증권 안내): '판매일이 아니라 2영업일 뒤인 결제일 기준 — 2025년은 결제일 12/31 · 판매일 12/29 까지'
+       · 2026-07 공제율 공지 '한국시간 7/30 오전 8:50(미국 7/29 장)까지 팔아야 7/31 결제' — 둘 다 이 식과 같음
+       → 해마다 '12월 마지막 한국 영업일의 전 미국 결제 영업일'까지 결제되는 매도(2026년은 미국 12/29 매도)가 그해 · 그 뒤 매도는 다음 해
+     · 프로그램(aisma-auto src/tax.js krSettle)과 같은 식 — 프로그램 시험(test/tax-kr.test.js)이 모든 거래일에서 같은지 확인
+     krTab(dates 미국 거래일[], kd 고시일[](YYYY-MM-DD 또는 1970-01-01 부터 일수), kc 매매기준율[]) → { y: [귀속 해], fx: [환율], k: [국내 결제일], u: [미국 결제일] } (dates 와 같은 길이) */
+  function bankOnly(s) {   /* 증시는 열지만 은행(결제)은 쉬는 날: 10월 둘째 월요일 · 11월 11일(일요일이면 12일 월요일 · 토요일이면 쉬는 평일 없음) */
+    var m = +s.slice(5, 7), d = +s.slice(8, 10), w = new Date(s + 'T12:00:00Z').getUTCDay();
+    return (m === 10 && w === 1 && d >= 8 && d <= 14) || (m === 11 && ((d === 11 && w >= 1 && w <= 5) || (d === 12 && w === 1)));
+  }
+  function usSettle(s) {
+    var n = s < '2017-09-05' ? 3 : s < '2024-05-28' ? 2 : 1, t = Date.parse(s + 'T12:00:00Z');
+    while (n > 0) { t += 864e5; s = new Date(t).toISOString().slice(0, 10); if (tday(s) && !bankOnly(s)) n--; }
+    return s;
+  }
+  function krNext(s) {
+    var t = Date.parse(s + 'T12:00:00Z'), w, md;
+    do { t += 864e5; w = new Date(t).getUTCDay(); s = new Date(t).toISOString().slice(0, 10); md = s.slice(5); } while (w === 0 || w === 6 || md === '01-01' || md === '12-25');
+    return s;
+  }
+  function krTab(dates, kd, kc) {
+    var M = kd ? kd.length : 0, num = M > 0 && typeof kd[0] === 'number', N = dates.length, y = new Array(N), fx = new Array(N), k = new Array(N), u = new Array(N), memo = {};
+    if (!M || !kc || kc.length !== M) throw new Error('krTab: 환율 자료 없음');
+    for (var i = 0; i < N; i++) {
+      var us = usSettle(dates[i]), r = memo[us];
+      if (!r) {
+        var key = num ? Math.round(Date.parse(us + 'T00:00:00Z') / 864e5) : us, lo = 0, hi = M;
+        while (lo < hi) { var md = (lo + hi) >> 1; if (kd[md] > key) hi = md; else lo = md + 1; }      /* lo = 첫 고시일 > U */
+        var ks = lo > 0 && lo < M ? (num ? new Date(kd[lo] * 864e5).toISOString().slice(0, 10) : kd[lo]) : null;
+        if (ks && (Date.parse(ks + 'T00:00:00Z') - Date.parse(us + 'T00:00:00Z')) / 864e5 <= 14) r = [ks, kc[lo]];
+        else r = [krNext(us), kc[lo > 0 ? lo - 1 : 0]];
+        memo[us] = r;
+      }
+      u[i] = us; k[i] = r[0]; fx[i] = r[1]; y[i] = +r[0].slice(0, 4);
+    }
+    return { y: y, fx: fx, k: k, u: u };
+  }
   /* 분배금 장부 — run · SMBB.run 이 같이 씀 (분배금 자료 DV 가 없으면 null)
      · due(m): 그날 장 열기 전에 들어오는 돈 · ex(m, sh0): 그날 분배락(아침 보유 sh0)을 적음 → { now: 바로 넣을 돈[](예전 방식만), x: 적은 것[] | null } · pend(): 아직 안 들어온 합 */
   function divBook(D, DV, divTax, lag) {
@@ -36526,7 +36570,7 @@ var SMB = (function () {
 
   /* ════ 한 번 실행 ════
      o = { from, to (인덱스), capital, mode: 'sim'(시뮬레이터와 같게) | 'real'(실전), fee(비율 — 없으면 손잡이 cost), sec(매도 SEC 비율 · real 만),
-           divTax(분배금 원천징수 · real 만), intTax(현금 이자 소득세), tax: { fx(인덱스 → 원/달러), method: 'fifo'|'avg' } | null, rows: 날마다 기록,
+           divTax(분배금 원천징수 · real 만), intTax(현금 이자 소득세), tax: { fx(인덱스 → 원/달러), method: 'fifo'|'avg', kr(국내 결제일 기준 귀속 해·환율 = SMB.krTab(D.d, 고시일, 환율) — 화면·프로그램은 늘 넣음 · 없으면 예전 미국 결제일 기준) } | null, rows: 날마다 기록,
            lag: 0(그날 종가로 판단해 그날 종가에 체결 — 시뮬레이터와 같음) | 1(전날 종가로 판단해 오늘 종가에 체결 — 하루 늦게) } */
   function run(D, p, o) {
     var K = knobs(p), real = o.mode === 'real', cost = o.fee != null ? o.fee : K.cost, sec = real ? (o.sec || 0) : 0, divTax = real ? (o.divTax || 0) : 0;
@@ -36553,14 +36597,16 @@ var SMB = (function () {
 
     /* ── 양도세 장부 (MHV.run 과 같은 규칙) ── */
     var tx = o.tax ? { lots: {}, cost: {}, q: {}, gain: {}, list: [] } : null, taxPaid = 0, taxExt = 0;
+    var KR = o.tax && o.tax.kr ? o.tax.kr : null;   /* 국내 결제일 기준(SMB.krTab — 2026-12-07) · 없으면 예전 그대로(미국 결제일 — 투자전략 시뮬레이터 대조 시험용) */
     function settleIdx(i) { return i + (D.d[i] < '2024-05-28' ? 2 : 1); }
     function yearOf(i) {
+      if (KR) return KR.y[i];
       var j = settleIdx(i); if (j < N) return +D.d[j].slice(0, 4);
       var t = new Date(D.d[N - 1] + 'T12:00:00Z'), m = j - (N - 1);
       while (m > 0) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) m--; }
       return t.getUTCFullYear();
     }
-    function fxAt(i) { return o.tax.fx(Math.min(N - 1, settleIdx(i))); }
+    function fxAt(i) { return KR ? KR.fx[i] : o.tax.fx(Math.min(N - 1, settleIdx(i))); }
     function taxBuy(i, k, q, usd) {
       if (!tx || !(q > 0)) return; var w = usd * fxAt(i);
       if (o.tax.method === 'avg') { tx.cost[k] = (tx.cost[k] || 0) + w; tx.q[k] = (tx.q[k] || 0) + q; } else (tx.lots[k] = tx.lots[k] || []).push([q, w / q]);
@@ -36748,7 +36794,7 @@ var SMB = (function () {
   function bh(D, k, a, b, cap, o) {
     var p = D.px[k], days = dnum(D.d[b]) - dnum(D.d[a]), v = [], i, real = !!(o && o.mode === 'real'), N = D.d.length;
     var dv = real && D.dv && D.dv[k] ? D.dv[k] : null, dt = real ? (o.divTax || 0) : 0, fe = o && o.fee || 0, se = real ? (o.sec || 0) : 0, T = o && o.tax && o.tax.fx ? o.tax : null;
-    var fxS = function (i) { return T.fx(Math.min(N - 1, i + (D.d[i] < '2024-05-28' ? 2 : 1))); };
+    var fxS = function (i) { return T.kr ? T.kr.fx[i] : T.fx(Math.min(N - 1, i + (D.d[i] < '2024-05-28' ? 2 : 1))); };   /* kr = 국내 결제일 기준(krTab) */
     var q = cap / p[a], qn = (real ? cap / (1 + fe) : cap * (1 - fe)) / p[a], basis = T ? cap * fxS(a) : 0;
     var L = o && o.divLag != null ? (+o.divLag || 0) : PAY_DAYS, Q = [], pend = 0;
     for (i = a; i <= b; i++) {
@@ -36818,7 +36864,7 @@ var SMB = (function () {
 
   return { ASSETS: ASSETS, SIM: SIM, EXT: EXT, UNLEV: UNLEV, PRESET: PRESET, OPTS: OPTS, XOPTS: XOPTS, DED: DED, RATE: RATE, clean: clean, knobs: knobs, used: used, sma: sma, rsi: rsi, ind: ind,
            firstValid: firstValid, run: run, stats: stats, bh: bh, cagr: cagr, mdd: mdd, dnum: dnum, fromCsv: fromCsv, fromSeries: fromSeries, plan: plan, one: one,
-           PAY_DAYS: PAY_DAYS, payDate: payDate, payIdx: payIdx, divBook: divBook };
+           PAY_DAYS: PAY_DAYS, payDate: payDate, payIdx: payIdx, divBook: divBook, krTab: krTab, usSettle: usSettle, bankOnly: bankOnly };
 })();
 if (typeof module !== 'undefined') module.exports = SMB;
 /* [/SMA200-ENG] */
@@ -36865,14 +36911,16 @@ var SMBB = (function () {
 
     /* ── 양도세 장부 (MHV.run 과 같은 규칙) ── */
     var tx = o.tax ? { lots: {}, cost: {}, q: {}, gain: {}, list: [] } : null, taxPaid = 0, taxExt = 0;
+    var KR = o.tax && o.tax.kr ? o.tax.kr : null;   /* 국내 결제일 기준(SMB.krTab — 2026-12-07) · 없으면 예전 그대로(미국 결제일 — 투자전략 시뮬레이터 대조 시험용) */
     function settleIdx(i) { return i + (D.d[i] < '2024-05-28' ? 2 : 1); }
     function yearOf(i) {
+      if (KR) return KR.y[i];
       var j = settleIdx(i); if (j < N) return +D.d[j].slice(0, 4);
       var t = new Date(D.d[N - 1] + 'T12:00:00Z'), m = j - (N - 1);
       while (m > 0) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) m--; }
       return t.getUTCFullYear();
     }
-    function fxAt(i) { return o.tax.fx(Math.min(N - 1, settleIdx(i))); }
+    function fxAt(i) { return KR ? KR.fx[i] : o.tax.fx(Math.min(N - 1, settleIdx(i))); }
     function taxBuy(i, k, q, usd) {
       if (!tx || !(q > 0)) return; var w = usd * fxAt(i);
       if (o.tax.method === 'avg') { tx.cost[k] = (tx.cost[k] || 0) + w; tx.q[k] = (tx.q[k] || 0) + q; } else (tx.lots[k] = tx.lots[k] || []).push([q, w / q]);
@@ -37070,6 +37118,9 @@ var SMBB = (function () {
           }
         }
       }
+      /* [BOT] 오늘이 그해 귀속 마지막 날이면(위에서 그해를 마감함) 방금 판 바닥 분할매수 매도 차익까지 그해 세액에 넣음 — 마감 뒤에 판 것이 세금에서 빠지지 않게
+         (2026-12-07 국내 결제일 기준으로 바꾸며 찾음: 2022-11 시작이면 2022-12-27 바닥 매도가 그날 마감된 2022년 세액에 안 들어갔음 · 납부는 다음 해 5월이라 오늘 다시 셈해도 됨) */
+      if (tx && botS && tx.list.length) { var tl = tx.list[tx.list.length - 1]; if (tl.paid == null && tl.y === yearOf(m) && m < b && yearOf(m + 1) !== tl.y) { tl.gain = tx.gain[tl.y] || 0; tl.tax = o.tax.due ? o.tax.due(tl.y, tl.gain) : Math.max(0, tl.gain - DED) * RATE; } }
       /* 분배락 (실전 · 그날 아침 보유분 · 원천징수 뒤 센트 아래 버림) → 35거래일 뒤 장 열기 전에 현금으로 적어 둠 (o.divLag 0 = 예전: 그날 장 마감 뒤 바로 현금 · 다음 거래일부터 다시 삼) */
       var dx = null;
       if (DB) { var xr = DB.ex(m, sh0); dx = xr.x; for (var j2 = 0; j2 < xr.now.length; j2++) { var g = xr.now[j2]; dc += g; cash += g; divs += g; } }
@@ -37167,10 +37218,10 @@ var SMB3 = (function () {
   'use strict';
   var DED = SMB.DED, RATE = SMB.RATE;
   function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
-  /* 계좌 하나 — a = { D, p, cap, from, to, fx(배열 · 없으면 양도세 없음), bot(SMBB 바닥 분할매수 설정 · 없으면 SMB) } */
+  /* 계좌 하나 — a = { D, p, cap, from, to, fx(배열 · 없으면 양도세 없음), kr(국내 결제일 기준 SMB.krTab · 없으면 미국 결제일 기준), bot(SMBB 바닥 분할매수 설정 · 없으면 SMB) } */
   function one(a, o, due) {
     var oo = { from: a.from, to: a.to, capital: a.cap, mode: o.mode === 'sim' ? 'sim' : 'real', lag: o.lag ? 1 : 0, fee: o.fee, sec: o.sec, divTax: o.divTax, intTax: o.intTax, rows: !!o.rows,
-               tax: o.tax && a.fx ? { fx: function (i) { return a.fx[i]; }, method: o.tax } : null };
+               tax: o.tax && a.fx ? { fx: function (i) { return a.fx[i]; }, method: o.tax, kr: a.kr || null } : null };   /* a.kr = 국내 결제일 기준(SMB.krTab — 2026-12-07) */
     if (oo.tax && due) oo.tax.due = due;
     if (a.bot) { oo.bot = a.bot; return SMBB.run(a.D, a.p, oo); }
     return SMB.run(a.D, a.p, oo);
@@ -37491,7 +37542,7 @@ function S2PAGE(C) {
     h += BTUI.sec(SK, 'cost', '거래 비용 · 세금', sumOf('cost', S.p, x0),
       '<div class="f"><label for="' + I + 'fee">매매 수수료·슬리피지 (%)</label><input id="' + I + 'fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 · 체결 금액 × 수수료율(+ 팔 때 SEC 0.00206%) · 기본 0.1%(토스증권 미국 주식 수수료 · 한투 온라인 기본은 0.25%)</span></div>' +
       '<div class="f"><label for="' + I + 'tax">양도세</label><select id="' + I + 'tax"><option value="fifo"' + (S.tax === 'fifo' ? ' selected' : '') + '>포함 — 선입선출</option><option value="avg"' + (S.tax === 'avg' ? ' selected' : '') + '>포함 — 이동평균</option><option value="none"' + (S.tax === 'none' ? ' selected' : '') + '>미포함</option></select>' +
-        '<span class="hint">해외주식: 1~12월(결제일 기준)에 판 이익을 원화로 더해 250만 원을 빼고 22% · 다음 해 5월 1일(휴장이면 다음 거래일)에 이 계좌 현금으로 냄(모자라면 그날 종가에 보유를 팔아서)</span></div>' +
+        '<span class="hint">해외주식: 1~12월(국내 결제일 기준)에 판 이익을 원화로 더해 250만 원을 빼고 22% · 다음 해 5월 1일(휴장이면 다음 거래일)에 이 계좌 현금으로 냄(모자라면 그날 종가에 보유를 팔아서)</span></div>' +
       '<div class="f"><label for="' + I + 'itax">현금 이자 세금</label><select id="' + I + 'itax"><option value="on"' + (S.itax === 'on' ? ' selected' : '') + '>이자소득세 15.4% 뗌</option><option value="off"' + (S.itax === 'off' ? ' selected' : '') + '>미포함</option></select></div>');
     h += '<div class="s2-row" style="margin-top:12px"><button type="button" class="s2-btn pri" id="' + I + 'run">계산</button><button type="button" class="s2-btn" id="' + I + 'def" title="' + C.defTitle + '">기본값 (실전)</button>' +
       '<span class="s2-msg" id="' + I + 'msg"></span></div></div>' +
@@ -37576,6 +37627,7 @@ function S2PAGE(C) {
       D.late = D.d[D.d.length - 1] < allEnd ? u.filter(function (k) { return D.ends[k] < allEnd; }).map(function (k) { return NM[k]; }).join('·') + ' 자료가 ' + D.d[D.d.length - 1] + '까지라 그날까지 계산' : '';
     }
     if (D.fx === undefined) D.fx = G.F ? window.MBT.fxFor(D.d, G.F) : null;
+    if (D.kr === undefined) D.kr = G.F ? SMB.krTab(D.d, G.F.d, G.F.v) : null;   /* 국내 결제일 기준 귀속 해·환율 (2026-12-07) */
     return D;
   }
   /* [BOT] 선행 PER (SOX 섹터 기록 + 사이트가 날마다 계산한 값 — 열 때마다 새로 받음) → SMBB.peRows */
@@ -37600,7 +37652,7 @@ function S2PAGE(C) {
   function idxGE(D, s) { if (!s) return -1; for (var i = 0; i < D.d.length; i++) if (D.d[i] >= s) return i; return -1; }
   function idxLE(D, s) { if (!s) return -1; for (var i = D.d.length - 1; i >= 0; i--) if (D.d[i] <= s) return i; return -1; }
   function engOpts(D) {
-    var real = S.mode !== 'sim', tax = S.tax !== 'none' && D.fx ? { fx: function (i) { return D.fx[i]; }, method: S.tax } : null;
+    var real = S.mode !== 'sim', tax = S.tax !== 'none' && D.fx ? { fx: function (i) { return D.fx[i]; }, method: S.tax, kr: D.kr } : null;
     return { capital: S.cap, mode: S.mode === 'sim' ? 'sim' : 'real', lag: S.lag ? 1 : 0, fee: S.fee / 100, sec: real ? SEC : 0, divTax: real ? DIV_TAX : 0, intTax: S.itax === 'on' ? INT_TAX : 0, tax: tax };
   }
 
@@ -37680,7 +37732,7 @@ function S2PAGE(C) {
       '<p class="s2-small">가정: ' + (S.lag ? '신호는 전날 종가로 판단해 다음 거래일 종가에 사고팖(하루 늦게)' : '신호는 그날 종가로 판단해 그날 종가에 사고팖(시뮬레이터와 같음 — 실제로는 마감 직전 시세로 판단해 장 마감 주문을 내는 것에 해당)') +
       ' · 처음 시작일은 시뮬레이터처럼 평균 위면(과열이 아니면) 바로 한 번에 삼(완충·확인 횟수·재진입 RSI·나눠 사기는 다음 날부터) · 현금 이자는 달이 바뀐 첫 거래일에 · ' +
       (S.mode !== 'sim' ? '분배금은 분배락일 아침 보유분 × 주당 분배금에서 미국 세금 15%를 떼고(센트 아래 버림) 분배락 35거래일 뒤 장 열기 전에 현금으로 — 자동매매 실행기 원장과 같은 때(실제 지급은 대부분 더 빠름 · SPY 는 약 31거래일 뒤) · 그날부터 1주 단위로 다시 삼 · 끝날까지 안 들어온 분배금은 평가금에 넣지 않고 \'끝날 전부 팔면\'에만 더함 · 1주 단위라 1주 값도 안 되는 돈은 현금으로 남음 · 가격은 주식 분할을 반영한 값이라 초기(예: ' + C.splitEx + ') 1주는 실제 1주보다 작음 — 큰 원금에선 차이 없음 · 환전 수수료 없음 · ' : '시뮬레이터 자료는 분배금을 넣은 수정 종가(분배 세금 없음) · ') +
-      (tx ? '양도세는 해마다 결제일 기준 실현 손익(원화) − 250만 원 × 22%, 이듬해 5월 1일(휴장이면 다음 거래일)에 납부 · ' : '') +
+      (tx ? '양도세는 해마다 국내 결제일 기준 실현 손익(원화) − 250만 원 × 22%, 이듬해 5월 1일(휴장이면 다음 거래일)에 납부 · ' : '') +
       (R.bot ? '바닥 분할매수 = 시장 밖(' + NM[K.out] + ')인 날 SOX 선행 PER(그날 전까지 나온 값) ' + S.bot.pe + ' 이하이고 SOXX 가 252거래일 고점 대비 −' + S.bot.lv.split(',').join('/−') + '%에 닿으면 단계마다 그때 ' + NM[K.out] + ' 평가금 + 남은 현금(이미 산 바닥 ' + UL + ' 빼고)의 ' + S.bot.tr + '%만큼 ' + NM[K.out] + ' 을 그날 종가에 팔고 그 돈으로 다음 거래일 종가에 ' + UL + ' 를 삼(자동매매의 LOC 매도 → 다음 날 LOC 매수와 같게 · 수수료·SEC·양도세 똑같이) — 단계에 닿은 날 주 전략이 남은 돈으로 ' + NM[K.out] + ' 을 1주 단위로 더 사는 것은 그날 건너뛰고(같은 종목을 같은 날 사고팔지 않게) · 시장 밖으로 옮겨 ' + NM[K.out] + ' 을 처음 사는 날은 단계를 다음 거래일에 봄 · 자동매매 프로그램(SOXL SMA 160)도 같은 규칙 · \'바닥 분할매수 없이\' = 같은 기간·조건에서 이것만 끈 결과(회색 점선) · ' : '') +
       UL + ' 그냥 보유 = 시작일 종가에 원금 전부' + (S.mode !== 'sim' ? '(분배금은 15% 뗀 뒤 전략과 같은 날 — 분배락 35거래일 뒤 — 종가로 다시 삼)' : '') + ' · 그냥 보유 세후 = 사고팔 때 수수료와 끝 날 한 번 팔고 낸 양도세를 뺀 값 · 과거 결과는 미래를 보장하지 않아요.</p></div>';
     $(I + 'out').innerHTML = hd;
@@ -37791,7 +37843,7 @@ function S2PAGE(C) {
           return '<tr><td>' + y + '</td><td>' + usd(o.e1) + '</td><td class="' + cls(r) + '">' + pct(r) + '</td><td class="' + cls(hh) + '">' + pct(hh) + '</td><td class="' + cls(r - hh) + '">' + (r - hh >= 0 ? '+' : '−') + Math.abs((r - hh) * 100).toFixed(2) + '%p</td>' +
             '<td>' + o.nb + '일 · ' + o.ns + '번</td><td>' + usd(o.fee) + '</td>' + (S.mode !== 'sim' ? '<td>' + usd(o.div) + '</td>' : '') + '<td>' + usd(o.it) + '</td>' +
             (tx ? '<td>' + (!t ? '—' : !(t.tax > 0) ? '0원' : krw(t.tax) + ' <span class="s2-small">' + (t.paid && t.paid !== '-' ? t.paid + ' 납부' + (t.ext ? ' · ' + usd(t.ext) + ' 밖에서' : '') : '미납') + '</span>') + '</td>' : '') + '</tr>'; }).join('') +
-        '</tbody></table></div><p class="s2-small">그해 수익률 = 그해 말 평가금 ÷ 전해 말 평가금 − 1 (첫해는 원금 대비) · 매수·매도 = 산 날 수 · 전량 매도 횟수' + (tx ? ' · 양도세 = 그해(결제일 기준) 실현 손익 원화 환산 − 250만 원 × 22%, 이듬해 5월 1일 납부(납부한 날 환율로 달러에서 뺌)' : '') + '</p>';
+        '</tbody></table></div><p class="s2-small">그해 수익률 = 그해 말 평가금 ÷ 전해 말 평가금 − 1 (첫해는 원금 대비) · 매수·매도 = 산 날 수 · 전량 매도 횟수' + (tx ? ' · 양도세 = 그해(국내 결제일 기준) 실현 손익 원화 환산 − 250만 원 × 22%, 이듬해 5월 1일 납부(납부한 날 환율로 달러에서 뺌)' : '') + '</p>';
       return;
     }
     if (tab === 'per') {
@@ -38156,7 +38208,7 @@ if (typeof SMB !== 'undefined') {
       '<div class="f"><label for="s3-fee">매매 수수료·슬리피지 (%)</label><input id="s3-fee" type="number" step="0.01" min="0" max="5" value="' + S.fee + '"><span class="hint">살 때·팔 때마다 · 체결 금액 × 수수료율(+ 팔 때 SEC 0.00206%) · 기본 0.1%(토스증권 미국 주식 수수료) · 세 전략 모두 같게</span></div>' +
       '<div class="f"><label for="s3-tax">양도세</label><select id="s3-tax"><option value="fifo"' + (S.tax === 'fifo' ? ' selected' : '') + '>포함 — 선입선출</option><option value="avg"' + (S.tax === 'avg' ? ' selected' : '') + '>포함 — 이동평균</option><option value="none"' + (S.tax === 'none' ? ' selected' : '') + '>미포함</option></select></div>' +
       '<div class="f s2-wf"><label for="s3-joint">양도세 신고</label><select id="s3-joint"><option value="on"' + (S.joint === 'on' ? ' selected' : '') + '>합산 — 한 사람으로(실제 신고와 같음 · 그해 세 계좌 손익을 합쳐 250만 원 공제 한 번)</option><option value="off"' + (S.joint === 'on' ? '' : ' selected') + '>전략마다 따로 — 계좌마다 250만 원 공제 · 계좌끼리 손익 상계 없음(각 화면 백테스트와 같음)</option></select>' +
-        '<span class="hint">합산: 그해(결제일 기준) 세 계좌 양도차익(원화) 합 − 250만 원 × 22% → 계좌마다 그해 이익(양수) 비율로 나눠 다음 해 5월 1일(휴장이면 다음 거래일)에 각 계좌 현금에서 냄(모자라면 그 계좌 보유를 그날 종가에 팔아서) — 자동매매 프로그램 실제 계좌와 같은 방식</span></div>' +
+        '<span class="hint">합산: 그해(국내 결제일 기준) 세 계좌 양도차익(원화) 합 − 250만 원 × 22% → 계좌마다 그해 이익(양수) 비율로 나눠 다음 해 5월 1일(휴장이면 다음 거래일)에 각 계좌 현금에서 냄(모자라면 그 계좌 보유를 그날 종가에 팔아서) — 자동매매 프로그램 실제 계좌와 같은 방식</span></div>' +
       '<div class="f"><label for="s3-itax">현금 이자 세금</label><select id="s3-itax"><option value="on"' + (S.itax === 'on' ? ' selected' : '') + '>이자소득세 15.4% 뗌</option><option value="off"' + (S.itax === 'off' ? ' selected' : '') + '>미포함</option></select></div>');
     h += '<div class="s2-row" style="margin-top:12px"><button type="button" class="s2-btn pri" id="s3-run">계산</button><button type="button" class="s2-btn" id="s3-def" title="비율 1 : 1 : 1 · 전체 기간 · $100,000 · 실전 · 같은 날 종가 · 수수료 0.1% · 양도세 선입선출 · 합산 신고 · 이자세 · SOXL 바닥 분할매수 켬">기본값 (실전)</button>' +
       '<span class="s2-msg" id="s3-msg"></span></div></div><div id="s3-out"></div>';
@@ -38239,7 +38291,7 @@ if (typeof SMB !== 'undefined') {
       var Y = {}; u.forEach(function (k) { var n = nmOf(s, k); Y[k] = pre ? g.P[n] : g.X[n]; });
       var D = SMB.fromSeries(Y); D.lst = {}; D.noPre = [];
       u.forEach(function (k) { var n = nmOf(s, k); D.lst[k] = D.d.indexOf(g.X[n].d[0]); if (pre && g.P[n] && g.P[n].no) D.noPre.push(n); });
-      D.fx = g.F ? window.MBT.fxFor(D.d, g.F) : null; g.c[key] = D;
+      D.fx = g.F ? window.MBT.fxFor(D.d, g.F) : null; D.kr = g.F ? SMB.krTab(D.d, g.F.d, g.F.v) : null; g.c[key] = D;
     }
     return g.c[key];
   }
@@ -38292,7 +38344,7 @@ if (typeof SMB !== 'undefined') {
         if (!P || P.err) note += ' · ' + ((P && P.err) || '선행 PER 자료 없음') + ' — SOXL 바닥 분할매수 없이 계산';
         else { bo = botOpt(D, P); if (D.d[a] < P.first) note += ' · ' + P.first + ' 전은 선행 PER 자료가 없어 SOXL 바닥 분할매수 안 함'; if (SMB.dnum(D.d[b]) - SMB.dnum(P.end) > 10) note += ' · 선행 PER 자료가 ' + P.end + '까지라 그 뒤는 바닥 분할매수 안 함'; }
       }
-      A.push({ D: D, p: s.p, cap: 0, from: a, to: b, fx: S.tax !== 'none' ? D.fx : null, bot: bo });
+      A.push({ D: D, p: s.p, cap: 0, from: a, to: b, fx: S.tax !== 'none' ? D.fx : null, kr: S.tax !== 'none' ? D.kr : null, bot: bo });
     });
     if (bad) { msg(bad, true); return; }
     var tw = wSum(S.w), left = S.cap, lastI = act[act.length - 1];
@@ -38338,7 +38390,7 @@ if (typeof SMB !== 'undefined') {
       '<button type="button" class="s2-btn" id="s3-csv">CSV 내보내기</button></div><div id="s3-tb"></div>' +
       '<p class="s2-small">가정: 첫날 원금을 비율대로 한 번 나눠 세 계좌가 각자 규칙대로 사고팖(리밸런싱 없음 · 계좌끼리 돈을 옮기지 않음) · 각 계좌 계산은 그 전략 관리자 화면과 같은 엔진·같은 기본 설정 · ' +
         (S.lag ? '신호는 전날 종가로 판단해 다음 거래일 종가에 체결(하루 늦게)' : '신호는 그날 종가로 판단해 그날 종가에 체결') + ' · 1주 단위 · 분배금은 미국 세금 15% 뗀 뒤 분배락 35거래일 뒤 현금으로(자동매매 실행기와 같은 때) · ' +
-        (tx ? (C.joint ? '양도세는 해마다 결제일 기준 세 계좌 실현 손익(원화)을 합쳐 250만 원을 빼고 22% · 그 세액을 그해 이익이 난 계좌들에 이익 비율로 나눠 이듬해 5월 1일(휴장이면 다음 거래일)에 각 계좌 현금에서 냄'
+        (tx ? (C.joint ? '양도세는 해마다 국내 결제일 기준 세 계좌 실현 손익(원화)을 합쳐 250만 원을 빼고 22% · 그 세액을 그해 이익이 난 계좌들에 이익 비율로 나눠 이듬해 5월 1일(휴장이면 다음 거래일)에 각 계좌 현금에서 냄'
           : '양도세는 계좌마다 해마다 실현 손익(원화) − 250만 원 × 22% · 이듬해 5월 1일에 그 계좌에서') + ' · ' : '양도세 미포함 · ') + '과거 결과는 미래를 보장하지 않아요.</p></div>';
     $('s3-out').innerHTML = h;
     draw(); table();
@@ -38415,9 +38467,9 @@ if (typeof SMB !== 'undefined') {
       }).join('');
       if (C.ly != null) body += '<tr class="s3-tot"><td>' + C.ly + ' (아직 안 끝남)</td>' + C.gLast.map(function (g) { return '<td class="' + cls(g) + '">' + krw(g) + '</td>'; }).join('') +
         '<td>' + krw(C.gLast.reduce(function (s, g) { return s + g; }, 0)) + '</td><td>' + krw(C.lastTax) + '</td>' + (C.joint ? C.gLast.map(function () { return '<td>—</td>'; }).join('') + '<td>' + krw(C.gLast.reduce(function (s, g) { return s + Math.max(0, g - SMB3.DED) * SMB3.RATE; }, 0)) + '</td>' : '') + '<td>이듬해 5월</td></tr>';
-      el.innerHTML = '<div class="s2-tw"><table class="s2-t" id="s3-taxt"><thead><tr><th>해(결제일 기준)</th>' + nm.map(function (n) { return '<th>' + n + ' 차익</th>'; }).join('') + '<th>합계 차익</th><th>' + (C.joint ? '합산 세액' : '세액 합') + '</th>' +
+      el.innerHTML = '<div class="s2-tw"><table class="s2-t" id="s3-taxt"><thead><tr><th>해(국내 결제일 기준)</th>' + nm.map(function (n) { return '<th>' + n + ' 차익</th>'; }).join('') + '<th>합계 차익</th><th>' + (C.joint ? '합산 세액' : '세액 합') + '</th>' +
         (C.joint ? nm.map(function (n) { return '<th>' + n + ' 몫</th>'; }).join('') + '<th>따로였다면</th>' : '') + '<th>낸 날</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
-        '<p class="s2-small">차익 = 그해 판 이익 − 손실(원화 · 결제일 매매기준율 · 수수료 포함) · ' + (C.joint ? '합산 세액 = (합계 차익 − 250만 원) × 22% (0 아래면 0) · 몫 = 합산 세액 × 그 계좌 이익 ÷ 이익 난 계좌 이익 합(손실 계좌는 0) · 따로였다면 = 계좌마다 (차익 − 250만 원) × 22% 의 합' : '세액 = 계좌마다 (차익 − 250만 원) × 22% 의 합') + ' · 다음 해 5월 1일(휴장이면 다음 거래일)에 냄</p>';
+        '<p class="s2-small">차익 = 그해 판 이익 − 손실(원화 · 국내 결제일 매매기준율 · 수수료 포함) · ' + (C.joint ? '합산 세액 = (합계 차익 − 250만 원) × 22% (0 아래면 0) · 몫 = 합산 세액 × 그 계좌 이익 ÷ 이익 난 계좌 이익 합(손실 계좌는 0) · 따로였다면 = 계좌마다 (차익 − 250만 원) × 22% 의 합' : '세액 = 계좌마다 (차익 − 250만 원) × 22% 의 합') + ' · 다음 해 5월 1일(휴장이면 다음 거래일)에 냄</p>';
       return;
     }
     var Y = years(), nm2 = L.act.map(function (i) { return ST[i].ul; });

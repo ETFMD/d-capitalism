@@ -1793,9 +1793,10 @@ def aspeed2_check(page, base, fail, local):
     page.evaluate("() => { const s = document.getElementById('as-sec'); s.value = '2'; s.dispatchEvent(new Event('input', { bubbles: true })); }"); page.wait_for_timeout(600)
 
 
-S2_INDEP_JS = """([mode, fee, tax, itax, lag]) => { const L = S2debug.last(), D = L.D, cap = S2debug.S().cap;
+S2_INDEP_JS = """async ([mode, fee, tax, itax, lag]) => { const L = S2debug.last(), D = L.D, cap = S2debug.S().cap;
+    const FXi = tax === 'none' ? null : await MBT.fxData();   /* 국내 결제일 기준(2026-12-07): 화면의 D.kr 을 쓰지 않고 환율 자료로 따로 다시 꾸림 */
     const o = { from: L.from, to: L.to, capital: cap, mode, fee: fee / 100, sec: mode === 'real' ? 0.0000206 : 0, divTax: mode === 'real' ? 0.15 : 0, intTax: itax ? 0.154 : 0,
-                tax: tax === 'none' ? null : { fx: i => D.fx[i], method: tax }, rows: true, lag: lag };
+                tax: tax === 'none' ? null : { fx: i => D.fx[i], method: tax, kr: SMB.krTab(D.d, FXi.d, FXi.v) }, rows: true, lag: lag };
     const R = SMB.run(D, S2debug.S().p, o), st = SMB.stats(R), h = SMB.bh(D, R.K.ul, L.from, L.to, cap, o);
     const kv = {}; document.querySelectorAll('#s2-kv > div').forEach(e => { const s = e.querySelectorAll('small'); kv[s[0].innerText] = { b: e.querySelector('b').innerText, sub: s[1] ? s[1].innerText : '' }; });
     const usd = x => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2372,7 +2373,7 @@ const MBT = win.MBT, cfg = nm => { const i = src.indexOf('var ' + nm + ' = '); r
     const Y = {}; u.forEach(k => { Y[k] = MBT.fromCagr(J.series[(s.src[k] || k).toUpperCase()]); });
     const D = SMB.fromSeries(Y), fx = MBT.fxFor(D.d, Fx), c = i === last ? left : OP.cap * W[i] / tw; if (i !== last) left -= c;
     const bo = s.bot ? { lv: s.bot.lv.split(',').map(x => -Math.abs(+x) / 100), tr: +s.bot.tr / 100, cap: +s.bot.pe, dd: SMBB.ddArr(D, 'soxx', 252), pe: SMBB.peArr(D, PR.rows, 10) } : null;
-    return { D, p: s.p, cap: c, from: D.d.indexOf(d0), to: D.d.indexOf(d1), fx: OP.tax ? fx : null, bot: bo, fv: D.d[SMB.firstValid(D, s.p, OP.lag)] };
+    return { D, p: s.p, cap: c, from: D.d.indexOf(d0), to: D.d.indexOf(d1), fx: OP.tax ? fx : null, kr: OP.tax ? SMB.krTab(D.d, Fx.d, Fx.v) : null, bot: bo, fv: D.d[SMB.firstValid(D, s.p, OP.lag)] };   /* kr = 국내 결제일 기준(2026-12-07) */
   });
   const C = SMB3.run(A, { mode: 'real', lag: OP.lag, fee: OP.fee / 100, sec: 0.0000206, divTax: 0.15, intTax: OP.itax ? 0.154 : 0, tax: OP.tax || null, joint: OP.joint }), st = SMB.stats(C);
   console.log(JSON.stringify({ fin: C.final, mdd: st.mdd, liq: C.liq, due: C.taxDue, paid: C.taxPaid, it: C.it, acc: C.acc.map(R => R.final), caps: C.act.map(a => a.cap), n: C.n,
