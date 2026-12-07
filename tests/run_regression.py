@@ -1290,7 +1290,7 @@ def t72_public_check(page, base, fail, routes):
 
 ADS_TAG = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8051182229751523'
 STATIC_PAGES = ('about/', 'terms/', 'privacy/', 'disclaimer/')
-AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx', 'fedind': 'fedind', 'crash': 'crash'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
+AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx', 'fedind': 'fedind', 'crash': 'crash', 'levdecay': 'levdecay'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
 HUB_GUIDE = ('me', 'pay', 'realty', 'capital')                              # 단계 해설 [HUB-GUIDE] 을 넣은 허브(영역)
 
 
@@ -5345,6 +5345,300 @@ def crash_check(page, base, fail, errs, ignorable, local):
             if lag > 10:
                 fail('crash', '%s 마지막 종가 %s — %d일 동안 갱신되지 않음 (update-crash 워크플로 확인)' % (I[k]['name'], I[k]['last'][0], lag))
 
+LD_JS = """async () => {
+  const W = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 200 && !(window.LDdebug && LDdebug.S.d && LDdebug.S.res); i++) await W(100);
+  const D = window.LDdebug; if (!D || !D.S.res) return { err: '자료를 불러오지 못했거나 계산하지 못함' };
+  const S = D.S, txt = el => el ? el.innerText.replace(/\\s+/g, ' ').trim() : null, val = id => document.getElementById(id).value;
+  const snap = () => { const R = S.res; return { p: S.p, N: R.N, T: Array.from(R.T), r0: Array.from(R.r0), px: R.s0.px[R.N], nav: R.s0.nav[R.N], und: R.s0.und[R.N], utr: R.s0.utr[R.N], dead0: R.s0.dead,
+    fin: Array.from(R.fin), mean: R.mean, dec: R.dec, o: R.o, M: R.M, det: R.det, loss: R.loss, b3: R.below3, bU: R.belowU, dead: R.dead, mode: S.mode,
+    kpi: [...document.querySelectorAll('#ld-kpis .ld-kpi')].map(k => [txt(k.querySelector('.ld-kpi-n')), txt(k.querySelector('.ld-kpi-v')), txt(k.querySelector('.ld-kpi-s'))]),
+    dect: [...document.querySelectorAll('#ld-dec .ld-dr')].map(r => [txt(r.children[0]), txt(r.children[2])]), stats: [...document.querySelectorAll('#ld-stats .ld-stat')].map(s => [txt(s.querySelector('span')), txt(s.querySelector('b'))]),
+    segsum: txt(document.getElementById('ld-segsum')) }; };
+  const ink = id => { const c = document.getElementById(id), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 64) if (d[i] > 0) n++; return n; };
+  const o = { def: snap(), fields: {} };
+  ['L', 'er', 'rf', 's', 'q', 'yU', 'uer', 'dist', 'p0u', 'p0l', 'seed'].forEach(k => o.fields[k] = val('ld-' + k));
+  o.pre = [...document.querySelectorAll('#ld-pre [data-pre]')].map(b => [b.getAttribute('data-pre'), b.textContent.trim(), b.classList.contains('on')]);
+  o.pick = txt(document.getElementById('ld-pick')); o.ink = ink('ld-chart'); o.inkH = ink('ld-hist');
+  o.cost = [...document.querySelectorAll('#ld-cost tr')].map(r => [...r.children].map(td => txt(td)));
+  o.form = txt(document.getElementById('ld-form'));
+  { const cv = document.getElementById('ld-chart'), rc = cv.getBoundingClientRect(), G = S.geo, R = S.res, i = 100;
+    cv.dispatchEvent(new MouseEvent('mousemove', { clientX: rc.left + G.X(R.T[i]) + 0.3, clientY: rc.top + 60, bubbles: true })); await W(60);
+    o.tip = { i: S.hi, t: txt(document.getElementById('ld-tip')), lev: R.s0.px[i], und: R.s0.und[i], r: R.r0[i - 1], p0l: +val('ld-p0l'), p0u: +val('ld-p0u') };
+    cv.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true })); await W(30); }
+  for (let k = 0; k < 150 && !S.heat; k++) await W(100);
+  o.heat = { n: document.querySelectorAll('#ld-heat td[data-hr]').length, cell: S.heat && S.heat['-20:40'], cell0: S.heat && S.heat['10:0'], txt: txt(document.querySelector('#ld-heat td[data-hr="-20"][data-hv="40"]')) };
+  document.querySelector('#ld-heat td[data-hr="-20"][data-hv="40"]').click(); await W(100);
+  o.heatPick = { seg: JSON.parse(JSON.stringify(S.seg)), pre: S.pre };
+  document.querySelector('#ld-pre [data-pre="alt"]').click(); await W(300);
+  o.alt = snap();
+  const X = window.dcStateX['leveraged-etf-decay'];
+  const runSt = async st => { const c = S.calc; X.set(st); for (let k = 0; k < 100 && S.calc === c; k++) await W(50); await W(50); return snap(); };
+  o.sc1 = await runSt({ p: 'tqqq', seg: [{ k: 'v', n: 6, u: 'm', R: 25, vol: 18 }, { k: 'v', n: 40, u: 'd', R: -20, vol: 35 }], dk: 't', ex: 0, M: 100, sd: 7, m: 'tr', ovc: { rf: 5, L: 3 }, ov: { tqqq: { er: 1, s: 0.5, q: 0.4, yU: 0.6, uer: 0.2 } } });
+  o.sc1f = {}; ['L', 'er', 'rf', 's', 'q', 'yU', 'uer', 'dist'].forEach(k => o.sc1f[k] = val('ld-' + k));
+  o.sc1mod = [...document.querySelectorAll('#ld-vars .ld-v.ld-mod')].length;
+  o.sc2 = await runSt({ p: 'soxl', seg: [{ k: 'a', n: 30, u: 'd', up: 3, dn: 2.5 }, { k: 'v', n: 1, u: 'y', R: 10, vol: 50 }], dk: 'n', ex: 1, M: 100, sd: 3, m: 'px' });
+  o.sc2pick = document.querySelector('#ld-pick .on') && document.querySelector('#ld-pick .on').getAttribute('data-p'); o.sc2und = txt(document.getElementById('ld-und-n')); o.sc2ct = txt(document.getElementById('ld-ct'));
+  o.sc3 = await runSt({ p: 'tqqq', seg: [{ k: 'a', n: 10, u: 'd', up: 40, dn: 40 }], m: 'px', M: 100 });
+  o.sc3note = txt(document.getElementById('ld-cnote'));
+  o.sc4 = await runSt({ p: 'tqqq', seg: [{ k: 'v', n: 2, u: 'y', R: 50, vol: 20 }], dk: 'e', ex: 1, M: 300, sd: 11, m: 'px', ovc: { L: 2 } });
+  X.set({ p: 'zzz', seg: [{ k: 'v', n: 0, u: 'y', R: 10, vol: 20 }], dk: 'q', M: 7, ex: 5, sd: -1, m: 'x', vw: 'x', hp: 9, hr: 'x', ovc: { L: 99, rf: -1 }, ov: { tqqq: { er: 'a', q: 9 } } }); await W(400);
+  o.bad = X.get();
+  X.set({ p: 'tqqq', seg: [{ k: 'v', n: 30, u: 'y', R: 10, vol: 20 }, { k: 'v', n: 1, u: 'y', R: 10, vol: 20 }] }); await W(200);
+  o.tooLong = X.get().seg;
+  X.set(X.def); await W(300);
+  // 입력 칸: 기준금리 바꾸면 다시 계산 · 범위 밖은 무시
+  const rf = document.getElementById('ld-rf'), c0 = S.calc; rf.value = '6'; rf.dispatchEvent(new Event('input', { bubbles: true })); await W(400);
+  o.rfIn = { calc: S.calc > c0, rf: S.res.o.rf, mod: rf.closest('.ld-v').classList.contains('ld-mod'), borrow: txt(document.getElementById('ld-borrow')) };
+  rf.value = '99'; rf.dispatchEvent(new Event('input', { bubbles: true })); await W(400); o.rfBad = S.res.o.rf;
+  document.getElementById('ld-def').click(); await W(400); o.rfDef = S.res.o.rf;
+  const n0 = document.querySelectorAll('#ld-segs .ld-seg').length; document.getElementById('ld-add').click(); await W(300);
+  o.add = [n0, document.querySelectorAll('#ld-segs .ld-seg').length, S.res.N];
+  X.set(X.def); await W(300);
+  D.loadEc(); for (let k = 0; k < 400 && !(S.ec && S.H.res && !S.H.res.err); k++) await W(100);
+  const H = () => { const x = S.H.res; if (!x || x.err) return { err: x && x.err }; const n = x.rows.length; return { n, t0: x.t[0], t1: x.t[n], act: x.act[n], mod: x.mod[n], utr: x.utr[n], sched: x.sched,
+    stat: [...document.querySelectorAll('#ld-hstat .ld-stat')].map(s => [txt(s.querySelector('span')), txt(s.querySelector('b'))]) }; };
+  o.h1 = H(); o.hink = ink('ld-hcv');
+  for (const r of ['all', 'y2022']) { document.querySelector('#ld-hrng [data-hr0="' + r + '"]').click(); await W(250); o['h_' + r] = H(); }
+  X.set(Object.assign({}, X.def, { p: 'soxl', hr: 'all' })); for (let k = 0; k < 50 && !(S.H.res && S.H.res.rows && S.p === 'soxl'); k++) await W(100); await W(200);
+  o.h_soxl = H();
+  X.set(Object.assign({}, X.def, { hr: 'c', hf: '2020-02-14', ht: '2020-06-30' })); await W(400); o.h_c = H();
+  o.yt = document.querySelectorAll('#ld-yt tbody tr').length; o.ynote = document.getElementById('ld-ynote').textContent;
+  X.set(X.def); await W(300);
+  return o;
+}"""
+
+
+def levdecay_check(page, base, fail, errs, ignorable, local):
+    """[LEVDECAY] 레버리지 ETF 변동성 잠식 (/leveraged-etf-decay/) — 기본값 = 자료 · 화면 엔진 = 파이썬 기준 계산(tests/levdecay_test.py ref_*)
+    (경로·거래일 달력·하루 계산·몬테카를로 중앙값·분해·수익률 × 변동성 표 · 시나리오 넷(두꺼운 꼬리·평균만 맞춤·총수익 · SOXL 번갈아+변동성 · 하루 −40% 로 0 · 2배)
+    · 실제 과거(1년·상장 이후·2022·SOXL·직접 기간) = 실제 일봉으로 따로 계산 · 카드·분해·통계 글자 · 손가락 값 · 입력 칸 · 공유 상태 · 휴대폰 넘침 · 콘솔 · 배포 신선도"""
+    import datetime as _dt
+    from decimal import Decimal as _D, ROUND_HALF_UP as _HU
+    sys.path.insert(0, os.path.join(ROOT, 'tests'))
+    import levdecay_test as LT
+    U = LT.U
+    errs.clear()
+    rd = (lambda p: json.load(open(os.path.join(ROOT, 'data', p), encoding='utf-8'))) if local else (lambda p: json.loads(http_text(base + 'data/' + p)))
+    d = rd('levdecay.json')
+
+    def fx(v, n=1):   # JS toFixed(n): 정확한 이진 값 기준 · 가운데면 절댓값이 큰 쪽
+        return str(abs(_D(v)).quantize(_D(1).scaleb(-n), rounding=_HU))
+
+    def pct(v, n=1):
+        s = fx(v, n)
+        return ('−' if v < 0 and float(s) != 0 else '+' if v > 0 and float(s) != 0 else '') + s + '%'
+
+    def pp(v, n=1):
+        return pct(v, n)[:-1] + '%p'
+
+    def qn(p):
+        q = p['shape']['q']; m = sum(q) / len(q); v = (sum((x - m) ** 2 for x in q) / len(q)) ** 0.5
+        return [(x - m) / v for x in q]
+
+    def r1(v):
+        return _math.floor(v * 10 + 0.5) / 10
+
+    def prm(p, ov=None, ovc=None):
+        o = {'L': p['L'], 'er': p['er'], 'rf': d['rate']['last'][1], 's': p['fit']['s'], 'q': p['fit']['q'], 'yU': p['yld']['und'], 'uer': p['uer'][-1][1], 'dist': p['yld']['lev']}
+        o.update(ov or {}); o.update(ovc or {})
+        return o
+
+    STEPS = [('decay', {'div': 0, 'er': 0, 'rf': 0, 's': 0, 'q': 0, 'dist': 0}), ('div', {'er': 0, 'rf': 0, 's': 0, 'q': 0, 'dist': 0}), ('rf', {'er': 0, 's': 0, 'q': 0, 'dist': 0}),
+             ('s', {'er': 0, 'q': 0, 'dist': 0}), ('er', {'q': 0, 'dist': 0}), ('q', {'dist': 0}), ('dist', {})]
+
+    def ref(p, seg, dk='e', ex=1, M=300, seed=1, mode='px', o=None):
+        o = o or prm(p)
+        N = sum(LT.ref_days(s) for s in seg)
+        T = LT.ref_cal(U.dnum(p['last']['d']), N)
+        Q = qn(p)
+        sim = lambda r, f=None: LT.ref_sim(T, r, o['L'], o['er'], o['uer'], o['s'], o['q'], o['rf'], yU=o['yU'], dist=o['dist'], f=f)
+        fins, r0, x0 = [], None, None
+        for m in range(M):
+            r = LT.ref_path(seg, LT.ref_rng(seed, m), dk, Q, ex)
+            x = sim(r)
+            fins.append((x['px'] if mode == 'px' else x['nav'])[-1] - 1)
+            if m == 0:
+                r0, x0 = r, x
+        fins.sort()
+        Uu = 1.0
+        for v in r0:
+            Uu *= 1 + v
+        prev, dec = o['L'] * (Uu - 1), []
+        for k, f in STEPS:
+            if k == 'dist' and mode != 'px':
+                continue
+            v = sim(r0, f)['px'][-1] - 1
+            dec.append((k, v - prev)); prev = v
+        med = fins[(M - 1) // 2] if M % 2 else (fins[M // 2 - 1] + fins[M // 2]) / 2
+        return {'N': N, 'T': T, 'r0': r0, 'x0': x0, 'fin': fins, 'med': med, 'mean': sum(fins) / M, 'simple': o['L'] * (Uu - 1), 'und': Uu - 1, 'dec': dec, 'fin0': (x0['px'] if mode == 'px' else x0['nav'])[-1] - 1, 'o': o}
+
+    def same(tag, J, Rf, mode='px'):
+        if J['N'] != Rf['N'] or J['T'] != Rf['T']:
+            fail('levdecay', '%s 거래일 달력 ≠ 기준 (%s일 · %s ~ %s / %s ~ %s)' % (tag, J['N'], U.dstr(J['T'][0]), U.dstr(J['T'][-1]), U.dstr(Rf['T'][0]), U.dstr(Rf['T'][-1]))); return False
+        e1 = max(abs(a - b) for a, b in zip(J['r0'], Rf['r0']))
+        if e1 > 1e-12:
+            fail('levdecay', '%s 기초 경로 ≠ 기준 (최대 차 %.3g)' % (tag, e1)); return False
+        jf = J['px'] if mode == 'px' else J['nav']
+        if abs(jf - 1 - Rf['fin0']) > 1e-9:
+            fail('levdecay', '%s 이 경로 끝 값 %.10f ≠ 기준 %.10f' % (tag, jf - 1, Rf['fin0'])); return False
+        e2 = max(abs(a - b) for a, b in zip(J['fin'], Rf['fin'])) if len(J['fin']) == len(Rf['fin']) else 9
+        if e2 > 1e-9:
+            fail('levdecay', '%s 몬테카를로 경로별 끝 값 ≠ 기준 (최대 차 %.3g · %d / %d개)' % (tag, e2, len(J['fin']), len(Rf['fin']))); return False
+        jd = [(r['k'], r['v']) for r in J['dec']['rows']]
+        if [k for k, _ in jd] != [k for k, _ in Rf['dec']] or max(abs(a[1] - b[1]) for a, b in zip(jd, Rf['dec'])) > 1e-9 or abs(J['dec']['simple'] - Rf['simple']) > 1e-12:
+            fail('levdecay', '%s 분해 ≠ 기준 %s / %s' % (tag, [(k, round(v, 6)) for k, v in jd], [(k, round(v, 6)) for k, v in Rf['dec']])); return False
+        for k in ('L', 'er', 'rf', 's', 'q', 'yU', 'uer', 'dist'):
+            if abs(J['o'][k] - Rf['o'][k]) > 1e-12:
+                fail('levdecay', '%s 변수 %s %s ≠ %s' % (tag, k, J['o'][k], Rf['o'][k])); return False
+        return True
+
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(base + 'leveraged-etf-decay/', wait_until='load'); page.wait_for_timeout(300)
+    o = page.evaluate(LD_JS)
+    if o.get('err'):
+        fail('levdecay', o['err']); return
+    P = d['p']['tqqq']; S_ = d['p']['soxl']
+    # 기본값 = 자료
+    want = prm(P)
+    for k in ('L', 'er', 'rf', 's', 'q', 'yU', 'uer', 'dist'):
+        if abs(float(o['fields'][k]) - want[k]) > 1e-12:
+            fail('levdecay', '기본 변수 칸 %s = %s ≠ 자료 %s' % (k, o['fields'][k], want[k]))
+    if abs(float(o['fields']['p0u']) - P['last']['und']) > 1e-9 or abs(float(o['fields']['p0l']) - P['last']['lev']) > 1e-9 or o['fields']['seed'] != '1':
+        fail('levdecay', '시작 가격·씨앗 칸 %s' % o['fields'])
+    pk = 'TQQQ $%s · QQQ $%s' % (format(P['last']['lev'], ',.2f'), format(P['last']['und'], ',.2f'))
+    if pk not in (o['pick'] or ''):
+        fail('levdecay', '상품 카드 최근 종가 %s ∌ %s' % (o['pick'], pk))
+    ids = [x[0] for x in o['pre']]
+    if ids[:3] != ['flat', 'last', 'updown'] or 'alt0' not in ids or ('y2022' in ids) != any(y[0] == 2022 for y in P['years']) or [x[0] for x in o['pre'] if x[2]] != ['flat']:
+        fail('levdecay', '미리 만든 시나리오 %s' % o['pre'])
+    # 기본 시나리오(1년 제자리 · 변동성 = 최근 1년) = 기준 계산
+    seg0 = [{'k': 'v', 'n': 1, 'u': 'y', 'R': 0, 'vol': r1(P['vol']['1y'])}]
+    R0 = ref(P, seg0)
+    if same('기본', o['def'], R0):
+        J = o['def']
+        if abs(J['dec']['fin'] - R0['fin0']) > 1e-9:
+            fail('levdecay', '분해 합 %.9f ≠ 끝 값 %.9f' % (J['dec']['fin'], R0['fin0']))
+        kv = [x[1] for x in J['kpi']]
+        wk = [pct(R0['und'] * 100), pct(R0['simple'] * 100), pct(R0['fin0'] * 100), pp((R0['fin0'] - R0['simple']) * 100)]
+        if kv != wk:
+            fail('levdecay', '카드 값 %s ≠ %s' % (kv, wk))
+        if '중앙값 ' + pct(R0['med'] * 100) not in J['kpi'][2][2]:
+            fail('levdecay', '카드 중앙값 %s ≠ %s' % (J['kpi'][2][2], pct(R0['med'] * 100)))
+        st = dict(J['stats'])
+        if st.get('중앙값') != pct(R0['med'] * 100) or st.get('평균') != pct(R0['mean'] * 100) or st.get('손실(시작가 아래) 확률') != fx(sum(1 for v in R0['fin'] if v < 0) / 300 * 100) + '%':
+            fail('levdecay', '몬테카를로 통계 글 %s (중앙 %s · 평균 %s)' % (J['stats'], pct(R0['med'] * 100), pct(R0['mean'] * 100)))
+        dt = [x[1] for x in J['dect']]
+        wd = [pct(R0['simple'] * 100)] + [pp(v * 100) for _, v in R0['dec']] + [pct(R0['fin0'] * 100)]
+        if dt != wd:
+            fail('levdecay', '분해 글 %s ≠ %s' % (dt, wd))
+    if o['ink'] < 500 or o['inkH'] < 50:
+        fail('levdecay', '차트가 그려지지 않음 (ink %s · 분포 %s)' % (o['ink'], o['inkH']))
+    tp = o['tip']
+    if tp['i'] != 100 or ('$' + format(tp['lev'] * tp['p0l'], ',.2f')) not in (tp['t'] or '') or ('그날 ' + pct(tp['r'] * 100, 2)) not in (tp['t'] or ''):
+        fail('levdecay', '차트 손가락 값 %s (i %s · %s)' % ((tp['t'] or '')[:160], tp['i'], format(tp['lev'] * tp['p0l'], ',.2f')))
+    if not any('빌린 돈 이자' in (r[0] or '') and r[1] == pp(-(P['L'] - 1) * d['rate']['last'][1], 2) for r in o['cost']):
+        fail('levdecay', '1년 비용 표 이자 줄 %s' % o['cost'][:1])
+    # 수익률 × 변동성 표
+    H1 = ref(P, [{'k': 'v', 'n': 252, 'u': 'd', 'R': -20, 'vol': 40}], M=40)
+    H0 = ref(P, [{'k': 'v', 'n': 252, 'u': 'd', 'R': 10, 'vol': 0}], M=1)
+    hp = o['heat']
+    if hp['n'] != 70 or hp['cell'] is None or abs(hp['cell'] - H1['med']) > 1e-9 or abs(hp['cell0'] - H0['med']) > 1e-9 or not (hp['txt'] or '').startswith(pct(H1['med'] * 100, 0)):
+        fail('levdecay', '수익률 × 변동성 표 %s ≠ 기준 −20%%·40%% %.6f · +10%%·0%% %.6f' % (hp, H1['med'], H0['med']))
+    if o['heatPick']['seg'] != [{'k': 'v', 'n': 1, 'u': 'y', 'R': -20, 'vol': 40}]:
+        fail('levdecay', '표 칸 누르기 → 시나리오 %s' % o['heatPick'])
+    # 매일 번갈아(미리 만든) — 무작위 없음
+    Ra = ref(P, [{'k': 'a', 'n': 1, 'u': 'y', 'up': 2, 'dn': 2}], M=300)
+    if same('매일 ±2% 번갈아', o['alt'], Ra) and (not o['alt']['det'] or max(o['alt']['fin']) - min(o['alt']['fin']) > 1e-12):
+        fail('levdecay', '번갈아 시나리오는 경로가 하나여야 함 (det %s)' % o['alt']['det'])
+    # 시나리오 넷
+    o1 = prm(P, {'er': 1, 's': 0.5, 'q': 0.4, 'yU': 0.6, 'uer': 0.2}, {'rf': 5, 'L': 3})
+    if same('두꺼운 꼬리·평균만 맞춤·총수익', o['sc1'], ref(P, [{'k': 'v', 'n': 6, 'u': 'm', 'R': 25, 'vol': 18}, {'k': 'v', 'n': 40, 'u': 'd', 'R': -20, 'vol': 35}], dk='t', ex=0, M=100, seed=7, mode='tr', o=o1), mode='tr'):
+        if o['sc1']['mode'] != 'tr' or o['sc1mod'] < 6 or abs(float(o['sc1f']['rf']) - 5) > 1e-12:
+            fail('levdecay', '시나리오 1 화면 칸 %s · 바뀐 칸 표시 %s' % (o['sc1f'], o['sc1mod']))
+    if same('SOXL 번갈아 + 변동성', o['sc2'], ref(S_, [{'k': 'a', 'n': 30, 'u': 'd', 'up': 3, 'dn': 2.5}, {'k': 'v', 'n': 1, 'u': 'y', 'R': 10, 'vol': 50}], dk='n', ex=1, M=100, seed=3)):
+        if o['sc2pick'] != 'soxl' or 'SOXX → SOXL' not in (o['sc2und'] or '') or 'SOXL' not in (o['sc2ct'] or ''):
+            fail('levdecay', 'SOXL 로 바꾼 화면 %s %s %s' % (o['sc2pick'], o['sc2und'], o['sc2ct']))
+    R3 = ref(P, [{'k': 'a', 'n': 10, 'u': 'd', 'up': 40, 'dn': 40}], M=100)
+    if same('하루 −40%', o['sc3'], R3):
+        if o['sc3']['dead0'] != 2 or o['sc3']['dead'] != 100 or max(o['sc3']['fin']) != -1 or '0 이 됐습니다' not in (o['sc3note'] or ''):
+            fail('levdecay', '하루 −40%%(3배 −120%%) 날 0 처리 dead %s/%s · %s' % (o['sc3']['dead0'], o['sc3']['dead'], (o['sc3note'] or '')[:80]))
+    same('2배', o['sc4'], ref(P, [{'k': 'v', 'n': 2, 'u': 'y', 'R': 50, 'vol': 20}], seed=11, o=prm(P, None, {'L': 2})))
+    # 공유 상태 — 잘못된 값 바로잡기 · 30년 넘는 구간
+    b = o['bad']
+    if b['p'] != 'tqqq' or b['seg'] is None or b['seg'] != seg0 or b['dk'] != 'e' or b['M'] != 300 or b['ex'] != 1 or b['sd'] != 1 or b['m'] != 'px' or b['vw'] != 'px' or b['hp'] != 252 or b['hr'] != '1y' or b['ovc'] or b['ov'] != {'tqqq': {}, 'soxl': {}}:
+        fail('levdecay', '공유 상태 잘못된 값 바로잡기 %s' % b)
+    if o['tooLong'] != seg0:
+        fail('levdecay', '30년 넘는 공유 구간은 버리고 기본 시나리오 %s' % o['tooLong'])
+    ri = o['rfIn']
+    if not ri['calc'] or ri['rf'] != 6 or not ri['mod'] or '× 6% = 연 12.00%' not in (ri['borrow'] or '') or o['rfBad'] != 6 or o['rfDef'] != d['rate']['last'][1]:
+        fail('levdecay', '기준금리 칸 입력 %s · 범위 밖 %s · 기본값으로 %s' % (ri, o['rfBad'], o['rfDef']))
+    if o['add'][1] != o['add'][0] + 1 or o['add'][2] != 252 + 126:
+        fail('levdecay', '구간 더하기 %s (6개월 = 126거래일 더해짐)' % o['add'])
+    # 실제 과거 — 실제 일봉 · 금리로 따로 계산
+    E = (json.load(open(os.path.join(ROOT, 'data', 'etfcagr.json'), encoding='utf-8')) if local else json.loads(http_text(base + 'data/etfcagr.json')))['series']
+    Rt = U.Rate(d['rate'])
+
+    def hist(p, lo=None, hi=None, last=None, year=None):
+        a, b2 = U.series(E, p['sym']), U.series(E, p['und'])
+        ia = {x[0]: i for i, x in enumerate(a)}
+        rows = []
+        for j in range(1, len(b2)):
+            t, pd = b2[j][0], b2[j - 1][0]
+            i = ia.get(t)
+            if i is None or i == 0 or a[i - 1][0] != pd:
+                continue
+            rows.append((t, pd, b2[j][1] / b2[j - 1][1] - 1, b2[j][2] / b2[j - 1][1], (a[i][1] + a[i][2]) / a[i - 1][1] - 1, Rt.at(pd)))
+        if last:
+            rows = rows[-last:]
+        if year:
+            rows = [r for r in rows if _dt.date.fromordinal(r[0] + U.EPOCH).year == year]
+        if lo:
+            rows = [r for r in rows if r[0] > U.dnum(lo) and r[0] <= U.dnum(hi)]
+        o2 = prm(p)
+        t = [rows[0][1]] + [r[0] for r in rows]
+        dv = [r[3] + U.er_at(p['uer'], r[0]) * 100 / 100 * (r[0] - r[1]) / 365 for r in rows]
+        x = LT.ref_sim(t, [r[2] for r in rows], o2['L'], o2['er'], 0, o2['s'], o2['q'], [r[5] for r in rows], dv=dv)
+        act = 1.0
+        for r in rows:
+            act *= 1 + r[4]
+        return {'n': len(rows), 't0': t[0], 't1': t[-1], 'mod': x['nav'][-1], 'act': act}
+
+    for key, p, kw in (('h1', P, {'last': 252}), ('h_all', P, {}), ('h_y2022', P, {'year': 2022}), ('h_soxl', S_, {}), ('h_c', P, {'lo': '2020-02-14', 'hi': '2020-06-30'})):
+        J, Rh = o.get(key) or {}, hist(p, **kw)
+        if J.get('err') or J.get('n') != Rh['n'] or J.get('t0') != Rh['t0'] or J.get('t1') != Rh['t1'] or abs(J['act'] / Rh['act'] - 1) > 1e-9 or abs(J['mod'] / Rh['mod'] - 1) > 1e-9 or not J.get('sched'):
+            fail('levdecay', '실제 과거 %s ≠ 따로 계산 %s / %s' % (key, {k: J.get(k) for k in ('err', 'n', 't0', 't1', 'act', 'mod')}, Rh)); continue
+        st = dict(J['stat'])
+        if st.get('실제 %s 총수익' % p['sym']) != pct((Rh['act'] - 1) * 100) or st.get('모형') != pct((Rh['mod'] - 1) * 100):
+            fail('levdecay', '실제 과거 %s 글 %s' % (key, J['stat'][:2]))
+        if key == 'h_all' and abs(_math.log(Rh['act'] / Rh['mod'])) > 0.15:
+            fail('levdecay', '상장 이후 실제 ×%.1f · 모형 ×%.1f 가 15%% 넘게 다름' % (Rh['act'], Rh['mod']))
+    if o['hink'] < 300:
+        fail('levdecay', '실제 과거 차트가 그려지지 않음 (ink %s)' % o['hink'])
+    if o['yt'] != len(S_['years']) or ('해마다' not in (o['ynote'] or '')):
+        fail('levdecay', '해마다 표 줄 %s ≠ %d' % (o['yt'], len(S_['years'])))
+    # 휴대폰
+    for w in (360, 390):
+        page.set_viewport_size({'width': w, 'height': 800}); page.wait_for_timeout(400)
+        page.evaluate("() => { document.getElementById('ld-vars').open = true; document.getElementById('ld-ydet').open = true; }"); page.wait_for_timeout(150)
+        r = page.evaluate("""() => { const pg = document.getElementById('page-levdecay'), over = [...pg.querySelectorAll('.card, table, canvas, .ld-seg-f, .ld-vgrid')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > innerWidth + 1 || b.left < -1) && !e.closest('.ld-tbl-wrap, .table-scroll'); }).map(e => e.id || e.className).slice(0, 4);
+          const wr = [...pg.querySelectorAll('.ld-tbl-wrap')].map(e => e.getBoundingClientRect().right).filter(x => x > innerWidth + 1);
+          return [document.documentElement.scrollWidth, innerWidth, over, wr.length, document.getElementById('ld-vars').open, getComputedStyle(document.querySelector('#ld-kpis .ld-kpi')).display]; }""")
+        if r[0] > r[1] + 1 or r[2] or r[3]:
+            fail('levdecay', '휴대폰(%d) 가로 넘침 %s' % (w, r))
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    for t in [t for t, u_ in errs if not ignorable(t, u_)][:3]:
+        fail('levdecay', '콘솔 오류: ' + t[:200])
+    if not local:   # 자료 신선도
+        today = _dt.date.today()
+        for k in ('tqqq', 'soxl'):
+            lag = (today - _dt.date.fromisoformat(d['p'][k]['last']['d'])).days
+            if lag > 10:
+                fail('levdecay', '%s 최근 종가 %s — %d일 동안 갱신되지 않음 (update-levdecay 워크플로 확인)' % (k, d['p'][k]['last']['d'], lag))
+        lag = (today - _dt.date.fromisoformat(d['rate']['last'][0])).days
+        if lag > 10:
+            fail('levdecay', 'EFFR 마지막 %s — %d일 동안 갱신되지 않음' % (d['rate']['last'][0], lag))
+
 
 def semis_check(page, base, fail, errs, ignorable):
     """[SEMIS] SOX와 NYSE 반도체 지수 분석 (/semiconductor-index/) — 화면 흐름 SEMIS_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류 · 자료 갱신 멈춤"""
@@ -5737,6 +6031,13 @@ def main():
         print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'crash_test: 출력 없음', flush=True)
         if _r.returncode != 0:
             fail('crash', '증시 대폭락 자료 검사 실패: ' + (' | '.join(l.strip() for l in _r.stdout.splitlines() if l.strip().startswith('실패')) or _r.stderr.strip())[:400])
+
+    # [LEVDECAY] 레버리지 ETF 변동성 잠식: 모형 맞추기·금리 이어 붙이기 함수 · data/levdecay.json = 같은 자료로 다시 맞춘 값 · 모형 정확도 — 네트워크 없이
+    if not a.etf_audit:
+        _r = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'levdecay_test.py')], capture_output=True, text=True, timeout=300)
+        print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'levdecay_test: 출력 없음', flush=True)
+        if _r.returncode != 0:
+            fail('levdecay', '레버리지 ETF 변동성 잠식 자료 검사 실패: ' + (' | '.join(l.strip() for l in _r.stdout.splitlines() if l.strip().startswith('실패')) or _r.stderr.strip())[:400])
 
     # [SEMIS] 반도체 지수 분석: data/semis/*.json 형식·기준일까지 = 파이프라인 게시본·기준일 뒤 PER = 가격 변화·기업 표·시가총액 단위 — 네트워크 없이
     if not a.etf_audit:
@@ -6816,6 +7117,10 @@ def main():
         if 'market-crashes/' in paths:
             print('[5b-1b] 미국과 한국 증시의 대폭락', flush=True)
             crash_check(page, base, fail, errs, ignorable, local)
+        # [LEVDECAY] 레버리지 ETF 변동성 잠식 — 기본값 = 자료 · 엔진 = 파이썬 기준 계산(경로·달력·하루 계산·몬테카를로·분해·표) · 시나리오 넷 · 실제 과거 = 따로 계산 · 글자 · 입력 · 공유 상태 · 휴대폰
+        if 'leveraged-etf-decay/' in paths:
+            print('[5b-1c] 레버리지 ETF 변동성 잠식', flush=True)
+            levdecay_check(page, base, fail, errs, ignorable, local)
         # [SEMIS] SOX와 NYSE 반도체 지수 분석 — 카드 = summary · 구성 종목 표(정렬·찾기·분야)·기업 상세(타일·14차트·기간 표·분기/연간)·PER 추이(요약 = summary·기간·선 끄기·설명창·기준일 뒤 표시)·SOXQ 상장선·공유 상태·주소 #·휴대폰 넘침
         if 'semiconductor-index/' in paths:
             print('[5b-2] 반도체 지수 분석', flush=True)

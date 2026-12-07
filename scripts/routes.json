@@ -315,6 +315,14 @@
       "desc": "코스피·S&P 500·나스닥·필라델피아 반도체·다우가 처음부터 겪은 모든 폭락의 시기·사유·낙폭별 횟수와 PER을 봅니다."
     },
     {
+      "path": "leveraged-etf-decay",
+      "tab": "levdecay",
+      "group": "invest",
+      "title": "레버리지 ETF 변동성 잠식 — TQQQ·SOXL 모의 테스트(QQQ·SOXX 경로, 이자·보수·리밸런싱 비용)",
+      "short": "레버리지 ETF 변동성 잠식",
+      "desc": "QQQ·SOXX가 정한 변동성으로 오르내릴 때 TQQQ·SOXL 가격을 이자·보수·리밸런싱 비용까지 넣어 모의 계산합니다."
+    },
+    {
       "path": "semiconductor-index",
       "tab": "semis",
       "group": "invest",

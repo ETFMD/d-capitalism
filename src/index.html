@@ -2197,6 +2197,148 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   }
   .cr-mn { display:none; color:var(--text3); font-weight:600; margin-right:4px; }
   @media (max-width:380px) { .cr-kpi-v { font-size:15px; } }
+  /* [LEVDECAY] 레버리지 ETF 변동성 잠식 (TQQQ·SOXL 모의 테스트기 — 기초자산 QQQ·SOXX 경로 · 이자·보수·리밸런싱 마찰 · 실제 값 대조) */
+  .ld-pick { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  .ld-pbtn { display:flex; flex-direction:column; gap:4px; text-align:left; font:inherit; color:inherit; cursor:pointer; padding:14px 18px; min-width:0; transition:border-color .15s, background .15s; }
+  .ld-pbtn:hover, .ld-pbtn:focus-visible { border-color:rgba(49,130,246,.45); }
+  .ld-pbtn.on { border-color:var(--accent); background:rgba(49,130,246,.06); box-shadow:inset 0 -3px 0 var(--accent); }
+  .ld-pbtn b { font-family:var(--mono); font-size:20px; letter-spacing:.01em; }
+  .ld-pbtn b small { font-family:var(--font); font-size:12px; font-weight:500; color:var(--text2); margin-left:8px; }
+  .ld-pbtn span { font-size:12px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ld-pbtn span.ld-px { font-family:var(--mono); color:var(--text); font-size:12.5px; }
+  .ld-layout { display:grid; grid-template-columns:minmax(0,420px) minmax(0,1fr); gap:16px; align-items:start; margin-bottom:16px; }
+  .ld-left, .ld-right { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .ld-card { padding:18px 20px; min-width:0; }
+  .ld-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .ld-top .acc-title small, .ld-vars summary small { font-weight:500; color:var(--text3); font-size:11.5px; margin-left:6px; }
+  .ld-pre { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .ld-chip { font:inherit; font-size:12px; padding:5px 10px; border-radius:999px; border:1px solid rgba(var(--fg-rgb),.12); background:var(--bg2); color:var(--text2); cursor:pointer; white-space:nowrap; }
+  .ld-chip:hover { border-color:rgba(49,130,246,.45); color:var(--text); }
+  .ld-chip.on { border-color:var(--accent); color:var(--accent); background:rgba(49,130,246,.10); font-weight:600; }
+  .ld-seg { border:1px solid rgba(var(--fg-rgb),.08); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:rgba(var(--fg-rgb),.015); }
+  .ld-seg-h { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .ld-seg-h b { font-size:12px; color:var(--text2); white-space:nowrap; }
+  .ld-seg-h select { flex:1; min-width:0; }
+  .ld-x { font:inherit; font-size:14px; line-height:1; width:26px; height:26px; border-radius:50%; border:none; background:rgba(var(--fg-rgb),.07); color:var(--text2); cursor:pointer; flex-shrink:0; }
+  .ld-x:hover { background:rgba(240,68,82,.18); color:#f04452; }
+  .ld-seg-f { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .ld-f { display:flex; flex-direction:column; gap:3px; min-width:0; font-size:11.5px; color:var(--text2); }
+  .ld-f > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ld-f small { color:var(--text3); font-size:10.5px; }
+  .ld-in { display:flex; align-items:center; gap:4px; min-width:0; }
+  #page-levdecay input[type=number], #page-levdecay input[type=date], #page-levdecay select { font:inherit; font-size:13px; padding:6px 8px; border-radius:8px; border:1px solid var(--card-border); background:var(--bg2); color:var(--text); min-width:0; max-width:100%; }
+  #page-levdecay input[type=number] { font-family:var(--mono); width:100%; }
+  .ld-in select { flex-shrink:0; padding:6px 4px; }
+  .ld-seg-n { font-size:11.5px; color:var(--text3); margin-top:6px; }
+  .ld-add { font:inherit; font-size:12.5px; padding:7px 12px; border-radius:8px; border:1px dashed rgba(var(--fg-rgb),.2); background:transparent; color:var(--text2); cursor:pointer; width:100%; }
+  .ld-add:hover { border-color:var(--accent); color:var(--accent); }
+  .ld-add:disabled { opacity:.45; cursor:default; }
+  .ld-sum { font-size:12.5px; color:var(--text2); margin-top:10px; line-height:1.6; }
+  .ld-sum b { color:var(--text); font-family:var(--mono); font-weight:600; }
+  .ld-warn { color:#e5383b; }
+  .ld-vars summary { cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .ld-vars summary::-webkit-details-marker { display:none; }
+  .ld-vars summary::after { content:'▾'; color:var(--text3); font-size:12px; }
+  .ld-vars[open] summary::after { content:'▴'; }
+  .ld-vg { margin-top:14px; }
+  .ld-vg h4 { font-size:12px; font-weight:700; color:var(--text2); margin-bottom:8px; letter-spacing:.01em; }
+  .ld-vgrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; }
+  .ld-v { display:flex; flex-direction:column; gap:3px; min-width:0; font-size:11.5px; color:var(--text2); }
+  .ld-v > span { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+  .ld-v > span i { font-style:normal; color:var(--text3); font-size:10.5px; white-space:nowrap; }
+  .ld-v small { color:var(--text3); font-size:10.5px; line-height:1.45; }
+  .ld-v.ld-mod input { border-color:rgba(254,152,0,.6) !important; }
+  .ld-tg { display:flex; flex-wrap:wrap; gap:4px; }
+  .ld-tg button { font:inherit; font-size:12px; padding:5px 9px; border-radius:7px; border:1px solid rgba(var(--fg-rgb),.12); background:var(--bg2); color:var(--text2); cursor:pointer; }
+  .ld-tg button.on { border-color:var(--accent); color:var(--accent); background:rgba(49,130,246,.10); font-weight:600; }
+  .ld-chk { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text2); cursor:pointer; }
+  table.ld-cost { width:100%; min-width:0; table-layout:fixed; border-collapse:collapse; margin-top:8px; font-size:12px; }
+  .ld-cost td:first-child { overflow-wrap:anywhere; } .ld-cost td.n { width:84px; }
+  .ld-cost td { padding:5px 4px; border-bottom:1px solid rgba(var(--fg-rgb),.05); color:var(--text2); }
+  .ld-cost td.n { text-align:right; font-family:var(--mono); color:var(--text); white-space:nowrap; }
+  .ld-cost tr.ld-tot td { font-weight:700; color:var(--text); border-bottom:none; }
+  .ld-cost small { color:var(--text3); }
+  .ld-reset { font:inherit; font-size:12px; padding:6px 12px; border-radius:8px; border:1px solid rgba(var(--fg-rgb),.14); background:var(--bg2); color:var(--text2); cursor:pointer; }
+  .ld-reset:hover { color:var(--text); border-color:rgba(49,130,246,.45); }
+  .ld-fix { font-size:11px; color:var(--text3); margin-top:10px; line-height:1.55; }
+  .ld-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  .ld-kpi { padding:12px 14px 11px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .ld-kpi-n { font-size:11.5px; font-weight:600; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ld-kpi-v { font-family:var(--mono); font-size:20px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ld-kpi-s { font-size:11px; color:var(--text3); line-height:1.45; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .ld-up { color:#f04452 !important; } .ld-dn { color:#3182f6 !important; }
+  .ld-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:10px; }
+  .ld-chartbox { position:relative; height:400px; touch-action:pan-y; }
+  .ld-chartbox canvas { display:block; width:100%; height:100%; }
+  .ld-tip { position:absolute; display:none; pointer-events:none; z-index:3; background:var(--bg3); border:1px solid rgba(var(--fg-rgb),.14); border-radius:8px; padding:8px 10px; font-size:11.5px; line-height:1.55; color:var(--text); box-shadow:0 6px 20px rgba(0,0,0,.25); white-space:nowrap; }
+  .ld-tip b { font-family:var(--mono); }
+  .ld-tip .ld-tm { color:var(--text3); }
+  .ld-leg { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; color:var(--text2); margin-top:8px; }
+  .ld-leg i { display:inline-block; width:16px; height:3px; border-radius:2px; vertical-align:3px; margin-right:5px; background:var(--c); }
+  .ld-leg i.ld-dash { background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px); }
+  .ld-leg i.ld-band { height:9px; vertical-align:0; opacity:.9; }
+  .ld-note { font-size:11.5px; color:var(--text3); line-height:1.6; margin-top:8px; word-break:keep-all; }
+  .ld-note b { color:var(--text2); }
+  .ld-dec { display:flex; flex-direction:column; gap:5px; }
+  .ld-dr { display:grid; grid-template-columns:minmax(0,170px) minmax(0,1fr) 78px; gap:8px; align-items:center; font-size:12px; }
+  .ld-dr > span:first-child { color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ld-dr > span:first-child small { color:var(--text3); }
+  .ld-dbar { position:relative; height:16px; border-radius:4px; background:rgba(var(--fg-rgb),.03); }
+  .ld-dbar i { position:absolute; top:2px; bottom:2px; border-radius:3px; }
+  .ld-dbar i.p { background:rgba(240,68,82,.75); } .ld-dbar i.m { background:rgba(49,130,246,.75); } .ld-dbar i.t { background:rgba(var(--fg-rgb),.45); }
+  .ld-dbar em { position:absolute; top:-2px; bottom:-2px; width:1px; background:rgba(var(--fg-rgb),.35); }
+  .ld-dr > b { font-family:var(--mono); text-align:right; font-weight:600; white-space:nowrap; }
+  .ld-dr.ld-dtot { border-top:1px solid rgba(var(--fg-rgb),.1); padding-top:6px; margin-top:2px; }
+  .ld-dr.ld-dtot > span:first-child { color:var(--text); font-weight:700; }
+  .ld-form { font-size:12px; color:var(--text2); line-height:1.65; margin-top:10px; padding:10px 12px; border-radius:8px; background:rgba(var(--fg-rgb),.03); word-break:keep-all; }
+  .ld-form code { font-family:var(--mono); font-size:11.5px; color:var(--text); }
+  .ld-mcgrid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .ld-histbox { position:relative; height:230px; }
+  .ld-histbox canvas { display:block; width:100%; height:100%; }
+  .ld-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .ld-stat { padding:9px 11px; border-radius:8px; background:rgba(var(--fg-rgb),.03); min-width:0; }
+  .ld-stat span { display:block; font-size:11px; color:var(--text3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ld-stat b { font-family:var(--mono); font-size:15px; display:block; overflow-wrap:anywhere; }
+  .ld-stat b small { display:block; font-family:var(--font); font-size:11px; font-weight:500; color:var(--text3); margin-top:1px; }
+  .ld-tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table.ld-heat { min-width:0; width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; }
+  .ld-heat th { font-weight:600; color:var(--text2); padding:5px 4px; text-align:center; white-space:nowrap; font-size:11.5px; }
+  .ld-heat th small { display:block; font-weight:500; color:var(--text3); font-size:10px; }
+  .ld-heat td { text-align:center; font-family:var(--mono); padding:7px 3px; border-radius:5px; cursor:pointer; white-space:nowrap; color:var(--text); }
+  .ld-heat td:hover { outline:2px solid var(--accent); }
+  .ld-heat td.ld-on { outline:2px solid var(--accent3); }
+  .ld-heat td small { display:block; font-family:var(--font); font-size:9.5px; color:var(--text3); }
+  .ld-hist-r { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px; }
+  .ld-hist-r label { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--text2); }
+  .ld-hchart { position:relative; height:320px; }
+  .ld-hchart canvas { display:block; width:100%; height:100%; }
+  .ld-hstat { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-top:10px; }
+  table.ld-yt { min-width:0; width:100%; border-collapse:collapse; font-size:12px; }
+  .ld-yt th, .ld-yt td { padding:6px 6px; border-bottom:1px solid rgba(var(--fg-rgb),.06); text-align:right; white-space:nowrap; }
+  .ld-yt th { color:var(--text2); font-weight:600; font-size:11.5px; }
+  .ld-yt th:first-child, .ld-yt td:first-child { text-align:left; }
+  .ld-yt td { font-family:var(--mono); }
+  .ld-yt small { color:var(--text3); font-weight:500; display:block; font-size:10px; }
+  .ld-ydet { margin-top:12px; }
+  .ld-ydet summary { cursor:pointer; font-size:12.5px; color:var(--text2); font-weight:600; }
+  .ld-src { font-size:11px; color:var(--text3); line-height:1.6; margin-top:10px; word-break:keep-all; }
+  .ld-src a { color:var(--text3); }
+  .ld-empty { text-align:center; color:var(--text3); font-size:12.5px; padding:30px 0; }
+  .ld-busy { opacity:.55; transition:opacity .15s; }
+  @media (max-width:1100px) { .ld-layout { grid-template-columns:minmax(0,360px) minmax(0,1fr); } .ld-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:860px) { .ld-layout { grid-template-columns:minmax(0,1fr); } .ld-mcgrid { grid-template-columns:minmax(0,1fr); } .ld-hstat { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:640px) {
+    .ld-pbtn { padding:12px 13px; } .ld-pbtn b { font-size:17px; } .ld-pbtn b small { display:block; margin:2px 0 0; } .ld-pbtn span.ld-px { white-space:normal; line-height:1.5; }
+    .ld-top .acc-title { display:block; } .ld-top .acc-title small { display:block; margin:3px 0 0 12px; }
+    .ld-card { padding:15px 14px; }
+    .ld-chartbox { height:330px; } .ld-hchart { height:270px; }
+    .ld-dr { grid-template-columns:minmax(0,118px) minmax(0,1fr) 66px; font-size:11.5px; }
+    .ld-vgrid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px 8px; }
+    .ld-kpi-v { font-size:17px; }
+    .ld-hstat { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ld-heat td { padding:6px 2px; font-size:11px; }
+  }
+  @media (max-width:380px) { .ld-seg-f { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .ld-kpi-v { font-size:15px; } }
   /* [SEMIS] SOX와 NYSE 반도체 지수 분석 (SOXX·SOXQ 구성 종목 실적 · 지수 PER 추이) */
   .sm-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:10px; }
   .sm-tab { padding:14px 16px 13px; display:flex; flex-direction:column; gap:3px; min-width:0; cursor:pointer; text-align:left; font:inherit; color:inherit; transition:border-color .15s, background .15s; }
@@ -14843,6 +14985,169 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
     </section>
   </div><!-- /page-crash -->
 
+  <!-- ── 레버리지 ETF 변동성 잠식 ── [LEVDECAY] 화면은 아래 [LEVDECAY] 스크립트가 그림 · 기본값(금리·보수·맞춘 비용·최근 종가·분배 수익률)은 data/levdecay.json(scripts/update_levdecay.py · Actions '레버리지 ETF 변동성 잠식 자료 갱신' 미국 장 마감 뒤) · 실제 과거 대조는 data/etfcagr.json(시세 봇) -->
+  <div class="app-page" id="page-levdecay">
+    <div class="header">
+      <div class="header-left">
+        <span class="badge">LEVERAGED ETF DECAY</span>
+        <h1>레버리지 ETF <span>변동성 잠식</span></h1>
+        <p class="subtitle">QQQ·SOXX 가 정한 기간 동안 정한 변동성으로 오르고 내릴 때 TQQQ·SOXL 가격이 어떻게 움직이는지 모의 계산합니다 — 빌린 돈 이자(연방기금 금리), 운용보수, 스왑 비용, 날마다 3배를 다시 맞추는 비용까지 2010년부터의 실제 값으로 맞춘 모형 · 금리·가격은 매일 자동 갱신</p>
+      </div>
+    </div>
+
+    <div class="ld-pick" id="ld-pick" role="group" aria-label="레버리지 ETF 고르기">
+      <button type="button" class="card ld-pbtn on" data-p="tqqq" aria-pressed="true"><b>TQQQ<small>나스닥 100 지수 3배</small></b><span>기초자산 QQQ · ProShares UltraPro QQQ</span><span class="ld-px" data-px>—</span></button>
+      <button type="button" class="card ld-pbtn" data-p="soxl" aria-pressed="false"><b>SOXL<small>NYSE 반도체 지수 3배</small></b><span>기초자산 SOXX · Direxion Semiconductor Bull 3X</span><span class="ld-px" data-px>—</span></button>
+    </div>
+
+    <div class="ld-layout">
+      <div class="ld-left">
+        <div class="card ld-card" id="ld-scn">
+          <div class="ld-top"><span class="acc-title">기초자산 경로 만들기 <small id="ld-und-n">QQQ</small></span></div>
+          <div class="ld-pre" id="ld-pre" role="group" aria-label="미리 만든 시나리오"></div>
+          <div id="ld-segs"></div>
+          <button type="button" class="ld-add" id="ld-add">+ 구간 더하기 (예: 오른 뒤 내리기)</button>
+          <p class="ld-sum" id="ld-segsum"></p>
+        </div>
+
+        <details class="card ld-card ld-vars" id="ld-vars" open>
+          <summary><span class="acc-title">비용·구조 변수 <small>기본값 = 공시 · 오늘 금리 · 실제 값으로 맞춘 값</small></span></summary>
+          <div class="ld-vg">
+            <h4>상품 구조</h4>
+            <div class="ld-vgrid">
+              <label class="ld-v" data-v="L"><span>레버리지 배수<i id="ld-vi-L"></i></span><input type="number" id="ld-L" min="1" max="5" step="0.5" inputmode="decimal"><small>하루 기초 지수 수익률의 몇 배를 낼지 — 날마다 다시 맞춤</small></label>
+              <label class="ld-v" data-v="er"><span>운용보수(순, 연 %)<i id="ld-vi-er"></i></span><input type="number" id="ld-er" min="0" max="5" step="0.01" inputmode="decimal"><small id="ld-er-s"></small></label>
+            </div>
+          </div>
+          <div class="ld-vg">
+            <h4>금리·비용 — 3배를 만드는 값</h4>
+            <div class="ld-vgrid">
+              <label class="ld-v" data-v="rf"><span>기준금리(연 %)<i id="ld-vi-rf"></i></span><input type="number" id="ld-rf" min="0" max="20" step="0.01" inputmode="decimal"><small id="ld-rf-s"></small></label>
+              <label class="ld-v" data-v="s"><span>기타 금융 비용(연 %)<i id="ld-vi-s"></i></span><input type="number" id="ld-s" min="0" max="5" step="0.01" inputmode="decimal"><small>스왑 스프레드 등 — 순자산 대비 · 실제 값으로 맞춘 값</small></label>
+              <label class="ld-v" data-v="q"><span>리밸런싱 마찰 계수<i id="ld-vi-q"></i></span><input type="number" id="ld-q" min="0" max="3" step="0.01" inputmode="decimal"><small>하루 비용 = 계수 × (배수 − 1)/2 × (하루 지수 수익률)² — 실제 값으로 맞춘 값</small></label>
+              <div class="ld-v"><span>빌린 돈<i></i></span><b id="ld-borrow" style="font-family:var(--mono);font-size:13px;padding:6px 0">—</b><small>순자산의 (배수 − 1)배에 기준금리 이자 · 담보 현금 이자와 상계한 값</small></div>
+            </div>
+          </div>
+          <div class="ld-vg">
+            <h4>배당·분배</h4>
+            <div class="ld-vgrid">
+              <label class="ld-v" data-v="yU"><span id="ld-yU-l">기초 ETF 분배 수익률(연 %)<i id="ld-vi-yU"></i></span><input type="number" id="ld-yU" min="0" max="10" step="0.01" inputmode="decimal"><small>지수 배당 — 3배 상품은 지수 총수익(배당 포함)을 따름 · 최근 12개월</small></label>
+              <label class="ld-v" data-v="uer"><span id="ld-uer-l">기초 ETF 보수(연 %)<i id="ld-vi-uer"></i></span><input type="number" id="ld-uer" min="0" max="2" step="0.01" inputmode="decimal"><small>기초 ETF 가격은 지수보다 이만큼 덜 오름 — 지수로 되돌려 계산</small></label>
+              <label class="ld-v" data-v="dist"><span id="ld-dist-l">레버리지 ETF 분배 수익률(연 %)<i id="ld-vi-dist"></i></span><input type="number" id="ld-dist" min="0" max="10" step="0.01" inputmode="decimal"><small>'가격' 보기에서 가격에서 빠짐 · 최근 12개월</small></label>
+              <div class="ld-v"><span>보기</span><div class="ld-tg" id="ld-mode" role="group" aria-label="가격 또는 총수익"><button type="button" data-m="px" class="on">가격</button><button type="button" data-m="tr">총수익(분배금 재투자)</button></div><small>가격: 분배금이 나가 가격이 그만큼 낮음 · 총수익: 분배금을 다시 산 값</small></div>
+            </div>
+          </div>
+          <div class="ld-vg">
+            <h4>경로 만들기</h4>
+            <div class="ld-vgrid">
+              <div class="ld-v"><span>하루 움직임 모양</span><div class="ld-tg" id="ld-dist-k" role="group" aria-label="하루 움직임 분포"><button type="button" data-d="e" class="on">실제 모양</button><button type="button" data-d="n">정규분포</button><button type="button" data-d="t">두꺼운 꼬리</button></div><small id="ld-dk-s"></small></div>
+              <div class="ld-v"><span>몬테카를로 경로 수</span><div class="ld-tg" id="ld-M" role="group" aria-label="경로 수"><button type="button" data-M="100">100</button><button type="button" data-M="300" class="on">300</button><button type="button" data-M="1000">1,000</button></div><small>같은 조건으로 다른 경로를 여러 번 만들어 결과의 범위를 봄</small></div>
+              <label class="ld-chk" style="grid-column:1/-1"><input type="checkbox" id="ld-exact" checked> 구간마다 변화율·변동성을 정확히 맞춤 <small style="color:var(--text3)">— 끄면 평균만 맞고 경로마다 달라짐</small></label>
+              <label class="ld-v"><span>경로 번호(씨앗)</span><div class="ld-in"><input type="number" id="ld-seed" min="1" max="999999" step="1" inputmode="numeric"><button type="button" class="ld-reset" id="ld-reseed" title="다른 경로 보기">다른 경로</button></div></label>
+              <label class="ld-v"><span>시작 가격<i id="ld-vi-p0"></i></span><div class="ld-in"><input type="number" id="ld-p0u" min="0.01" step="0.01" inputmode="decimal" aria-label="기초 ETF 시작 가격"><input type="number" id="ld-p0l" min="0.01" step="0.01" inputmode="decimal" aria-label="레버리지 ETF 시작 가격"></div><small id="ld-p0-s"></small></label>
+            </div>
+          </div>
+          <div class="ld-vg">
+            <h4>1년에 대략 <small style="font-weight:500;color:var(--text3)">— 지금 변수 · 첫 구간 변동성 · 연 로그 수익률 기준(합 x 면 1년에 e<sup>x</sup> − 1)</small></h4>
+            <table class="ld-cost" id="ld-cost" aria-label="1년 비용 어림"></table>
+          </div>
+          <div class="ld-top" style="margin:12px 0 0"><button type="button" class="ld-reset" id="ld-def">기본값으로</button><span class="ld-fix">1년 = 252거래일 · 금리는 실제 날 수 ÷ 360, 보수는 ÷ 365 로 주말·휴장일까지 붙음 · 미국 정규 휴장일 반영</span></div>
+        </details>
+      </div>
+
+      <div class="ld-right">
+        <div class="ld-kpis" id="ld-kpis" aria-live="polite"></div>
+        <div class="card ld-card">
+          <div class="ld-tools">
+            <span class="acc-title" id="ld-ct">가격 경로</span>
+            <div class="chart-tabs" id="ld-view" role="group" aria-label="차트 보기"><button class="chart-tab active" data-v="px">가격</button><button class="chart-tab" data-v="idx">시작 = 100</button></div>
+            <label class="ld-chk"><input type="checkbox" id="ld-log"> 로그 눈금</label>
+            <label class="ld-chk"><input type="checkbox" id="ld-band" checked> 몬테카를로 범위</label>
+          </div>
+          <div class="ld-chartbox" id="ld-chartbox"><canvas id="ld-chart" role="img" aria-label="위: 레버리지 ETF 가격(이 경로·몬테카를로 범위·단순 3배) · 아래: 기초 ETF 가격"></canvas><div class="ld-tip" id="ld-tip"></div></div>
+          <div class="ld-leg" id="ld-leg"></div>
+          <p class="ld-note" id="ld-cnote"></p>
+        </div>
+        <div class="card ld-card">
+          <div class="ld-top"><span class="acc-title">왜 '단순 3배'와 다른가 <small>이 경로 · 시작 대비 %p · 위에서부터 하나씩 더함</small></span></div>
+          <div class="ld-dec" id="ld-dec"></div>
+          <div class="ld-form" id="ld-form"></div>
+        </div>
+        <div class="card ld-card" id="ld-mc">
+          <div class="ld-top"><span class="acc-title">경로마다 결과가 얼마나 다른가 <small id="ld-mc-n">몬테카를로</small></span></div>
+          <div class="ld-mcgrid">
+            <div class="ld-histbox"><canvas id="ld-hist" role="img" aria-label="경로별 레버리지 ETF 최종 수익률 분포"></canvas></div>
+            <div class="ld-stats" id="ld-stats"></div>
+          </div>
+          <p class="ld-note" id="ld-mc-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card ld-card" id="ld-heat-c">
+      <div class="ld-top">
+        <span class="acc-title">기초자산 수익률 × 변동성 표 <small id="ld-heat-t">레버리지 ETF 수익률 · 몬테카를로 중앙값</small></span>
+        <div class="chart-tabs" id="ld-hper" role="group" aria-label="기간"><button class="chart-tab" data-h="126">6개월</button><button class="chart-tab active" data-h="252">1년</button><button class="chart-tab" data-h="756">3년</button><button class="chart-tab" data-h="1260">5년</button></div>
+      </div>
+      <div class="ld-tbl-wrap"><table class="ld-heat" id="ld-heat" aria-label="기초자산 수익률과 변동성에 따른 레버리지 ETF 수익률"></table></div>
+      <p class="ld-note">줄 = 그 기간 기초 ETF 가격 변화 · 칸 = 연 변동성 · 숫자 = 레버리지 ETF 수익률(지금 변수 · 경로 {M}개 중앙값) · <span class="ld-up">붉은 칸</span>은 이익, <span class="ld-dn">파란 칸</span>은 손실, 작은 글씨는 '단순 3배'와의 차이 · 칸을 누르면 위 시나리오로 불러옵니다.</p>
+    </div>
+
+    <div class="card ld-card" id="ld-hist-c">
+      <div class="ld-top"><span class="acc-title">실제 과거로 확인 <small id="ld-h-t">같은 모형에 실제 기초 ETF 가격·분배금·금리를 넣어 실제 레버리지 ETF 와 비교</small></span></div>
+      <div class="ld-hist-r" id="ld-hrng" role="group" aria-label="기간 고르기"></div>
+      <div class="ld-hist-r"><label>시작 <input type="date" id="ld-hfrom"></label><label>끝 <input type="date" id="ld-hto"></label><label class="ld-chk"><input type="checkbox" id="ld-hlog" checked> 로그 눈금</label></div>
+      <div class="ld-hchart" id="ld-hbox"><canvas id="ld-hcv" role="img" aria-label="실제 레버리지 ETF 총수익과 모형 비교"></canvas><div class="ld-tip" id="ld-htip"></div></div>
+      <div class="ld-leg" id="ld-hleg"></div>
+      <div class="ld-hstat" id="ld-hstat"></div>
+      <p class="ld-note" id="ld-hnote"></p>
+      <details class="ld-ydet" id="ld-ydet">
+        <summary>해마다 실제와 모형 (상장 이후 · 맞춘 값 검증)</summary>
+        <div class="ld-tbl-wrap"><table class="ld-yt" id="ld-yt" aria-label="해마다 실제와 모형"></table></div>
+        <p class="ld-note" id="ld-ynote"></p>
+      </details>
+      <p class="ld-src" id="ld-src"></p>
+    </div>
+
+    <!-- [AUTOSUM:levdecay] 자동 요약 — 빌드 때 data/levdecay.json 으로 채움(scripts/data_facts.py · 자동 갱신) · 원본에는 빈 표시만 -->
+    <!--AUTOSUM:levdecay--><!--/AUTOSUM-->
+    <!-- [GUIDE:levdecay] 자료 설명 · 자주 묻는 질문 -->
+    <section class="guide" aria-labelledby="g-levdecay-h">
+      <h2 id="g-levdecay-h">레버리지 ETF 변동성 잠식, 왜 생기고 얼마나 큰가요</h2>
+      <p class="g-lead">TQQQ·SOXL 같은 3배 레버리지 ETF 는 '하루' 수익률의 3배를 목표로 매일 장 마감 때 노출을 다시 맞춥니다. 그래서 하루가 아닌 기간의 수익률은 기초자산 수익률의 3배와 다르고, 오르내림이 클수록(변동성이 클수록) 기초자산이 제자리여도 값이 깎입니다 — 이것이 변동성 잠식(volatility decay)입니다. 여기에 3배 중 2배는 빌린 돈이라 금리만큼 이자가 붙고, 운용보수와 날마다 다시 맞추는 거래의 비용이 더해집니다. 이 화면은 그 모두를 하루 단위로 계산하고, 2010년부터의 실제 TQQQ·SOXL 값으로 비용을 맞춰 실제와 얼마나 맞는지까지 보여 줍니다.</p>
+      <div class="g-grid">
+        <article class="g-card"><h3>하루 계산식</h3><ul class="g-list">
+<li><b>지수 하루 수익률</b> r = 기초 ETF 가격 변화 + 분배 수익률 × 날 수/365 + 기초 ETF 보수 × 날 수/365 (기초 ETF 가 지수보다 덜 오르는 몫을 되돌림)</li>
+<li><b>레버리지 ETF 하루 수익률</b> = 배수 × r − 운용보수 × 날 수/365 − (배수 − 1) × 기준금리 × 날 수/360 − 기타 금융 비용 × 날 수/360 − 마찰 계수 × (배수 − 1)/2 × r²</li>
+<li><b>날 수</b>는 앞 거래일부터의 달력 날 수 — 월요일엔 주말 3일치 이자·보수가 붙습니다.</li>
+<li><b>가격</b> 보기는 위 총수익에서 레버리지 ETF 분배 수익률만큼을 날마다 뺀 값입니다.</li></ul></article>
+        <article class="g-card"><h3>기본값은 어디서</h3><ul class="g-list">
+<li><b>운용보수</b>: 운용사 상품 페이지의 순보수(TQQQ ProShares · SOXL Direxion).</li>
+<li><b>기준금리</b>: 뉴욕 연방준비은행이 매일 발표하는 연방기금 실효금리(EFFR) 최근 값 — 매일 자동 갱신.</li>
+<li><b>기타 금융 비용 · 리밸런싱 마찰</b>: 상장 이후 매달 실제 수익과 모형 수익의 차이가 가장 작아지게 맞춘 값 — 매일 새 자료로 다시 맞춤.</li>
+<li><b>분배 수익률 · 시작 가격</b>: 최근 12개월 분배금 ÷ 최근 종가, 최근 종가(야후 파이낸스).</li></ul></article>
+        <article class="g-card"><h3>경로를 만드는 방법</h3><ul class="g-list">
+<li><b>변동성 경로</b>: 구간 기간 동안 기초 ETF 가 정한 변화율에 도착하고, 하루 로그 수익률의 표준편차 × √252 가 정한 연 변동성이 되도록 하루하루를 뽑습니다('정확히 맞춤'을 끄면 평균만 맞춤).</li>
+<li><b>하루 움직임 모양</b>: 실제 모양은 2010년부터 기초 ETF 의 하루 움직임 분포(꼬리가 두꺼움)를 그대로 씁니다.</li>
+<li><b>매일 번갈아</b>: 오르는 날 +a%, 내리는 날 −b% 를 번갈아 — 변동성 잠식을 가장 단순하게 보여 줍니다.</li></ul></article>
+        <article class="g-card"><h3>실제와 얼마나 맞나</h3><ul class="g-list" id="ld-g-fit">
+<li>상장 이후 해마다: 그해를 빼고 맞춘 값으로 그해를 맞혀 본 차이(로그 수익률 %p)를 '실제 과거로 확인' 표에 적었습니다.</li>
+<li>날마다 시작한 1년 보유 구간의 차이도 함께 적었습니다.</li></ul></article>
+      </div>
+      <div class="g-card g-faqs"><h3>자주 묻는 질문</h3>
+<details class="g-faq"><summary>변동성 잠식을 가장 쉽게 설명하면?</summary><div class="g-ans"><p>QQQ 가 하루 +10%, 다음 날 −9.09% 면 100 → 110 → 100 으로 제자리입니다. 3배 ETF 는 하루 +30%, 다음 날 −27.27% 라 100 → 130 → 94.5 로 5.5% 손해를 봅니다. 오르내림이 반복될수록 이런 손해가 쌓이고, 크기는 대략 '연 변동성의 제곱 × 3'(3배 기준)입니다. 연 변동성 25% 면 1년에 약 17%(e<sup>−3 × 0.25²</sup> − 1), 40% 면 약 38% 가 깎입니다 — 기초자산이 제자리일 때 기준이고, 실제로는 이자·보수까지 더해집니다. 위 '매일 번갈아' 시나리오로 직접 확인할 수 있습니다.</p></div></details>
+<details class="g-faq"><summary>그럼 3배 ETF 는 늘 3배보다 못 버나요?</summary><div class="g-ans"><p>아닙니다. 기초자산이 꾸준히(변동성 낮게) 오르면 복리 때문에 3배보다 더 법니다. 예를 들어 1년 동안 변동성 없이 +20% 오르면 3배 ETF 는 비용 전 약 +73%(1.2<sup>3</sup> − 1)로 '단순 3배' +60% 보다 큽니다. 위 '기초자산 수익률 × 변동성 표'에서 붉은 칸이 많은 왼쪽(낮은 변동성)과 파란 칸이 많은 오른쪽(높은 변동성)을 비교해 보세요. 반대로 변동성이 크면 기초자산이 꽤 올라도 3배 ETF 가 손해일 수 있습니다.</p></div></details>
+<details class="g-faq"><summary>'빌린 돈 이자'는 정말 그렇게 큰가요?</summary><div class="g-ans"><p>3배 노출 중 2배는 스왑·선물로 빌린 셈이라, 운용사는 거래 상대에게 기준금리(연방기금 금리·SOFR 등)에 스프레드를 더한 이자를 내고 맡긴 현금으로 이자를 받습니다. 남는 순비용이 대략 (배수 − 1) × 기준금리입니다. 금리가 0% 근처였던 2010~2021년엔 거의 없던 비용이지만, <span id="ld-faq-i">연방기금 금리가 4% 안팎이면 3배 상품에서 1년에 약 8%</span>로 운용보수(0.7~0.8%)보다 열 배 가까이 큽니다. 위 '비용·구조 변수'에서 기준금리를 바꿔 보면 차이를 바로 볼 수 있습니다.</p></div></details>
+<details class="g-faq"><summary>'리밸런싱 마찰'은 무엇이고 왜 넣었나요?</summary><div class="g-ans"><p>운용보수와 이자만 빼면 TQQQ 는 상장 이후 실제보다 <span id="ld-faq-r">약 3분의 1</span> 더 불어난 것으로 계산됩니다. 그 차이는 하루 움직임이 큰 날 커져, 하루 지수 수익률의 제곱에 비례하는 비용으로 두면 가장 잘 맞았습니다(지수가 하루 2% 움직이면 약 0.013%, 5% 면 약 0.08%). 3배 상품은 오른 날 더 사고 내린 날 더 팔아 노출을 맞추는데, 이 거래가 장 마감에 몰려 생기는 가격 충격과 스왑 상대방의 헤지 비용이 원인으로 보입니다. 같은 식으로 2배 상품(QLD·SSO)을 맞추면 하루 비용이 3배 상품의 절반쯤이라, 배수를 바꾸면 (배수 − 1)/2 를 곱해 줄입니다. 정확한 내부 비용은 공개되지 않아 '실제 값으로 맞춘 값'입니다.</p></div></details>
+<details class="g-faq"><summary>기초자산은 QQQ·SOXX 인데 왜 '지수'로 계산하나요?</summary><div class="g-ans"><p>TQQQ 는 QQQ 가 아니라 나스닥 100 지수, SOXL 은 SOXX 가 아니라 NYSE 반도체 지수의 하루 '총수익'(배당 포함)의 3배를 따릅니다. QQQ·SOXX 가격은 지수에서 배당이 빠지고(분배금으로 나감) 보수만큼 덜 오르므로, 그 두 가지를 더해 지수 총수익으로 되돌린 뒤 3배를 합니다. 그래서 같은 '기초자산 +10%' 라도 배당·보수만큼 레버리지 ETF 가 조금 더 오릅니다(분해 표의 '기초 배당·보수').</p></div></details>
+<details class="g-faq"><summary>'정확히 맞춤'과 몬테카를로는 무엇인가요?</summary><div class="g-ans"><p>같은 '1년 +10% · 변동성 30%' 라도 언제 오르고 언제 내리는지에 따라 3배 ETF 결과가 달라집니다(경로 의존). 그래서 같은 조건의 경로를 수백 개 만들어 결과의 범위(5~95%)와 중앙값을 보여 줍니다. '정확히 맞춤'을 켜면 모든 경로가 기초자산 변화율과 연 변동성을 정확히 지켜, 차이는 오르내린 '순서'에서만 생깁니다. 끄면 변화율·변동성도 경로마다 흔들려 범위가 넓어집니다.</p></div></details>
+<details class="g-faq"><summary>모형이 실제와 다를 수 있는 경우는?</summary><div class="g-ans"><p>시장 가격과 순자산가치(NAV)의 차이(보통 ±0.1% 안), 2020년 3월 같은 극단적인 날의 노출 조정 차이, 스왑 조건·보수의 변경, 임시 휴장, 추종 지수 변경(SOXL·SOXX 는 2021년에 필라델피아 반도체 지수에서 NYSE 반도체 지수로 바꿨고 6~8월 두 달 남짓 서로 다른 지수를 따랐음)이 있습니다. 하루에 기초 지수가 −33% 를 넘게 빠지면 3배 ETF 는 계산상 0 이 됩니다(이 화면도 그렇게 계산 — 실제로는 거래소 서킷 브레이커가 먼저 멈춤). 환율·세금은 넣지 않았습니다(달러 기준).</p></div></details>
+<details class="g-faq"><summary>그래서 레버리지 ETF 를 길게 들고 있으면 안 되나요?</summary><div class="g-ans"><p>이 화면은 판단을 대신하지 않습니다. 실제로 TQQQ 는 2010~2026년 나스닥 100 이 크게 오르는 동안 변동성 잠식과 이자를 다 내고도 크게 불었지만, 2022년처럼 하락과 높은 변동성이 겹친 해엔 −79% 를 겪었습니다. 같은 기초자산 상승이라도 변동성이 높으면 결과가 크게 나빠진다는 점, 금리가 높을수록 들고 있는 비용이 커진다는 점을 숫자로 확인하는 데 쓰세요.</p></div></details>
+      </div>
+      <p class="cr-gnote">이 화면은 공개 자료로 만든 모의 계산이며 투자 권유가 아닙니다. 미래 가격을 예측하지 않으며, 실제 결과는 시장 상황·운용사 사정에 따라 다를 수 있습니다. 자료: ProShares·Direxion·iShares·Invesco 상품 페이지, 뉴욕 연방준비은행(EFFR·SOFR), 야후 파이낸스(일별 종가·분배금), SEC 공시(N-PORT 스왑 계약).</p>
+    </section>
+  </div><!-- /page-levdecay -->
+
   <!-- ════════ [SEMIS] SOX와 NYSE 반도체 지수 분석 (SOXX·SOXQ 구성 종목 실적 · PER 추이) — data/semis/*.json · scripts/update_semis.py ════════ -->
   <div class="app-page" id="page-semis">
     <div class="header">
@@ -15547,7 +15852,7 @@ var SITE_EN = (document.documentElement.getAttribute('lang') || '').indexOf('en'
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
   }
   /* 파일별 갱신 주기(신선도)와 다운로드 제한 시간 — 큰 파일을 불필요하게 두 번 받지 않도록 */
-  var FRESH_MS = { 'fedind.json': 3 * 3600e3, 'crash.json': 3 * 86400e3, 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) */
+  var FRESH_MS = { 'fedind.json': 3 * 3600e3, 'crash.json': 3 * 86400e3, 'levdecay.json': 3 * 86400e3, 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) */
   var BIG = { 'apt_rank.json': 1, 'dxy.json': 1, 'etfcagr.json': 1, 'history.json': 1, 'compare.json': 1, 'muhan.json': 1, 'whatif.json': 1, 'etf_list.json': 1, 'usdkrw.json': 1, 'earnings_kr.json': 1, 'earnings_us.json': 1, 'rates.json': 1, 'semis/soxx_fin.json': 1, 'semis/soxq_fin.json': 1, 'semis/soxx_pe.json': 1, 'semis/soxq_pe.json': 1, 'usidx/ndx_fin.json': 1, 'usidx/spx_fin.json': 1, 'usidx/ndx_pe.json': 1, 'usidx/spx_pe.json': 1, 'crash/dji.json': 1, 'crash/spx.json': 1, 'crash/ixic.json': 1, 'crash/kospi.json': 1, 'crash/sox.json': 1 };
   function getJSON(url, ms) {
     return timeout(nativeFetch(url, { cache: 'no-cache' }), ms || 6000)
@@ -23390,6 +23695,719 @@ var TAX = (function () {
   window.CRdebug = { S: S, load: load, pxLoad: pxLoad, render: render, chart: chart, cur: cur, nowDD: nowDD, state: state, dur: dur, pct: pct, liveFetch: liveFetch, zoomTo: zoomTo, sorted: sorted };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.crRender); else window.crRender();
 })();
+/* ════════════════════════════════════════
+   [LEVDECAY] 레버리지 ETF 변동성 잠식 — TQQQ·SOXL 모의 테스트기 (data/levdecay.json · scripts/update_levdecay.py · Actions '레버리지 ETF 변동성 잠식 자료 갱신')
+   · 기초 ETF(QQQ·SOXX) 경로를 구간마다 만듦: '변동성 경로'(기간·변화율·연 변동성 — 정확히 맞춤/평균만) · '매일 번갈아'(+a% / −b%)
+   · 하루 계산(엔진 LDE.sim): 지수 r = 기초 가격 변화 + (기초 분배 수익률 + 기초 보수)·g/365
+       레버리지 R = L·r − 보수·g/365 − (L − 1)·금리·g/360 − s·g/360 − q·(L − 1)/2·r²   (g = 앞 거래일부터 달력 날 수 · 미국 정규 휴장일)
+       가격 = 총수익 − 레버리지 분배 수익률·g/365 · 하루 R ≤ −100% 면 그 뒤 0
+   · 기본값: 순보수(운용사) · 금리 = 뉴욕연은 EFFR 최근 값 · s·q = 상장 이후 실제 값으로 맞춘 값 · 분배 수익률·시작 가격 = 최근 12개월·최근 종가
+   · 몬테카를로(경로 100·300·1,000 — 씨앗으로 같은 결과) · 이 경로 분해(단순 3배 → 잠식 → 배당·보수 → 이자 → 기타 → 보수 → 마찰 → 분배) · 수익률 × 변동성 표
+   · 실제 과거로 확인: data/etfcagr.json(시세 봇) 실제 기초 가격·분배금 + EFFR 로 같은 엔진 → 실제 레버리지 총수익과 비교 · 해마다 표(levdecay.json)
+   · 공유 링크·내 저장함: window.dcStateX['leveraged-etf-decay'] · 디버그 window.LDdebug
+════════════════════════════════════════ */
+(function () {
+  var MAXD = 252 * 30, MAXSEG = 6, UNIT = { d: 1, m: 21, y: 252 }, UNM = { d: '거래일', m: '개월', y: '년' };
+  var S = { d: null, p: 'tqqq', seg: null, pre: 'flat', ov: { tqqq: {}, soxl: {} }, ovc: {}, mode: 'px', dk: 'e', M: 300, ex: 1, seed: 1, view: 'px', lg: 0, band: 1, hp: 252,
+            res: null, heat: null, heatKey: '', heatJob: 0, H: { r: '1y', from: '', to: '', lg: 1, res: null }, ec: null, ecp: null, timer: null, loading: null, geo: null, hgeo: null, hi: null, hhi: null, calc: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dn(s) { var a = String(s).split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +(a[2] || 1)) / 864e5); }
+  function ds(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function kd(s) { return s ? String(s).replace(/-/g, '.') : ''; }
+  function minus(s) { return String(s).replace(/^-/, '−').replace(/ -/g, ' −'); }
+  function fx(v, d) { var x = (+v).toFixed(d == null ? 1 : d); if (+x === 0) x = (0).toFixed(d == null ? 1 : d); return x; }
+  function pct(v, d) { if (v == null || !isFinite(v)) return '—'; var x = fx(v, d); return minus((+x > 0 ? '+' : '') + x) + '%'; }
+  function pp(v, d) { if (v == null || !isFinite(v)) return '—'; var x = fx(v, d); return minus((+x > 0 ? '+' : '') + x) + '%p'; }
+  function usd(v) { if (v == null || !isFinite(v)) return '—'; return '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function cls(v) { return v > 0.0005 ? 'ld-up' : v < -0.0005 ? 'ld-dn' : ''; }
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function active() { var pg = $('page-levdecay'); return !!(pg && pg.classList.contains('active')); }
+  function P() { return S.d && S.d.p[S.p]; }
+  function num(v, lo, hi) { v = +v; return isFinite(v) && v >= lo && v <= hi; }
+
+  /* ── 엔진 (DOM 없음 · 회귀 검사가 파이썬으로 따로 계산해 맞춰 봄) ── */
+  var LDE = (function () {
+    function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function rng(seed, m) { return mulberry((Math.imul(seed >>> 0, 2654435761) ^ Math.imul(m + 1, 40503)) >>> 0); }
+    function normal(rnd) { var u = rnd(); while (u <= 1e-12) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); }
+    function draw(rnd, dk, Q) {
+      if (dk === 't') { var z = normal(rnd), u1 = rnd(), u2 = rnd(); while (u1 <= 1e-12) u1 = rnd(); while (u2 <= 1e-12) u2 = rnd(); return z / Math.sqrt(-2 * Math.log(u1 * u2) / 4) * Math.SQRT1_2; }   /* t(4) · 분산 2 → 1 */
+      if (dk === 'e' && Q && Q.length > 1) { var p = rnd() * Q.length - 0.5; if (p <= 0) return Q[0]; if (p >= Q.length - 1) return Q[Q.length - 1]; var i = Math.floor(p); return Q[i] + (Q[i + 1] - Q[i]) * (p - i); }
+      return normal(rnd);
+    }
+    function days(sg) { return Math.max(1, Math.round(sg.n * (UNIT[sg.u] || 1))); }
+    /* 구간들 → 기초 ETF 하루 가격 수익률 배열 · ex: 정확히 맞춤 */
+    function path(segs, rnd, dk, Q, ex) {
+      var out = [];
+      segs.forEach(function (sg) {
+        var n = days(sg), j;
+        if (sg.k === 'a') { for (j = 0; j < n; j++) out.push(j % 2 === 0 ? sg.up / 100 : -sg.dn / 100); return; }
+        var z = new Float64Array(n), m = 0, v = 0;
+        for (j = 0; j < n; j++) { z[j] = draw(rnd, dk, Q); m += z[j]; }
+        if (ex) {
+          m /= n; for (j = 0; j < n; j++) v += (z[j] - m) * (z[j] - m); v = Math.sqrt(v / n);
+          for (j = 0; j < n; j++) z[j] = v > 0 ? (z[j] - m) / v : 0;
+        }
+        var mu = Math.log(1 + sg.R / 100) / n, sd = sg.vol / 100 / Math.sqrt(252);
+        for (j = 0; j < n; j++) out.push(Math.expm1(mu + sd * z[j]));
+      });
+      return out;
+    }
+    /* 하루 계산 — o: { t[N+1] 날(일수), r[N] 기초 가격 수익률, dv[N]|null 기초 분배(가격 대비) · 없으면 yU%·g/365, L, er, uer, s(%), q, rf(% 숫자 또는 [N] 앞날 금리), dist(%), f: 켜는 몫 { div, er, rf, s, q, dist } } */
+    function sim(o) {
+      var N = o.r.length, t = o.t, L = o.L, f = o.f || {}, on = function (k) { return f[k] !== 0; };
+      var nav = new Float64Array(N + 1), px = new Float64Array(N + 1), und = new Float64Array(N + 1), utr = new Float64Array(N + 1);
+      nav[0] = px[0] = und[0] = utr[0] = 1;
+      var dead = 0, qe = o.q * Math.max(0, L - 1) / 2, rfA = typeof o.rf !== 'number';
+      for (var i = 1; i <= N; i++) {
+        var g = t[i] - t[i - 1], ru = o.r[i - 1], dvi = o.dv ? o.dv[i - 1] : o.yU / 100 * g / 365;
+        var ri = ru + (on('div') ? dvi + o.uer / 100 * g / 365 : 0), rf = rfA ? o.rf[i - 1] : o.rf;
+        var R = L * ri - (on('er') ? o.er / 100 * g / 365 : 0) - (on('rf') ? (L - 1) * rf / 100 * g / 360 : 0) - (on('s') ? o.s / 100 * g / 360 : 0) - (on('q') ? qe * ri * ri : 0);
+        if (dead || R <= -1) { dead = dead || i; nav[i] = 0; px[i] = 0; }
+        else { nav[i] = nav[i - 1] * (1 + R); px[i] = px[i - 1] * Math.max(0, 1 + R - (on('dist') ? o.dist / 100 * g / 365 : 0)); }
+        und[i] = und[i - 1] * (1 + ru); utr[i] = utr[i - 1] * (1 + ru + dvi);
+      }
+      return { nav: nav, px: px, und: und, utr: utr, dead: dead };
+    }
+    /* 이 경로 분해 — 단순 3배(기초 가격 × L) → 하나씩 켬 · px: 가격 보기(분배 뺌) */
+    var STEPS = [['decay', '변동성 잠식', { div: 0, er: 0, rf: 0, s: 0, q: 0, dist: 0 }], ['div', '기초 배당·보수', { er: 0, rf: 0, s: 0, q: 0, dist: 0 }], ['rf', '빌린 돈 이자', { er: 0, s: 0, q: 0, dist: 0 }],
+                 ['s', '기타 금융 비용', { er: 0, q: 0, dist: 0 }], ['er', '운용보수', { q: 0, dist: 0 }], ['q', '리밸런싱 마찰', { dist: 0 }], ['dist', '분배금 지급', {}]];
+    function decomp(o, px) {
+      var N = o.r.length, U = 1; for (var i = 0; i < N; i++) U *= 1 + o.r[i];
+      var A = o.L * (U - 1), prev = A, rows = [];
+      STEPS.forEach(function (st) {
+        if (st[0] === 'dist' && !px) return;
+        var x = sim(Object.assign({}, o, { f: st[2] })), v = x.px[N] - 1;
+        rows.push({ k: st[0], n: st[1], v: v - prev }); prev = v;
+      });
+      return { simple: A, und: U - 1, rows: rows, fin: prev };
+    }
+    function pctl(a, p) { if (!a.length) return NaN; var x = p * (a.length - 1), i = Math.floor(x); return i + 1 < a.length ? a[i] + (a[i + 1] - a[i]) * (x - i) : a[i]; }
+    return { rng: rng, normal: normal, draw: draw, days: days, path: path, sim: sim, decomp: decomp, pctl: pctl, STEPS: STEPS };
+  })();
+
+  /* ── 미국 정규 휴장일 · 거래일 달력 ── */
+  var HOL = {};
+  function hol(y) {
+    if (HOL[y]) return HOL[y];
+    var o = {}, dw = function (m, d) { return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }, key = function (m, d) { return dn(y + '-' + m + '-' + d); };
+    var fix = function (m, d, ny) { var w = dw(m, d); if (w === 6) { if (!ny) o[key(m, d) - 1] = 1; } else if (w === 0) o[key(m, d) + 1] = 1; else o[key(m, d)] = 1; };
+    var nth = function (m, wd, n) { return 1 + (wd - dw(m, 1) + 7) % 7 + (n - 1) * 7; }, lastW = function (m, wd) { var dl = new Date(Date.UTC(y, m, 0)).getUTCDate(); return dl - (dw(m, dl) - wd + 7) % 7; };
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+        i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451), em = Math.floor((h + l - 7 * mm + 114) / 31), ed = (h + l - 7 * mm + 114) % 31 + 1;
+    fix(1, 1, true); o[key(1, nth(1, 1, 3))] = 1; o[key(2, nth(2, 1, 3))] = 1; o[key(em, ed) - 2] = 1; o[key(5, lastW(5, 1))] = 1;
+    if (y >= 2022) fix(6, 19); fix(7, 4); o[key(9, nth(9, 1, 1))] = 1; o[key(11, nth(11, 4, 4))] = 1; fix(12, 25);
+    return (HOL[y] = o);
+  }
+  function isTd(n) { var w = new Date(n * 864e5).getUTCDay(); return w !== 0 && w !== 6 && !hol(new Date(n * 864e5).getUTCFullYear())[n]; }
+  function cal(t0, N) { var t = [t0], n = t0; while (t.length <= N) { n++; if (isTd(n)) t.push(n); } return t; }
+
+  /* ── 값 ── */
+  function uerNow(p) { var u = p.uer; return u[u.length - 1][1]; }
+  function defs(k) {
+    var p = S.d.p[k || S.p];
+    return { L: p.L, er: p.er, rf: S.d.rate.last[1], s: p.fit.s, q: p.fit.q, yU: p.yld.und, uer: uerNow(p), dist: p.yld.lev, p0u: p.last.und, p0l: p.last.lev };
+  }
+  var COMMON = { L: 1, rf: 1 };
+  function val(k) { var o = COMMON[k] ? S.ovc : S.ov[S.p]; return o[k] != null ? o[k] : defs()[k]; }
+  function prm() { return { L: val('L'), er: val('er'), rf: val('rf'), s: val('s'), q: val('q'), yU: val('yU'), uer: val('uer'), dist: val('dist') }; }
+  function shapeQ() {   /* 실제 모양 분위수를 평균 0 · 표준편차 1 로 다시 맞춤(분위수만 뽑아 꼬리 끝이 잘린 몫) */
+    var p = P(); if (!p.shape || !p.shape.q) return null; if (p._q) return p._q;
+    var q = p.shape.q, m = 0, v = 0; q.forEach(function (x) { m += x; }); m /= q.length; q.forEach(function (x) { v += (x - m) * (x - m); }); v = Math.sqrt(v / q.length);
+    return (p._q = q.map(function (x) { return (x - m) / v; }));
+  }
+  function clampN(i) {   /* 전체 30년(7,560거래일) 넘지 않게 그 구간 기간을 줄임 */
+    var sg = S.seg[i], other = nDays() - LDE.days(sg), mx = Math.floor((MAXD - other) / (UNIT[sg.u] || 1));
+    if (sg.n > mx) sg.n = Math.max(1, mx);
+  }
+  function nDays() { return S.seg.reduce(function (a, sg) { return a + LDE.days(sg); }, 0); }
+
+  /* ── 미리 만든 시나리오 (기초 ETF 의 실제 변동성으로) ── */
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function presets() {
+    var p = P(), v1 = p.vol['1y'] || 25, vA = p.vol.all || 22, yr = function (y) { return (p.years.filter(function (x) { return x[0] === y; })[0]) || null; }, y22 = yr(2022);
+    var L = [
+      { id: 'flat', t: '1년 제자리', seg: [{ k: 'v', n: 1, u: 'y', R: 0, vol: r1(v1) }], d: '기초 ETF 가 1년 뒤 그대로 · 변동성 = 최근 1년 실제 값' },
+      { id: 'last', t: '최근 1년 그대로', seg: [{ k: 'v', n: 1, u: 'y', R: p.chg['1y'] || 0, vol: r1(v1) }], d: '최근 1년 실제 변화율·변동성' },
+      { id: 'updown', t: '오른 뒤 제자리로', seg: [{ k: 'v', n: 6, u: 'm', R: 25, vol: r1(v1 * 0.8) }, { k: 'v', n: 6, u: 'm', R: -20, vol: r1(v1 * 1.3) }], d: '+25% 뒤 −20% → 제자리' },
+      { id: 'downup', t: '급락 뒤 회복', seg: [{ k: 'v', n: 3, u: 'm', R: -30, vol: r1(v1 * 1.7) }, { k: 'v', n: 9, u: 'm', R: 42.86, vol: r1(v1) }], d: '−30% 뒤 +42.86% → 제자리' },
+      { id: 'steady', t: '꾸준한 상승', seg: [{ k: 'v', n: 1, u: 'y', R: 20, vol: r1(v1 * 0.5) }], d: '+20% · 변동성 낮음' },
+      { id: 'alt', t: '매일 ±2% 번갈아', seg: [{ k: 'a', n: 1, u: 'y', up: 2, dn: 2 }], d: '오르는 날 +2% · 내리는 날 −2%' },
+      { id: 'alt0', t: '매일 번갈아 제자리', seg: [{ k: 'a', n: 1, u: 'y', up: 2, dn: 1.96078 }], d: '+2% · −1.96078% (두 날이면 정확히 제자리)' },
+      { id: 'long', t: '10년 연 12%', seg: [{ k: 'v', n: 10, u: 'y', R: 210.58, vol: r1(vA) }], d: '연 12% × 10년 · 변동성 = 상장 이후 실제 값' }
+    ];
+    if (y22) L.splice(5, 0, { id: 'y2022', t: '2022년처럼', seg: [{ k: 'v', n: 1, u: 'y', R: y22[1], vol: y22[2] }], d: '2022년 실제 변화율·변동성' });
+    return L;
+  }
+  function setPreset(id) { var x = presets().filter(function (z) { return z.id === id; })[0]; if (!x) return false; S.pre = id; S.seg = JSON.parse(JSON.stringify(x.seg)); return true; }
+
+  /* ── 계산 ── */
+  function grid(N) { var G = Math.min(N, 260), g = []; for (var k = 0; k <= G; k++) g.push(Math.round(k * N / G)); return g; }
+  function run() {
+    var p = P(), N = nDays(); if (N > MAXD) throw new Error('30년(7,560거래일)까지만 계산합니다'); var T = cal(dn(p.last.d), N), o = prm(), Q = shapeQ(), M = S.M, px = S.mode === 'px';
+    var gi = grid(N), G = gi.length, band = new Float64Array(M * G), fin = new Float64Array(M), ufin = new Float64Array(M), sim0 = null, r0 = null, dead = 0, below3 = 0, belowU = 0;
+    for (var m = 0; m < M; m++) {
+      var rnd = LDE.rng(S.seed, m), r = LDE.path(S.seg, rnd, S.dk, Q, S.ex), x = LDE.sim(Object.assign({ t: T, r: r }, o)), lev = px ? x.px : x.nav, ub = px ? x.und : x.utr;
+      for (var k = 0; k < G; k++) band[m * G + k] = lev[gi[k]];
+      fin[m] = lev[N] - 1; ufin[m] = ub[N] - 1; if (x.dead) dead++;
+      if (fin[m] < o.L * (x.und[N] - 1)) below3++; if (fin[m] < ufin[m]) belowU++;
+      if (m === 0) { sim0 = x; r0 = r; }
+    }
+    var B = { p5: [], p25: [], p50: [], p75: [], p95: [] }, col = new Float64Array(M);
+    for (k = 0; k < G; k++) {
+      for (m = 0; m < M; m++) col[m] = band[m * G + k];
+      col.sort();
+      B.p5.push(LDE.pctl(col, .05)); B.p25.push(LDE.pctl(col, .25)); B.p50.push(LDE.pctl(col, .5)); B.p75.push(LDE.pctl(col, .75)); B.p95.push(LDE.pctl(col, .95));
+    }
+    var fs = Array.prototype.slice.call(fin).sort(function (a, b) { return a - b; }), mean = 0; fs.forEach(function (v) { mean += v; }); mean /= M;
+    var dec = LDE.decomp(Object.assign({ t: T, r: r0 }, o), px);
+    var lr = r0.map(function (v) { return Math.log1p(v); }), sq = 0, mu = 0; lr.forEach(function (v) { mu += v; }); mu /= N; lr.forEach(function (v) { sq += (v - mu) * (v - mu); });
+    var det = S.seg.every(function (sg) { return sg.k === 'a' || +sg.vol === 0; });
+    S.res = { N: N, T: T, o: o, gi: gi, B: B, fin: fs, mean: mean, dead: dead, below3: below3 / M, belowU: belowU / M, loss: fs.filter(function (v) { return v < 0; }).length / M,
+              s0: sim0, r0: r0, dec: dec, rv: N > 1 ? Math.sqrt(sq / N) * Math.sqrt(252) * 100 : 0, rv2: lr.reduce(function (a, v) { return a + v * v; }, 0), det: det, M: M, px: px };
+  }
+
+  /* ── 그리기: 상품 고르기 · 구간 ── */
+  function pick() {
+    document.querySelectorAll('#ld-pick [data-p]').forEach(function (b) {
+      var k = b.getAttribute('data-p'), p = S.d && S.d.p[k], on = k === S.p;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      var e = b.querySelector('[data-px]'); if (e && p) e.textContent = p.sym + ' ' + usd(p.last.lev) + ' · ' + p.und + ' ' + usd(p.last.und) + ' · ' + kd(p.last.d).slice(2) + ' 종가';
+    });
+  }
+  function segs() {
+    var p = P(), h = '';
+    $('ld-und-n').textContent = p.und + ' → ' + p.sym;
+    $('ld-pre').innerHTML = presets().map(function (x) { return '<button type="button" class="ld-chip' + (x.id === S.pre ? ' on' : '') + '" data-pre="' + x.id + '" title="' + esc(x.d) + '">' + esc(x.t) + '</button>'; }).join('');
+    S.seg.forEach(function (sg, i) {
+      var a = sg.k === 'a', n = LDE.days(sg);
+      h += '<div class="ld-seg" data-i="' + i + '"><div class="ld-seg-h"><b>구간 ' + (i + 1) + '</b><select data-f="k" aria-label="구간 ' + (i + 1) + ' 방식"><option value="v"' + (a ? '' : ' selected') + '>변동성 경로 — 변화율·변동성</option><option value="a"' + (a ? ' selected' : '') + '>매일 번갈아 — 오르는 날·내리는 날</option></select>'
+        + (S.seg.length > 1 ? '<button type="button" class="ld-x" data-del="' + i + '" aria-label="구간 ' + (i + 1) + ' 지우기">×</button>' : '') + '</div><div class="ld-seg-f">'
+        + '<label class="ld-f"><span>기간</span><span class="ld-in"><input type="number" data-f="n" min="1" max="7560" step="1" value="' + sg.n + '" inputmode="numeric" aria-label="구간 ' + (i + 1) + ' 기간"><select data-f="u" aria-label="단위">'
+        + ['d', 'm', 'y'].map(function (u) { return '<option value="' + u + '"' + (sg.u === u ? ' selected' : '') + '>' + (u === 'd' ? '일' : UNM[u]) + '</option>'; }).join('') + '</select></span></label>'
+        + (a ? '<label class="ld-f"><span>오르는 날 %</span><input type="number" data-f="up" min="0" max="50" step="0.1" value="' + sg.up + '" inputmode="decimal"></label><label class="ld-f"><span>내리는 날 −%</span><input type="number" data-f="dn" min="0" max="50" step="0.1" value="' + sg.dn + '" inputmode="decimal"></label>'
+             : '<label class="ld-f"><span>' + esc(p.und) + ' 변화 %</span><input type="number" data-f="R" min="-95" max="2000" step="0.1" value="' + sg.R + '" inputmode="decimal"></label><label class="ld-f"><span>연 변동성 %</span><input type="number" data-f="vol" min="0" max="200" step="0.1" value="' + sg.vol + '" inputmode="decimal"></label>')
+        + '</div><p class="ld-seg-n" data-segn></p></div>';
+    });
+    $('ld-segs').innerHTML = h;
+    segNotes();
+  }
+  function segNotes() {
+    var tot = 0, U = 1;
+    S.seg.forEach(function (sg, i) {
+      var n = LDE.days(sg), el = document.querySelector('#ld-segs .ld-seg[data-i="' + i + '"] [data-segn]'), t;
+      if (sg.k === 'a') {
+        var g = Math.pow(1 + sg.up / 100, Math.ceil(n / 2)) * Math.pow(1 - sg.dn / 100, Math.floor(n / 2)), a1 = Math.log1p(sg.up / 100), a2 = Math.log1p(-sg.dn / 100), mu = (a1 + a2) / 2, sd = Math.abs(a1 - a2) / 2;
+        t = n + '거래일 · 기초 ' + pct((g - 1) * 100) + ' · 연 변동성 약 ' + fx(sd * Math.sqrt(252) * 100) + '%' + (sg.dn >= 100 / 3 - 1e-9 && val('L') >= 3 ? ' · <span class="ld-warn">하루 −33.3% 넘게 내리면 3배 ETF 는 0</span>' : '');
+        U *= g;
+      } else {
+        t = n + '거래일(약 ' + fx(n / 21, n < 210 ? 1 : 0) + '개월) · 하루 평균 움직임 약 ±' + fx(sg.vol / Math.sqrt(252) * 0.8, 2) + '%';
+        U *= 1 + sg.R / 100;
+      }
+      tot += n; if (el) el.innerHTML = t;
+    });
+    var p = P();
+    $('ld-segsum').innerHTML = '전체 <b>' + tot.toLocaleString() + '</b>거래일(약 ' + fx(tot / 252, tot < 252 * 3 ? 1 : 0) + '년) · ' + esc(p.und) + ' <b>' + pct((U - 1) * 100) + '</b> · 단순 ' + fx(val('L'), val('L') % 1 ? 1 : 0) + '배 기대 <b>' + pct(val('L') * (U - 1) * 100) + '</b>'
+      + (tot > MAXD ? ' · <span class="ld-warn">30년(7,560거래일)까지만 계산합니다</span>' : '');
+    $('ld-add').disabled = S.seg.length >= MAXSEG || tot >= MAXD;
+  }
+
+  /* ── 그리기: 변수 ── */
+  var VK = ['L', 'er', 'rf', 's', 'q', 'yU', 'uer', 'dist'];
+  function vars() {
+    var p = P(), D = defs(), r = S.d.rate;
+    VK.forEach(function (k) {
+      var el = $('ld-' + k); if (!el) return; var v = val(k); if (document.activeElement !== el) el.value = v;
+      var lab = el.closest('.ld-v'); if (lab) lab.classList.toggle('ld-mod', Math.abs(v - D[k]) > 1e-9);
+      var vi = $('ld-vi-' + k); if (vi) vi.textContent = Math.abs(v - D[k]) > 1e-9 ? '기본 ' + D[k] : '';
+    });
+    $('ld-er-s').textContent = p.sym + ' 순보수 ' + p.er + '% · 총보수 ' + p.er_gross + '% (' + kd(p.er_asof) + ' 운용사 공시)';
+    $('ld-rf-s').innerHTML = '연방기금 실효금리(EFFR) ' + r.last[1] + '% · ' + kd(r.last[0]) + (r.tgt ? ' · 목표 ' + r.tgt[1] + '~' + r.tgt[2] + '%' : '') + (r.sofr ? ' · SOFR ' + r.sofr[1] + '%' : '') + ' — 모든 날 같은 금리로';
+    $('ld-yU-l').firstChild.nodeValue = p.und + ' 분배 수익률(연 %)'; $('ld-uer-l').firstChild.nodeValue = p.und + ' 보수(연 %)'; $('ld-dist-l').firstChild.nodeValue = p.sym + ' 분배 수익률(연 %)';
+    var L = val('L');
+    $('ld-borrow').textContent = '순자산의 ' + fx(Math.max(0, L - 1), L % 1 ? 1 : 0) + '배 × ' + val('rf') + '% = 연 ' + fx(Math.max(0, L - 1) * val('rf'), 2) + '%';
+    document.querySelectorAll('#ld-mode [data-m]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === S.mode); });
+    document.querySelectorAll('#ld-dist-k [data-d]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-d') === S.dk); });
+    document.querySelectorAll('#ld-M [data-M]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-M') === S.M); });
+    $('ld-dk-s').textContent = S.dk === 'e' ? p.und + ' ' + p.fit.from.slice(0, 4) + '년부터 실제 하루 움직임 ' + (p.shape ? p.shape.n.toLocaleString() + '일의 분포(첨도 ' + p.shape.kurt + ' — 정규 3)' : '') : S.dk === 't' ? '자유도 4 t 분포 — 큰 하루가 정규보다 자주' : '정규분포 — 큰 하루가 드묾';
+    $('ld-exact').checked = !!S.ex;
+    if (document.activeElement !== $('ld-seed')) $('ld-seed').value = S.seed;
+    if (document.activeElement !== $('ld-p0u')) $('ld-p0u').value = val('p0u');
+    if (document.activeElement !== $('ld-p0l')) $('ld-p0l').value = val('p0l');
+    $('ld-p0-s').textContent = p.und + ' · ' + p.sym + ' — 기본 ' + kd(p.last.d) + ' 종가';
+    $('ld-p0u').setAttribute('aria-label', p.und + ' 시작 가격'); $('ld-p0l').setAttribute('aria-label', p.sym + ' 시작 가격');
+    cost();
+  }
+  function cost() {
+    var o = prm(), sg = S.seg[0], vol = sg.k === 'a' ? (function () { var a1 = Math.log1p(sg.up / 100), a2 = Math.log1p(-sg.dn / 100); return Math.abs(a1 - a2) / 2 * Math.sqrt(252) * 100; })() : +sg.vol;
+    var s2 = Math.pow(vol / 100, 2), L = o.L, qe = o.q * Math.max(0, L - 1) / 2;
+    var rows = [['빌린 돈 이자', '(배수 − 1) × 기준금리', -(L - 1) * o.rf], ['기타 금융 비용', '스왑 스프레드 등', -o.s * 365 / 360], ['운용보수', '순보수', -o.er],
+                ['리밸런싱 마찰', '마찰 × (배수 − 1)/2 × 변동성²', -qe * s2 * 100], ['기초 배당·보수', '배수 × (분배 + 보수)', L * (o.yU + o.uer)]];
+    var tot = rows.reduce(function (a, r) { return a + r[2]; }, 0), dec = -(L * L - L) / 2 * s2 * 100;
+    var h = rows.map(function (r) { return '<tr><td>' + r[0] + ' <small>' + r[1] + '</small></td><td class="n ' + cls(r[2]) + '">' + pp(r[2], 2) + '</td></tr>'; }).join('');
+    h += '<tr class="ld-tot"><td>비용·배당 합 <small>연 · 순자산 대비</small></td><td class="n ' + cls(tot) + '">' + pp(tot, 2) + '</td></tr>';
+    h += '<tr><td>변동성 잠식 <small>(배수² − 배수)/2 × 변동성² · 변동성 ' + fx(vol) + '%</small></td><td class="n ' + cls(dec) + '">' + pp(dec, 2) + '</td></tr>';
+    $('ld-cost').innerHTML = h;
+  }
+
+  /* ── 그리기: 결과 ── */
+  function kpis() {
+    var R = S.res, p = P(), o = R.o, L = o.L, U = R.dec.und, s3 = R.dec.simple, sim = R.px ? R.s0.px : R.s0.nav, f0 = sim[R.N] - 1, med = LDE.pctl(R.fin, .5), p5 = LDE.pctl(R.fin, .05), p95 = LDE.pctl(R.fin, .95);
+    var p0u = val('p0u'), p0l = val('p0l'), uEnd = p0u * (R.px ? R.s0.und[R.N] : R.s0.utr[R.N]);
+    var decay = R.dec.rows[0].v, rest = f0 - s3 - decay;
+    var c = [
+      ['기초 ' + esc(p.und) + (R.px ? '' : ' 총수익'), pct((uEnd / p0u - 1) * 100), usd(p0u) + ' → ' + usd(uEnd) + ' · 실현 변동성 ' + fx(R.rv) + '%', cls(uEnd / p0u - 1)],
+      ['단순 ' + fx(L, L % 1 ? 1 : 0) + '배 기대', pct(s3 * 100), esc(p.und) + ' 가격 변화 × ' + fx(L, L % 1 ? 1 : 0) + (s3 < -1 ? ' · 원금 이상 손실(실제론 불가)' : ''), cls(s3)],
+      [esc(p.sym) + (R.px ? '' : ' 총수익') + ' · 이 경로', pct(f0 * 100), usd(p0l) + ' → ' + usd(p0l * (1 + f0)) + (R.det ? '' : ' · 중앙값 ' + pct(med * 100)), cls(f0)],
+      ['단순 ' + fx(L, L % 1 ? 1 : 0) + '배와 차이', pp((f0 - s3) * 100), '잠식 ' + pp(decay * 100) + ' · 비용·배당 ' + pp(rest * 100), cls(f0 - s3)]
+    ];
+    $('ld-kpis').innerHTML = c.map(function (x) { return '<div class="card ld-kpi"><span class="ld-kpi-n">' + x[0] + '</span><span class="ld-kpi-v ' + x[3] + '">' + x[1] + '</span><span class="ld-kpi-s">' + x[2] + '</span></div>'; }).join('');
+    $('ld-ct').textContent = p.sym + (R.px ? ' 가격' : ' 총수익') + ' 경로';
+    var note = '';
+    if (R.s0.dead) note += '<b class="ld-warn">' + kd(ds(R.T[R.s0.dead])) + ' 하루 ' + p.und + ' 이 ' + pct(R.r0[R.s0.dead - 1] * 100) + ' 움직여 ' + p.sym + ' 이 0 이 됐습니다(하루 −' + fx(100 / L) + '% 넘게 내리면 0).</b> ';
+    note += R.det ? '이 시나리오는 무작위가 없어 경로가 하나뿐입니다. ' : '실선 = 경로 번호 ' + S.seed + ' · 띠 = 같은 조건 ' + R.M.toLocaleString() + '개 경로의 5~95%(옅음)·25~75%(짙음) · 점선 = 중앙값. ';
+    note += '시작 ' + kd(ds(R.T[0])) + ' 종가 → 끝 ' + kd(ds(R.T[R.N])) + '(미국 휴장일 반영 · ' + R.N.toLocaleString() + '거래일).';
+    $('ld-cnote').innerHTML = note;
+    leg();
+  }
+  function leg() {
+    var p = P(), acc = css('--accent') || '#3182f6';
+    $('ld-leg').innerHTML = '<span><i style="--c:' + acc + '"></i>' + esc(p.sym) + ' 이 경로</span>' + (S.res.det || !S.band ? '' : '<span><i class="ld-band" style="--c:rgba(49,130,246,.25)"></i>경로 5~95% · 25~75%</span><span><i class="ld-dash" style="--c:' + acc + '"></i>중앙값</span>')
+      + '<span><i class="ld-dash" style="--c:#fe9800"></i>단순 ' + fx(val('L'), val('L') % 1 ? 1 : 0) + '배</span><span><i style="--c:rgba(127,127,127,.85)"></i>' + esc(p.und) + (S.mode === 'px' ? '' : ' 총수익') + ' (아래)</span>';
+  }
+  function dec() {
+    var R = S.res, D = R.dec, L = R.o.L, rows = [['단순 ' + fx(L, L % 1 ? 1 : 0) + '배 기대', P().und + ' 가격 ' + pct(D.und * 100) + ' × ' + fx(L, L % 1 ? 1 : 0), D.simple, 't']];
+    var NOTE = { decay: '날마다 다시 맞춤 · 비용 없음', div: '지수 총수익으로 되돌림', rf: '(배수 − 1) × ' + val('rf') + '%', s: '연 ' + val('s') + '%', er: '연 ' + val('er') + '%', q: '움직임² 비례', dist: '연 ' + val('dist') + '% 가격에서 빠짐' };
+    D.rows.forEach(function (r) { rows.push([r.n, NOTE[r.k], r.v, r.v >= 0 ? 'p' : 'm']); });
+    rows.push(['= ' + P().sym + (R.px ? ' 가격' : ' 총수익') + ' (이 경로)', '', D.fin, 't']);
+    var mx = rows.reduce(function (a, r) { return Math.max(a, Math.abs(r[2])); }, 1e-9);
+    $('ld-dec').innerHTML = rows.map(function (r, i) {
+      var w = Math.abs(r[2]) / mx * 50, left = r[2] >= 0 ? 50 : 50 - w;
+      return '<div class="ld-dr' + (i === rows.length - 1 ? ' ld-dtot' : '') + '"><span title="' + esc(r[1]) + '">' + esc(r[0]) + (r[1] ? ' <small>' + esc(r[1]) + '</small>' : '') + '</span><span class="ld-dbar"><em style="left:50%"></em><i class="' + r[3] + '" style="left:' + left.toFixed(2) + '%;width:' + Math.max(w, 0.4).toFixed(2) + '%"></i></span><b class="' + cls(r[2]) + '">' + (i === 0 || i === rows.length - 1 ? pct(r[2] * 100) : pp(r[2] * 100)) + '</b></div>';
+    }).join('');
+    /* 어림식 — 실현 분산 Σx² 로: (1 + 기초)^L × e^(−(L²−L)/2·Σx²) × e^(비용 합·T) */
+    var T = (R.T[R.N] - R.T[0]) / 365, o = R.o, qe = o.q * Math.max(0, L - 1) / 2;
+    var costLog = -(L - 1) * o.rf / 100 * 365 / 360 - o.s / 100 * 365 / 360 - o.er / 100 + L * (o.yU + o.uer) / 100 - (R.px ? o.dist / 100 : 0);
+    var approx = Math.pow(1 + D.und, L) * Math.exp(-(L * L - L) / 2 * R.rv2 - qe * R.rv2 + costLog * T) - 1;
+    $('ld-form').innerHTML = '어림식: <code>(1 + 기초 변화)<sup>' + fx(L, L % 1 ? 1 : 0) + '</sup> × e<sup>−(배수² − 배수)/2 × 실현 분산</sup> × e<sup>−비용 × 기간</sup></code> = <b class="' + cls(approx) + '">' + pct(approx * 100) + '</b> · 하루씩 계산한 값 <b class="' + cls(D.fin) + '">' + pct(D.fin * 100) + '</b>'
+      + '<br><small style="color:var(--text3)">변동성 잠식은 오르내림의 크기(실현 분산 = 하루 로그 수익률 제곱의 합 ' + fx(R.rv2, 4) + ')에 비례하고, 오르는지 내리는지와는 상관없이 늘 깎습니다. 기초 변화가 0 이어도 생깁니다.</small>';
+  }
+  function mcBox() {
+    var R = S.res, p = P(), st = $('ld-stats');
+    $('ld-mc-n').textContent = R.det ? '무작위 없음 — 경로 하나' : '경로 ' + R.M.toLocaleString() + '개 · 경로 번호 ' + S.seed + '부터';
+    var it = [['중앙값', pct(LDE.pctl(R.fin, .5) * 100)], ['평균', pct(R.mean * 100)], ['하위 5%', pct(LDE.pctl(R.fin, .05) * 100)], ['상위 5%', pct(LDE.pctl(R.fin, .95) * 100)],
+              ['손실(시작가 아래) 확률', fx(R.loss * 100) + '%'], ['단순 ' + fx(R.o.L, R.o.L % 1 ? 1 : 0) + '배보다 낮을 확률', fx(R.below3 * 100) + '%'], [p.und + '보다 낮을 확률', fx(R.belowU * 100) + '%'], ['0 이 된 경로', R.dead + '개']];
+    st.innerHTML = it.map(function (x) { return '<div class="ld-stat"><span>' + esc(x[0]) + '</span><b>' + x[1] + '</b></div>'; }).join('');
+    var skew = R.mean - LDE.pctl(R.fin, .5);
+    $('ld-mc-note').innerHTML = R.det ? '무작위가 없는 시나리오라 모든 경로가 같습니다.' : (S.ex ? '모든 경로가 구간마다 기초 변화율·연 변동성을 정확히 지키므로, 결과 차이는 오르내린 <b>순서</b>에서만 생깁니다.' : '변화율·변동성도 경로마다 흔들립니다(평균만 맞춤).')
+      + (skew > 0.01 ? ' 평균이 중앙값보다 ' + pp(skew * 100) + ' 높은 것은 크게 오른 몇 경로가 평균을 끌어올리기 때문입니다(3배 ETF 수익의 분포는 오른쪽으로 깁니다).' : '');
+    histo();
+  }
+
+  /* ── 차트 ── */
+  function niceLin(lo, hi, n) { var sp = (hi - lo) / Math.max(1, n), p10 = Math.pow(10, Math.floor(Math.log10(sp || 1))), st = [1, 2, 2.5, 5, 10].map(function (x) { return x * p10; }).filter(function (x) { return x >= sp; })[0] || p10 * 10, out = []; for (var v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) out.push(+v.toPrecision(10)); return out; }
+  function niceLog(lo, hi) { var out = [], a = Math.floor(Math.log10(lo)), b = Math.ceil(Math.log10(hi)); for (var e = a; e <= b; e++) [1, 2, 5].forEach(function (m) { var v = m * Math.pow(10, e); if (v >= lo && v <= hi) out.push(v); }); if (out.length < 3) return niceLin(lo, hi, 4).filter(function (v) { return v > 0; }); return out; }
+  function fmtAx(v, cur) { var a = Math.abs(v), s = a >= 1e5 ? (v / 1e3).toFixed(0) + 'k' : a >= 1e3 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(a % 1 ? 1 : 0) : v.toFixed(a % 1 ? 2 : 0); return (cur ? '$' : '') + s; }
+  function dateTicks(g, X, t0, t1, y, mob, txt) {
+    var span = (t1 - t0) / 365.25; g.fillStyle = txt; g.textAlign = 'center'; g.textBaseline = 'top';
+    if (span < 2.2) {
+      var st = span > 1.2 ? 3 : span > .6 ? 2 : 1, d0 = new Date(t0 * 864e5);
+      for (var m = 0; m < 40; m++) { var dt = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + m, 1)), dd = Math.round(dt.getTime() / 864e5); if (dd > t1) break; if (dd < t0 || dt.getUTCMonth() % st) continue; g.fillText(String(dt.getUTCFullYear()).slice(2) + '.' + ('0' + (dt.getUTCMonth() + 1)).slice(-2), X(dd), y); }
+    } else {
+      var ys = [1, 2, 5, 10].filter(function (s) { return span / s <= (mob ? 5 : 9); })[0] || 10, y0 = new Date(t0 * 864e5).getUTCFullYear(), y1 = new Date(t1 * 864e5).getUTCFullYear();
+      for (var yy = Math.ceil(y0 / ys) * ys; yy <= y1; yy += ys) { var d1 = dn(yy + '-01-01'); if (d1 < t0) continue; g.fillText(String(yy), X(d1), y); }
+    }
+  }
+  function chart() {
+    var cv = $('ld-chart'), box = $('ld-chartbox'); if (!cv || !box || !S.res) return;
+    var W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1; if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var R = S.res, N = R.N, T = R.T, idx = S.view === 'idx', p0l = idx ? 100 : val('p0l'), p0u = idx ? 100 : val('p0u'), lev = R.px ? R.s0.px : R.s0.nav, und = R.px ? R.s0.und : R.s0.utr, L = R.o.L;
+    var txt = css('--text3') || '#888', grid = 'rgba(127,127,127,.16)', acc = css('--accent') || '#3182f6', font = '11px ' + (css('--font') || 'sans-serif'), mob = W < 560;
+    var Lm = mob ? 46 : 56, Rm = 10, Tm = 8, Bm = 20, gap = 16, h1 = Math.round((H - Tm - Bm - gap) * 0.68), h2 = H - Tm - Bm - gap - h1, y2t = Tm + h1 + gap;
+    var showB = S.band && !R.det, s3 = function (i) { return Math.max(0, 1 + L * (R.s0.und[i] - 1)); };
+    var lo = Infinity, hi = -Infinity, ulo = Infinity, uhi = -Infinity, i, k;
+    for (i = 0; i <= N; i++) { var v = lev[i]; if (v > 0 && v < lo) lo = v; if (v > hi) hi = v; var s = s3(i); if (s > 0 && s < lo) lo = s; if (s > hi) hi = s; if (und[i] < ulo) ulo = und[i]; if (und[i] > uhi) uhi = und[i]; }
+    if (showB) for (k = 0; k < R.gi.length; k++) { if (R.B.p5[k] > 0 && R.B.p5[k] < lo) lo = R.B.p5[k]; if (R.B.p95[k] > hi) hi = R.B.p95[k]; }
+    if (!isFinite(lo)) lo = 0.01; if (hi <= lo) hi = lo * 1.1 + 1e-6;
+    var lg = !!S.lg && lo > 0;
+    function axis(l0, h0, y0, hh, L2) {
+      var a = L2 ? Math.log10(l0) : l0, b = L2 ? Math.log10(h0) : h0, pad = (b - a) * 0.06 || 0.05; a = L2 ? a - pad : Math.max(0, a - pad); b += pad;
+      return { Y: function (v) { var x = L2 ? Math.log10(Math.max(v, 1e-9)) : v; return y0 + hh - (x - a) / (b - a) * hh; }, a: a, b: b, lg: L2 };
+    }
+    var A1 = axis(lo * p0l, hi * p0l, Tm, h1, lg), A2 = axis(ulo * p0u, uhi * p0u, y2t, h2, !!S.lg);
+    function X(d) { return Lm + (d - T[0]) / Math.max(1, T[N] - T[0]) * (W - Lm - Rm); }
+    S.geo = { X: X, A1: A1, A2: A2, Lm: Lm, Rm: Rm, W: W, Tm: Tm, h1: h1, y2t: y2t, h2: h2, p0l: p0l, p0u: p0u, idx: idx };
+    g.font = font; g.textBaseline = 'middle'; g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = txt; g.textAlign = 'right';
+    [[A1, Tm, h1], [A2, y2t, h2]].forEach(function (z) {
+      var Ax = z[0], tk = Ax.lg ? niceLog(Math.pow(10, Ax.a), Math.pow(10, Ax.b)) : niceLin(Ax.a, Ax.b, z[2] > 140 ? 5 : 3);
+      tk.forEach(function (v) { var y = Ax.Y(v); if (y < z[1] - 1 || y > z[1] + z[2] + 1) return; g.beginPath(); g.moveTo(Lm, Math.round(y) + .5); g.lineTo(W - Rm, Math.round(y) + .5); g.stroke(); g.fillText(fmtAx(v, !idx), Lm - 5, y); });
+    });
+    dateTicks(g, X, T[0], T[N], H - Bm + 4, mob, txt);
+    g.save(); g.beginPath(); g.rect(Lm, Tm, W - Lm - Rm, h1); g.clip();
+    if (showB) {
+      var band = function (a, b, col) { g.beginPath(); for (k = 0; k < R.gi.length; k++) { var x = X(T[R.gi[k]]), y = A1.Y(a[k] * p0l); if (k) g.lineTo(x, y); else g.moveTo(x, y); } for (k = R.gi.length - 1; k >= 0; k--) g.lineTo(X(T[R.gi[k]]), A1.Y(b[k] * p0l)); g.closePath(); g.fillStyle = col; g.fill(); };
+      band(R.B.p5, R.B.p95, 'rgba(49,130,246,.12)'); band(R.B.p25, R.B.p75, 'rgba(49,130,246,.20)');
+      g.setLineDash([5, 4]); g.strokeStyle = acc; g.globalAlpha = .7; g.lineWidth = 1.2; g.beginPath(); for (k = 0; k < R.gi.length; k++) { var xx = X(T[R.gi[k]]), yy = A1.Y(R.B.p50[k] * p0l); if (k) g.lineTo(xx, yy); else g.moveTo(xx, yy); } g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    }
+    function line(get, Ax, col, w, dash) {
+      g.beginPath(); var lastX = -1e9, mn = 0, mx = 0, last = 0, started = false;
+      for (var j = 0; j <= N; j++) {
+        var x = Math.round(X(T[j])), y = Ax.Y(get(j));
+        if (!started) { g.moveTo(x, y); started = true; lastX = x; mn = mx = last = y; continue; }
+        if (x !== lastX) { if (mn !== mx) { g.lineTo(lastX, mn); g.lineTo(lastX, mx); } g.lineTo(lastX, last); g.lineTo(x, y); lastX = x; mn = mx = last = y; }
+        else { if (y < mn) mn = y; if (y > mx) mx = y; last = y; }
+      }
+      g.lineTo(lastX, last);
+      if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.stroke(); g.setLineDash([]);
+    }
+    line(function (j) { return s3(j) * p0l; }, A1, '#fe9800', 1.3, [6, 4]);
+    line(function (j) { return lev[j] * p0l; }, A1, acc, 1.7);
+    g.restore();
+    g.save(); g.beginPath(); g.rect(Lm, y2t, W - Lm - Rm, h2 + 1); g.clip();
+    line(function (j) { return und[j] * p0u; }, A2, 'rgba(127,127,127,.85)', 1.3);
+    g.restore();
+    g.fillStyle = txt; g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '600 11px ' + (css('--font') || 'sans-serif');
+    g.fillText(P().sym + (R.px ? '' : ' 총수익') + (idx ? ' (시작 = 100)' : ''), Lm + 6, Tm + 4); g.fillText(P().und + (R.px ? '' : ' 총수익') + (idx ? ' (시작 = 100)' : ''), Lm + 6, y2t + 4);
+    if (S.hi != null) cross(g, S.hi);
+  }
+  function cross(g, i) {
+    var G = S.geo, R = S.res, x = G.X(R.T[i]); g.strokeStyle = 'rgba(127,127,127,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(x) + .5, G.Tm); g.lineTo(Math.round(x) + .5, G.y2t + G.h2); g.stroke();
+  }
+  function tipAt(e) {
+    var R = S.res, G = S.geo; if (!R || !G) return;
+    var cv = $('ld-chart'), rc = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e, mx = t.clientX - rc.left;
+    var frac = (mx - G.Lm) / (G.W - G.Lm - G.Rm), d = R.T[0] + frac * (R.T[R.N] - R.T[0]), lo = 0, hi = R.N;
+    while (hi - lo > 1) { var md = (lo + hi) >> 1; if (R.T[md] <= d) lo = md; else hi = md; }
+    var i = (d - R.T[lo] > R.T[hi] - d) ? hi : lo; if (i < 0 || i > R.N) return;
+    S.hi = i; chart();
+    var lev = R.px ? R.s0.px : R.s0.nav, und = R.px ? R.s0.und : R.s0.utr, L = R.o.L, s3 = Math.max(0, 1 + L * (R.s0.und[i] - 1)), p = P();
+    var bi = 0; for (var k = 0; k < R.gi.length; k++) if (R.gi[k] <= i) bi = k;
+    var h = '<div class="ld-tm">' + kd(ds(R.T[i])) + ' · ' + i + '거래일째</div>'
+      + '<div>' + esc(p.sym) + ' <b>' + (G.idx ? fx(lev[i] * 100, 2) : usd(lev[i] * G.p0l)) + '</b> <span class="' + cls(lev[i] - 1) + '">' + pct((lev[i] - 1) * 100) + '</span>' + (i ? ' <span class="ld-tm">(그날 ' + pct((lev[i] / (lev[i - 1] || 1) - 1) * 100, 2) + ')</span>' : '') + '</div>'
+      + '<div>단순 ' + fx(L, L % 1 ? 1 : 0) + '배 <b>' + (G.idx ? fx(s3 * 100, 2) : usd(s3 * G.p0l)) + '</b> <span class="' + cls(s3 - 1) + '">' + pct((s3 - 1) * 100) + '</span></div>'
+      + (S.band && !R.det ? '<div class="ld-tm">경로 5~95%: ' + pct((R.B.p5[bi] - 1) * 100) + ' ~ ' + pct((R.B.p95[bi] - 1) * 100) + ' · 중앙 ' + pct((R.B.p50[bi] - 1) * 100) + '</div>' : '')
+      + '<div>' + esc(p.und) + ' <b>' + (G.idx ? fx(und[i] * 100, 2) : usd(und[i] * G.p0u)) + '</b> <span class="' + cls(und[i] - 1) + '">' + pct((und[i] - 1) * 100) + '</span>' + (i ? ' <span class="ld-tm">(그날 ' + pct(R.r0[i - 1] * 100, 2) + ')</span>' : '') + '</div>';
+    var tp = $('ld-tip'); tp.innerHTML = h; tp.style.display = 'block';
+    var bw = $('ld-chartbox').clientWidth, tw = tp.offsetWidth, left = mx + 14; if (left + tw > bw - 4) left = Math.max(4, mx - tw - 14);
+    tp.style.left = left + 'px'; tp.style.top = '8px';
+  }
+  function histo() {
+    var cv = $('ld-hist'), box = cv && cv.parentNode, R = S.res; if (!cv || !box || !R) return;
+    var W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1; if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var txt = css('--text3') || '#888', acc = css('--accent') || '#3182f6', font = '11px ' + (css('--font') || 'sans-serif'), f = R.fin;
+    var lo = LDE.pctl(f, .005), hi = LDE.pctl(f, .995), s3 = R.dec.simple, u = R.dec.und;
+    lo = Math.min(lo, s3, u, 0); hi = Math.max(hi, s3, u, 0); if (hi - lo < 1e-6) { lo -= .05; hi += .05; }
+    var pad = (hi - lo) * .05; lo -= pad; hi += pad;
+    var nb = Math.max(12, Math.min(40, Math.round(W / 14))), cnt = new Array(nb).fill(0), bw = (hi - lo) / nb;
+    f.forEach(function (v) { var b = Math.floor((v - lo) / bw); cnt[Math.max(0, Math.min(nb - 1, b))]++; });
+    var L = 10, Rm = 10, T = 18, B = 22, mx = Math.max.apply(null, cnt) || 1, X = function (v) { return L + (v - lo) / (hi - lo) * (W - L - Rm); };
+    cnt.forEach(function (c, b) { var x0 = X(lo + b * bw), x1 = X(lo + (b + 1) * bw), hh = c / mx * (H - T - B); g.fillStyle = lo + (b + .5) * bw >= 0 ? 'rgba(240,68,82,.55)' : 'rgba(49,130,246,.55)'; g.fillRect(x0 + .5, H - B - hh, Math.max(1, x1 - x0 - 1), hh); });
+    g.font = font; g.textBaseline = 'top'; g.textAlign = 'center'; g.fillStyle = txt;
+    niceLin(lo * 100, hi * 100, 5).forEach(function (v) { g.fillText(minus(v + '%'), X(v / 100), H - B + 5); });
+    function mark(v, col, lab, row) { var x = X(v); g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, T - 2); g.lineTo(x, H - B); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = x > W - 90 ? 'right' : 'left'; g.fillText(lab, x + (x > W - 90 ? -4 : 4), row); }
+    mark(LDE.pctl(f, .5), acc, '중앙 ' + pct(LDE.pctl(f, .5) * 100), 2); mark(s3, '#fe9800', '단순 ' + fx(R.o.L, R.o.L % 1 ? 1 : 0) + '배 ' + pct(s3 * 100), 2 + 14 * ((Math.abs(X(s3) - X(LDE.pctl(f, .5))) < 90) ? 1 : 0));
+  }
+
+  /* ── 수익률 × 변동성 표 ── */
+  var HR = [-60, -40, -20, -10, 0, 10, 20, 40, 60, 100], HV = [0, 10, 20, 30, 40, 60, 80];
+  function heat() {
+    var p = P(), o = prm(), N = S.hp, key = JSON.stringify([S.p, o, N, S.dk, S.mode, S.seed, S.ex]);
+    $('ld-heat-t').textContent = P().sym + (S.mode === 'px' ? ' 가격' : ' 총수익') + ' 수익률 · ' + (N === 126 ? '6개월' : N === 252 ? '1년' : N / 252 + '년') + ' · 경로 ' + (N > 600 ? 24 : 40) + '개 중앙값';
+    document.querySelectorAll('#ld-hper [data-h]').forEach(function (b) { b.classList.toggle('active', +b.getAttribute('data-h') === N); });
+    if (key === S.heatKey && S.heat) { heatDraw(); return; }
+    var job = ++S.heatJob, M = N > 600 ? 24 : 40, T = cal(dn(p.last.d), N), Q = shapeQ(), out = {}, ri = 0;
+    $('ld-heat').classList.add('ld-busy');
+    (function step() {
+      if (job !== S.heatJob) return;
+      var R = HR[ri];
+      HV.forEach(function (v) {
+        var f = [], seg = [{ k: 'v', n: N, u: 'd', R: R, vol: v }], Mx = v === 0 ? 1 : M;
+        for (var m = 0; m < Mx; m++) { var r = LDE.path(seg, LDE.rng(S.seed, m), S.dk, Q, 1), x = LDE.sim(Object.assign({ t: T, r: r }, o)); f.push((S.mode === 'px' ? x.px[N] : x.nav[N]) - 1); }
+        f.sort(function (a, b) { return a - b; }); out[R + ':' + v] = LDE.pctl(f, .5);
+      });
+      if (++ri < HR.length) { setTimeout(step, 0); return; }
+      S.heat = out; S.heatKey = key; $('ld-heat').classList.remove('ld-busy'); heatDraw();
+    })();
+  }
+  function heatDraw() {
+    var o = prm(), L = o.L, cur = S.seg.length === 1 && S.seg[0].k === 'v' && LDE.days(S.seg[0]) === S.hp ? S.seg[0] : null;
+    var h = '<thead><tr><th>' + esc(P().und) + ' 변화<small>' + (S.hp === 126 ? '6개월' : S.hp === 252 ? '1년' : S.hp / 252 + '년') + '</small></th>' + HV.map(function (v) { return '<th>' + v + '%<small>연 변동성</small></th>'; }).join('') + '</tr></thead><tbody>';
+    HR.forEach(function (R) {
+      h += '<tr><th>' + pct(R, 0) + '<small>단순 ' + fx(L, L % 1 ? 1 : 0) + '배 ' + pct(L * R, 0) + '</small></th>';
+      HV.forEach(function (v) {
+        var x = S.heat[R + ':' + v], a = Math.min(1, Math.abs(x) / 1.2), bg = x >= 0 ? 'rgba(240,68,82,' + (0.08 + a * 0.5).toFixed(3) + ')' : 'rgba(49,130,246,' + (0.08 + a * 0.5).toFixed(3) + ')', on = cur && Math.abs(cur.R - R) < 1e-9 && Math.abs(cur.vol - v) < 1e-9;
+        h += '<td style="background:' + bg + '"' + (on ? ' class="ld-on"' : '') + ' data-hr="' + R + '" data-hv="' + v + '" tabindex="0" title="' + esc(P().und + ' ' + pct(R, 0) + ' · 변동성 ' + v + '% → ' + P().sym + ' ' + pct(x * 100)) + '">' + pct(x * 100, 0) + '<small>' + pp((x - L * R / 100) * 100, 0) + '</small></td>';
+      });
+      h += '</tr>';
+    });
+    $('ld-heat').innerHTML = h + '</tbody>';
+    var n = document.querySelector('#ld-heat-c .ld-note'); if (n) n.innerHTML = n.innerHTML.replace(/경로 (\{M\}|\d+)개/, '경로 ' + (S.hp > 600 ? 24 : 40) + '개');
+  }
+
+  /* ── 실제 과거로 확인 ── */
+  function rateAt() {
+    var r = S.d.rate, d = [r.d0], v = r.v; for (var i = 0; i < r.dd.length; i++) d.push(d[i] + r.dd[i]);
+    return function (day) { var lo = 0, hi = d.length - 1; if (day < d[0]) return v[0]; while (lo < hi) { var m = (lo + hi + 1) >> 1; if (d[m] <= day) lo = m; else hi = m - 1; } return v[lo]; };
+  }
+  function ser(x) { var d = [x.d0]; for (var i = 0; i < x.dd.length; i++) d.push(d[i] + x.dd[i]); var dv = {}; (x.div || []).forEach(function (a) { dv[a[0]] = (dv[a[0]] || 0) + a[1]; }); return { d: d, c: x.c, dv: dv }; }
+  function hrows() {
+    var p = P(), E = S.ec && S.ec.series; if (!E || !E[p.sym] || !E[p.und]) return null;
+    if (S.hrows && S.hrows.k === p.sym + S.ec.updated) return S.hrows;
+    var a = ser(E[p.sym]), b = ser(E[p.und]), ia = {}, rows = [], RA = rateAt(); a.d.forEach(function (d, i) { ia[d] = i; });
+    for (var j = 1; j < b.d.length; j++) {
+      var t = b.d[j], pd = b.d[j - 1], i = ia[t]; if (i == null || i === 0 || a.d[i - 1] !== pd) continue;
+      rows.push({ t: t, p: pd, ru: b.c[j] / b.c[j - 1] - 1, dv: (b.dv[t] || 0) / b.c[j - 1], rl: (a.c[i] + (a.dv[t] || 0)) / a.c[i - 1] - 1, rf: RA(pd) });
+    }
+    S.hrows = { k: p.sym + S.ec.updated, rows: rows }; return S.hrows;
+  }
+  var HRNG = [['1y', '최근 1년'], ['3y', '3년'], ['5y', '5년'], ['y2022', '2022년'], ['y2020', '2020년'], ['y2018', '2018년'], ['all', '상장 이후']];
+  function hrange(rows) {
+    var r = S.H.r, n = rows.length;
+    if (r === 'c' && S.H.from && S.H.to) { var a = dn(S.H.from), b = dn(S.H.to); var i0 = rows.findIndex(function (x) { return x.t > a; }), i1 = -1; rows.forEach(function (x, i) { if (x.t <= b) i1 = i; }); return i0 < 0 || i1 < i0 ? null : [i0, i1]; }
+    if (/^y\d{4}$/.test(r)) { var y = +r.slice(1), i2 = -1, i3 = -1; rows.forEach(function (x, i) { var yy = new Date(x.t * 864e5).getUTCFullYear(); if (yy === y) { if (i2 < 0) i2 = i; i3 = i; } }); return i2 < 0 ? null : [i2, i3]; }
+    var k = { '1y': 252, '3y': 756, '5y': 1260 }[r]; if (k) return [Math.max(0, n - k), n - 1];
+    return [0, n - 1];
+  }
+  function hrun() {
+    var H = hrows(); if (!H) return null;
+    var rg = hrange(H.rows); if (!rg) return { err: '고른 기간에 자료가 없습니다' };
+    var rows = H.rows.slice(rg[0], rg[1] + 1), o = prm(), t = [rows[0].p].concat(rows.map(function (x) { return x.t; })), p = P();
+    /* 기초 ETF 보수: 바꾸지 않았으면 그날 보수(이력 — 맞출 때와 같음) · 바꿨으면 그 값을 모든 날에 */
+    var sched = S.ov[S.p].uer == null, ua = function (day) { var v = p.uer[0][1]; p.uer.forEach(function (u) { if (dn(u[0]) <= day) v = u[1]; }); return v; };
+    var x = LDE.sim(Object.assign({}, o, { t: t, r: rows.map(function (z) { return z.ru; }), dv: rows.map(function (z) { return z.dv + (sched ? ua(z.t) / 100 * (z.t - z.p) / 365 : 0); }), uer: sched ? 0 : o.uer, rf: rows.map(function (z) { return z.rf; }) }));
+    var act = new Float64Array(rows.length + 1), utr = new Float64Array(rows.length + 1); act[0] = utr[0] = 1; rows.forEach(function (z, i) { act[i + 1] = act[i] * (1 + z.rl); utr[i + 1] = utr[i] * (1 + z.ru + z.dv); });
+    var lr = rows.map(function (z) { return Math.log1p(z.ru); }), mu = lr.reduce(function (a, v) { return a + v; }, 0) / lr.length, vv = lr.reduce(function (a, v) { return a + (v - mu) * (v - mu); }, 0) / Math.max(1, lr.length - 1);
+    var rfm = rows.reduce(function (a, z) { return a + z.rf; }, 0) / rows.length;
+    return { rows: rows, t: t, mod: x.nav, act: act, utr: utr, und: x.und, vol: Math.sqrt(vv * 252) * 100, rfm: rfm, yrs: (t[t.length - 1] - t[0]) / 365.25, o: o, sched: sched };
+  }
+  function hist() {
+    var p = P(), el = $('ld-hrng');
+    el.innerHTML = HRNG.map(function (x) { return '<button type="button" class="ld-chip' + (S.H.r === x[0] ? ' on' : '') + '" data-hr0="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+    $('ld-hlog').checked = !!S.H.lg;
+    if (!S.ec) { $('ld-hstat').innerHTML = ''; $('ld-hnote').textContent = ''; hchart(null); return; }
+    var X = hrun(); S.H.res = X;
+    if (!X || X.err) { $('ld-hstat').innerHTML = '<div class="ld-empty" style="grid-column:1/-1">' + esc(X ? X.err : '자료를 불러오지 못했습니다') + '</div>'; hchart(null); return; }
+    var n = X.rows.length, a = X.act[n] - 1, m = X.mod[n] - 1, u = X.utr[n] - 1, up = X.und[n] - 1, L = X.o.L, s3 = L * u, dlog = (Math.log1p(a) - Math.log1p(m)) * 100;
+    if (document.activeElement !== $('ld-hfrom')) $('ld-hfrom').value = ds(X.t[0]); if (document.activeElement !== $('ld-hto')) $('ld-hto').value = ds(X.t[n]);
+    var st = [['실제 ' + p.sym + ' 총수익', pct(a * 100), cls(a)], ['모형', pct(m * 100), cls(m)], ['차이(실제 − 모형)', pp(dlog, 2) + '<small style="font-size:11px;color:var(--text3)"> 로그 · 연 ' + pp(dlog / Math.max(X.yrs, 1 / 12), 2) + '</small>', ''],
+              [p.und + ' 총수익 · 가격', pct(u * 100) + ' · ' + pct(up * 100), cls(u)], ['실현 변동성 · 평균 금리', fx(X.vol) + '% · ' + fx(X.rfm, 2) + '%', '']];
+    $('ld-hstat').innerHTML = st.map(function (x) { return '<div class="ld-stat"><span>' + esc(x[0]) + '</span><b class="' + x[2] + '">' + x[1] + '</b></div>'; }).join('');
+    $('ld-hnote').innerHTML = kd(ds(X.t[0])) + ' 종가 → ' + kd(ds(X.t[n])) + ' 종가(' + n.toLocaleString() + '거래일) · 같은 기간 단순 ' + fx(L, L % 1 ? 1 : 0) + '배(' + p.und + ' 총수익 × ' + fx(L, L % 1 ? 1 : 0) + ')는 ' + pct(s3 * 100)
+      + ' — 실제와의 차이 ' + pp((a - s3) * 100) + ' 가 변동성 잠식과 비용입니다. 모형의 금리는 그날그날 실제 연방기금 실효금리, 기초 ETF 보수는 그때그때 값' + (X.sched ? '' : '(바꾼 값)') + ', 운용보수·기타 비용·마찰은 위 변수 값입니다' + (Math.abs(L - p.L) > 1e-9 ? ' · <b class="ld-warn">배수를 ' + L + '로 바꿔 실제(' + p.L + '배)와 비교가 맞지 않습니다</b>' : '') + '.';
+    hchart(X);
+  }
+  function hchart(X) {
+    var cv = $('ld-hcv'), box = $('ld-hbox'); if (!cv || !box) return;
+    var W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1; if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var txt = css('--text3') || '#888', grid = 'rgba(127,127,127,.16)', acc = css('--accent') || '#3182f6', font = '11px ' + (css('--font') || 'sans-serif'), mob = W < 560;
+    g.font = font;
+    if (!X || X.err) { g.fillStyle = txt; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '13px ' + (css('--font') || 'sans-serif'); g.fillText(S.ecp && !S.ec ? '실제 일별 자료를 불러오는 중…' : S.ec ? '' : '화면을 내리면 실제 일별 자료를 불러옵니다', W / 2, H / 2); S.hgeo = null; return; }
+    var n = X.rows.length, L = X.o.L, s3 = function (i) { return Math.max(1e-6, 1 + L * (X.utr[i] - 1)); }, ser2 = [[function (i) { return X.utr[i]; }, 'rgba(127,127,127,.85)', 1.2, null], [s3, '#fe9800', 1.2, [6, 4]], [function (i) { return X.mod[i]; }, '#12b886', 1.4, [3, 3]], [function (i) { return X.act[i]; }, acc, 1.8, null]];
+    var lo = Infinity, hi = -Infinity; for (var i = 0; i <= n; i++) ser2.forEach(function (s) { var v = s[0](i); if (v > 0 && v < lo) lo = v; if (v > hi) hi = v; });
+    var lg = !!S.H.lg, Lm = mob ? 42 : 52, Rm = 10, Tm = 8, Bm = 20, a = lg ? Math.log10(lo * 100) : lo * 100, b = lg ? Math.log10(hi * 100) : hi * 100, pad = (b - a) * .05 || .05; a -= pad; b += pad; if (!lg) a = Math.max(0, a);
+    var X0 = X.t[0], X1 = X.t[n], Xf = function (d) { return Lm + (d - X0) / Math.max(1, X1 - X0) * (W - Lm - Rm); }, Yf = function (v) { var y = lg ? Math.log10(Math.max(v, 1e-9)) : v; return Tm + (H - Tm - Bm) - (y - a) / (b - a) * (H - Tm - Bm); };
+    S.hgeo = { X: Xf, Y: Yf, Lm: Lm, Rm: Rm, W: W };
+    g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = txt; g.textAlign = 'right'; g.textBaseline = 'middle';
+    (lg ? niceLog(Math.pow(10, a), Math.pow(10, b)) : niceLin(a, b, 5)).forEach(function (v) { var y = Yf(v); if (y < Tm - 1 || y > H - Bm + 1) return; g.beginPath(); g.moveTo(Lm, Math.round(y) + .5); g.lineTo(W - Rm, Math.round(y) + .5); g.stroke(); g.fillText(fmtAx(v, false), Lm - 5, y); });
+    dateTicks(g, Xf, X0, X1, H - Bm + 4, mob, txt);
+    g.save(); g.beginPath(); g.rect(Lm, Tm, W - Lm - Rm, H - Tm - Bm); g.clip();
+    ser2.forEach(function (s) {
+      g.beginPath(); var lastX = -1e9;
+      for (var j = 0; j <= n; j++) { var x = Math.round(Xf(X.t[j])), y = Yf(s[0](j) * 100); if (!j) g.moveTo(x, y); else if (x !== lastX || j === n) g.lineTo(x, y); lastX = x; }
+      if (s[3]) g.setLineDash(s[3]); g.strokeStyle = s[1]; g.lineWidth = s[2]; g.stroke(); g.setLineDash([]);
+    });
+    if (S.hhi != null && S.hhi <= n) { var xx = Xf(X.t[S.hhi]); g.strokeStyle = 'rgba(127,127,127,.55)'; g.beginPath(); g.moveTo(Math.round(xx) + .5, Tm); g.lineTo(Math.round(xx) + .5, H - Bm); g.stroke(); }
+    g.restore();
+    var p = P();
+    $('ld-hleg').innerHTML = '<span><i style="--c:' + acc + '"></i>실제 ' + esc(p.sym) + '(총수익)</span><span><i class="ld-dash" style="--c:#12b886"></i>모형</span><span><i class="ld-dash" style="--c:#fe9800"></i>단순 ' + fx(L, L % 1 ? 1 : 0) + '배</span><span><i style="--c:rgba(127,127,127,.85)"></i>' + esc(p.und) + '(총수익)</span><span class="ld-tm" style="color:var(--text3)">시작 = 100</span>';
+  }
+  function htip(e) {
+    var X = S.H.res, G = S.hgeo; if (!X || X.err || !G) return;
+    var cv = $('ld-hcv'), rc = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e, mx = t.clientX - rc.left, n = X.rows.length;
+    var d = X.t[0] + (mx - G.Lm) / (G.W - G.Lm - G.Rm) * (X.t[n] - X.t[0]), lo = 0, hi = n; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (X.t[m] <= d) lo = m; else hi = m; }
+    var i = d - X.t[lo] > X.t[hi] - d ? hi : lo; S.hhi = i; hchart(X);
+    var p = P(), L = X.o.L, s3 = 1 + L * (X.utr[i] - 1);
+    var h = '<div class="ld-tm">' + kd(ds(X.t[i])) + '</div><div>실제 ' + esc(p.sym) + ' <b class="' + cls(X.act[i] - 1) + '">' + pct((X.act[i] - 1) * 100) + '</b></div><div>모형 <b class="' + cls(X.mod[i] - 1) + '">' + pct((X.mod[i] - 1) * 100) + '</b> <span class="ld-tm">(차이 ' + pp((Math.log(X.act[i] || 1e-9) - Math.log(X.mod[i] || 1e-9)) * 100, 2) + ')</span></div>'
+      + '<div>단순 ' + fx(L, L % 1 ? 1 : 0) + '배 <b>' + pct((s3 - 1) * 100) + '</b></div><div>' + esc(p.und) + ' 총수익 <b>' + pct((X.utr[i] - 1) * 100) + '</b></div>';
+    var tp = $('ld-htip'); tp.innerHTML = h; tp.style.display = 'block'; var bw = $('ld-hbox').clientWidth, tw = tp.offsetWidth, left = mx + 14; if (left + tw > bw - 4) left = Math.max(4, mx - tw - 14); tp.style.left = left + 'px'; tp.style.top = '8px';
+  }
+  function ytable() {
+    var p = P(), h = '<thead><tr><th>연도</th><th>' + esc(p.und) + '<small>가격 변화</small></th><th>변동성<small>연</small></th><th>실제 ' + esc(p.sym) + '<small>총수익</small></th><th>모형<small>맞춘 값</small></th><th>차이<small>로그 %p</small></th></tr></thead><tbody>';
+    p.years.forEach(function (y) { h += '<tr><td>' + y[0] + (y[6] < 240 ? ' <small style="display:inline">(' + y[6] + '일)</small>' : '') + '</td><td class="' + cls(y[1]) + '">' + pct(y[1]) + '</td><td>' + fx(y[2]) + '%</td><td class="' + cls(y[3]) + '">' + pct(y[3]) + '</td><td class="' + cls(y[4]) + '">' + pct(y[4]) + '</td><td>' + pp(y[5], 2) + '</td></tr>'; });
+    $('ld-yt').innerHTML = h + '</tbody>';
+    var M = p.mult, F = p.fit;
+    $('ld-ynote').innerHTML = '모형 = 순보수 ' + p.er + '%(지금 값으로 고정) · 그날그날 실제 연방기금 실효금리 · 기타 금융 비용 연 ' + F.s + '% · 리밸런싱 마찰 계수 ' + F.q + ' — ' + kd(F.from) + ' ~ ' + kd(F.to) + ' 전체(' + F.n.toLocaleString() + '거래일)로 맞춤. '
+      + '<b>해마다 그해를 빼고 맞춘 값으로 그해를 맞히면</b> 차이(|로그 %p|) 평균 ' + p.loyo.mae + ' · 가장 큰 해 ' + p.loyo.max + ' · <b>날마다 시작한 1년 보유 구간</b>(' + p.win1y.n.toLocaleString() + '개) 차이 중앙 ' + p.win1y.p50 + ' · 90% ' + p.win1y.p90 + ' · 95% ' + p.win1y.p95 + ' · 가장 큰 구간 ' + p.win1y.max + '%p. '
+      + '상장 이후 실제 ×' + M.act + ' · 모형 ×' + M.mod + ' · 보수·이자만 뺀 3배 ×' + M.base + '(연 ' + M.cagr_act + '% · ' + M.cagr_mod + '% · ' + M.cagr_base + '%).' + (p.note ? ' ' + esc(p.note) + '.' : '');
+    var C = S.d.check2x;
+    $('ld-src').innerHTML = '자료: 운용보수 <a href="' + esc(p.er_src[1]) + '" target="_blank" rel="noopener">' + esc(p.er_src[0]) + '</a> · ' + esc(p.und) + ' 보수 <a href="' + esc(p.uer_src[1]) + '" target="_blank" rel="noopener">' + esc(p.uer_src[0]) + '</a> · 3배를 만드는 방법 <a href="' + esc(p.swap[1]) + '" target="_blank" rel="noopener">' + esc(p.swap[0]) + '</a> · 금리 <a href="https://www.newyorkfed.org/markets/reference-rates/effr" target="_blank" rel="noopener">뉴욕 연방준비은행 EFFR</a> · 일별 종가·분배금 야후 파이낸스(이 사이트 시세 자료)'
+      + (C && C.length ? ' · 배수에 따른 마찰: 2배 ' + C.map(function (c) { return c.sym + '(' + c.idx + ') 계수 ' + c.q; }).join(' · ') + ' — 3배 ' + P().fit.q + ' 와 비슷해 하루 비용을 (배수 − 1)/2 로 줄임' : '') + ' · 갱신 ' + kd(S.d.updated.slice(0, 10)) + '.';
+    var gf = $('ld-g-fit'); if (gf) gf.innerHTML = S.d.order.map(function (k) { var q = S.d.p[k]; return '<li><b>' + q.sym + '</b> ' + kd(q.fit.from).slice(0, 7) + ' 이후 실제 ×' + q.mult.act + ' · 모형 ×' + q.mult.mod + ' · 해마다 맞혀 본 차이 평균 ' + q.loyo.mae + '%p(가장 큰 해 ' + q.loyo.max + '%p) · 1년 보유 구간 95%가 ' + q.win1y.p95 + '%p 안.</li>'; }).join('');
+    var fr = $('ld-faq-r'); if (fr) { var q0 = S.d.p.tqqq; fr.textContent = '약 ' + Math.round((q0.mult.base / q0.mult.act - 1) * 100) + '%(실제 ×' + q0.mult.act + ' → ×' + q0.mult.base + ')'; }
+    var fi = $('ld-faq-i'); if (fi) fi.textContent = '연방기금 실효금리가 ' + S.d.rate.last[1] + '%(' + kd(S.d.rate.last[0]) + ')인 지금은 3배 상품에서 1년에 약 ' + fx(2 * S.d.rate.last[1]) + '%';
+  }
+
+  /* ── 전체 ── */
+  function render() {
+    if (!S.d) return;
+    if (!S.seg && !setPreset(S.pre || 'flat')) setPreset('flat');
+    pick(); segs(); vars(); compute(); ytable(); hist();
+  }
+  function compute() {
+    if (!S.d) return;
+    try { run(); } catch (e) { $('ld-kpis').innerHTML = '<p class="ld-empty">계산하지 못했습니다: ' + esc(e.message) + '</p>'; return; }
+    S.hi = null; $('ld-tip').style.display = 'none';
+    kpis(); chart(); dec(); mcBox(); heat(); S.calc++;
+  }
+  var deb;
+  function later(full) {
+    clearTimeout(deb);
+    deb = setTimeout(function () {
+      if (full) { segNotes(); vars(); }
+      var heavy = nDays() * S.M > 1.5e6, go = function () { compute(); hist(); ['ld-kpis', 'ld-chartbox'].forEach(function (id) { var e = $(id); if (e) e.classList.remove('ld-busy'); }); };
+      if (!heavy) { go(); return; }
+      ['ld-kpis', 'ld-chartbox'].forEach(function (id) { var e = $(id); if (e) e.classList.add('ld-busy'); });   /* 30년 × 1,000경로처럼 1초 넘게 걸리면 흐리게 보여 주고 다음 틈에 계산 */
+      setTimeout(go, 30);
+    }, 140);
+  }
+  function loadEc() {
+    if (S.ec || S.ecp || !window.mdLoad) return;
+    S.ecp = window.mdLoad('etfcagr.json').then(function (d) { S.ecp = null; if (d && d.series) { S.ec = d; S.hrows = null; hist(); } else hchart(null); }).catch(function () { S.ecp = null; hchart(null); });
+    hchart(null);
+  }
+  async function load() {
+    var d = await window.mdLoad('levdecay.json').catch(function () { return null; });
+    if (d && d.p && d.p.tqqq && d.p.soxl && d.rate) {
+      if (S.d && S.d.updated === d.updated) return;
+      S.d = d; S.heatKey = ''; render();
+    } else if (!S.d) $('ld-kpis').innerHTML = '<p class="ld-empty">자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>';
+  }
+  window.ldRender = function () {
+    if (!active()) { clearInterval(S.timer); S.timer = null; return; }
+    if (!S.loading) S.loading = load().finally(function () { setTimeout(function () { S.loading = null; }, 5 * 60 * 1000); });
+    if (S.d) { chart(); histo(); hist(); }
+    if (!S.timer) S.timer = setInterval(function () { if (!active()) { clearInterval(S.timer); S.timer = null; return; } if (!document.hidden) { S.loading = null; load(); } }, 60 * 60 * 1000);
+    var hb = $('ld-hist-c');
+    if (!S.io && hb) {
+      if ('IntersectionObserver' in window) { S.io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; }) && active()) loadEc(); }, { rootMargin: '500px' }); S.io.observe(hb); }
+      else loadEc();
+    }
+  };
+
+  /* ── 입력 ── */
+  function segOf(el) { var b = el.closest('.ld-seg'); return b ? +b.getAttribute('data-i') : -1; }
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t || !t.closest || !t.closest('#page-levdecay') || !S.d) return;
+    var i = segOf(t), f = t.getAttribute('data-f');
+    if (i >= 0 && f && f !== 'k' && f !== 'u') {
+      var v = parseFloat(t.value), lim = { n: [1, MAXD], R: [-95, 2000], vol: [0, 200], up: [0, 50], dn: [0, 50] }[f];
+      if (!isFinite(v)) return;
+      v = Math.min(lim[1], Math.max(lim[0], v)); if (f === 'n') v = Math.max(1, Math.round(v));
+      S.seg[i][f] = v; if (f === 'n') clampN(i); S.pre = ''; document.querySelectorAll('#ld-pre .ld-chip').forEach(function (b) { b.classList.remove('on'); }); segNotes(); later(); return;
+    }
+    var id = t.id.replace(/^ld-/, '');
+    if (VK.indexOf(id) >= 0 || id === 'p0u' || id === 'p0l') {
+      var x = parseFloat(t.value), L = { L: [1, 5], er: [0, 5], rf: [0, 20], s: [0, 5], q: [0, 3], yU: [0, 10], uer: [0, 2], dist: [0, 10], p0u: [0.01, 1e7], p0l: [0.01, 1e7] }[id];
+      if (!isFinite(x) || x < L[0] || x > L[1]) return;
+      (COMMON[id] ? S.ovc : S.ov[S.p])[id] = x; later(true); return;
+    }
+    if (t.id === 'ld-seed') { var sd = Math.round(+t.value); if (sd >= 1 && sd <= 999999) { S.seed = sd; later(); } return; }
+    if (t.id === 'ld-hfrom' || t.id === 'ld-hto') { if (/^\d{4}-\d\d-\d\d$/.test($('ld-hfrom').value) && /^\d{4}-\d\d-\d\d$/.test($('ld-hto').value)) { S.H.r = 'c'; S.H.from = $('ld-hfrom').value; S.H.to = $('ld-hto').value; hist(); } }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.closest || !t.closest('#page-levdecay') || !S.d) return;
+    var i = segOf(t), f = t.getAttribute('data-f');
+    if (i >= 0 && f === 'k') {
+      var o = S.seg[i], n = o.n, u = o.u; S.seg[i] = t.value === 'a' ? { k: 'a', n: n, u: u, up: 2, dn: 2 } : { k: 'v', n: n, u: u, R: 0, vol: r1(P().vol['1y'] || 25) }; S.pre = ''; segs(); later(); return;
+    }
+    if (i >= 0 && f === 'u') { S.seg[i].u = UNIT[t.value] ? t.value : 'y'; clampN(i); S.pre = ''; segs(); later(); return; }
+    if (i >= 0) { segs(); return; }   /* 숫자 칸을 벗어나면 고친 값(범위 안으로)을 다시 보여 줌 */
+    if (t.id === 'ld-exact') { S.ex = t.checked ? 1 : 0; later(); return; }
+    if (t.id === 'ld-log') { S.lg = t.checked ? 1 : 0; chart(); return; }
+    if (t.id === 'ld-band') { S.band = t.checked ? 1 : 0; chart(); leg(); return; }
+    if (t.id === 'ld-hlog') { S.H.lg = t.checked ? 1 : 0; hchart(S.H.res); return; }
+    if (VK.indexOf(t.id.replace(/^ld-/, '')) >= 0 || /^ld-(seed|p0u|p0l)$/.test(t.id)) vars();
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('#page-levdecay') || !S.d) return;
+    var b;
+    if ((b = t.closest('#ld-pick [data-p]'))) { var k = b.getAttribute('data-p'); if (k !== S.p) { S.p = k; if (S.pre) setPreset(S.pre); S.hrows = null; S.heatKey = ''; render(); } return; }
+    if ((b = t.closest('[data-pre]'))) { setPreset(b.getAttribute('data-pre')); segs(); later(); return; }
+    if ((b = t.closest('[data-del]'))) { S.seg.splice(+b.getAttribute('data-del'), 1); S.pre = ''; segs(); later(); return; }
+    if (t.closest('#ld-add')) { if (S.seg.length < MAXSEG && nDays() < MAXD) { var last = S.seg[S.seg.length - 1]; S.seg.push(last.k === 'a' ? { k: 'a', n: 6, u: 'm', up: last.up, dn: last.dn } : { k: 'v', n: 6, u: 'm', R: 0, vol: last.vol }); clampN(S.seg.length - 1); S.pre = ''; segs(); later(); } return; }
+    if ((b = t.closest('#ld-mode [data-m]'))) { S.mode = b.getAttribute('data-m'); vars(); later(); return; }
+    if ((b = t.closest('#ld-dist-k [data-d]'))) { S.dk = b.getAttribute('data-d'); vars(); later(); return; }
+    if ((b = t.closest('#ld-M [data-M]'))) { S.M = +b.getAttribute('data-M'); vars(); later(); return; }
+    if (t.closest('#ld-reseed')) { S.seed = S.seed % 999999 + 1; vars(); later(); return; }
+    if (t.closest('#ld-def')) { S.ov[S.p] = {}; S.ovc = {}; S.mode = 'px'; S.dk = 'e'; S.M = 300; S.ex = 1; S.seed = 1; vars(); later(true); return; }
+    if ((b = t.closest('#ld-view [data-v]'))) { S.view = b.getAttribute('data-v'); document.querySelectorAll('#ld-view [data-v]').forEach(function (x) { x.classList.toggle('active', x === b); }); chart(); return; }
+    if ((b = t.closest('#ld-hper [data-h]'))) { S.hp = +b.getAttribute('data-h'); heat(); return; }
+    if ((b = t.closest('[data-hr]'))) { heatPick(b); return; }
+    if ((b = t.closest('[data-hr0]'))) { S.H.r = b.getAttribute('data-hr0'); hist(); return; }
+  });
+  function heatPick(b) {
+    var R = +b.getAttribute('data-hr'), v = +b.getAttribute('data-hv'), n = S.hp;
+    S.seg = [n % 252 === 0 ? { k: 'v', n: n / 252, u: 'y', R: R, vol: v } : n % 21 === 0 ? { k: 'v', n: n / 21, u: 'm', R: R, vol: v } : { k: 'v', n: n, u: 'd', R: R, vol: v }]; S.pre = '';
+    segs(); compute(); hist(); var sc = $('ld-scn'); if (sc && sc.scrollIntoView) sc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.addEventListener('keydown', function (e) { var t = e.target; if (!t || !t.closest || (e.key !== 'Enter' && e.key !== ' ')) return; var b = t.closest('#ld-heat [data-hr]'); if (!b) return; e.preventDefault(); heatPick(b); });
+  function wire() {
+    var cv = $('ld-chart'); if (!cv || cv._w) return; cv._w = 1;
+    if (window.innerWidth < 860) { var vd = $('ld-vars'); if (vd) vd.open = false; }   /* 휴대폰: 결과가 먼저 보이게 변수 칸은 접어 둠 */
+    cv.addEventListener('mousemove', tipAt); cv.addEventListener('touchstart', tipAt, { passive: true }); cv.addEventListener('touchmove', tipAt, { passive: true });
+    cv.addEventListener('mouseleave', function () { $('ld-tip').style.display = 'none'; S.hi = null; chart(); });
+    var hc = $('ld-hcv'); hc.addEventListener('mousemove', htip); hc.addEventListener('touchstart', htip, { passive: true }); hc.addEventListener('touchmove', htip, { passive: true });
+    hc.addEventListener('mouseleave', function () { $('ld-htip').style.display = 'none'; S.hhi = null; hchart(S.H.res); });
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (active() && S.res) { chart(); histo(); hchart(S.H.res); } }, 150); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+  new MutationObserver(function () { if (S.res && active()) { chart(); histo(); hchart(S.H.res); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* 공유 링크·내 저장함 */
+  function segOk(a) {
+    if (!Array.isArray(a) || !a.length || a.length > MAXSEG) return null;
+    var out = [], tot = 0;
+    for (var i = 0; i < a.length; i++) {
+      var x = a[i] || {}, k = x.k === 'a' ? 'a' : 'v', u = UNIT[x.u] ? x.u : 'y', n = Math.round(+x.n);
+      if (!(n >= 1 && (tot += n * UNIT[u]) <= MAXD)) return null;
+      if (k === 'a') { if (!num(x.up, 0, 50) || !num(x.dn, 0, 50)) return null; out.push({ k: 'a', n: n, u: u, up: +x.up, dn: +x.dn }); }
+      else { if (!num(x.R, -95, 2000) || !num(x.vol, 0, 200)) return null; out.push({ k: 'v', n: n, u: u, R: +x.R, vol: +x.vol }); }
+    }
+    return out;
+  }
+  function ovOk(o, keys) { var r = {}, L = { L: [1, 5], er: [0, 5], rf: [0, 20], s: [0, 5], q: [0, 3], yU: [0, 10], uer: [0, 2], dist: [0, 10], p0u: [0.01, 1e7], p0l: [0.01, 1e7] }; Object.keys(o || {}).forEach(function (k) { if (keys.indexOf(k) >= 0 && num(o[k], L[k][0], L[k][1])) r[k] = +o[k]; }); return r; }
+  window.dcStateX = window.dcStateX || {};
+  window.dcStateX['leveraged-etf-decay'] = {
+    get: function () { return { p: S.p, pre: S.pre, seg: S.seg, ov: S.ov, ovc: S.ovc, m: S.mode, dk: S.dk, M: S.M, ex: S.ex, sd: S.seed, vw: S.view, lg: S.lg, bd: S.band, hp: S.hp, hr: S.H.r, hf: S.H.from, ht: S.H.to }; },
+    set: function (v) {
+      if (!v) return;
+      S.p = v.p === 'soxl' ? 'soxl' : 'tqqq';
+      var PK = ['er', 's', 'q', 'yU', 'uer', 'dist', 'p0u', 'p0l'];
+      S.ov = { tqqq: ovOk((v.ov || {}).tqqq, PK), soxl: ovOk((v.ov || {}).soxl, PK) }; S.ovc = ovOk(v.ovc, ['L', 'rf']);
+      S.mode = v.m === 'tr' ? 'tr' : 'px'; S.dk = /^(e|n|t)$/.test(v.dk) ? v.dk : 'e'; S.M = [100, 300, 1000].indexOf(+v.M) >= 0 ? +v.M : 300; S.ex = v.ex === 0 ? 0 : 1;
+      S.seed = Math.round(+v.sd) >= 1 && Math.round(+v.sd) <= 999999 ? Math.round(+v.sd) : 1; S.view = v.vw === 'idx' ? 'idx' : 'px'; S.lg = v.lg ? 1 : 0; S.band = v.bd === 0 ? 0 : 1;
+      S.hp = [126, 252, 756, 1260].indexOf(+v.hp) >= 0 ? +v.hp : 252;
+      S.H.r = /^(1y|3y|5y|y20\d\d|all|c)$/.test(v.hr) ? v.hr : '1y'; S.H.from = /^\d{4}-\d\d-\d\d$/.test(v.hf) ? v.hf : ''; S.H.to = /^\d{4}-\d\d-\d\d$/.test(v.ht) ? v.ht : ''; if (S.H.r === 'c' && !(S.H.from && S.H.to)) S.H.r = '1y';
+      var sg = segOk(v.seg); S.pre = typeof v.pre === 'string' && /^[a-z0-9]{1,12}$/.test(v.pre) ? v.pre : '';
+      S.seg = sg; if (!S.seg) { S.seg = null; if (!S.pre) S.pre = 'flat'; }
+      else if (S.pre && S.d) { var x = presets().filter(function (z) { return z.id === S.pre; })[0]; if (!x || JSON.stringify(x.seg) !== JSON.stringify(S.seg)) S.pre = ''; }
+      document.querySelectorAll('#ld-view [data-v]').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-v') === S.view); });
+      var lg = $('ld-log'); if (lg) lg.checked = !!S.lg; var bd = $('ld-band'); if (bd) bd.checked = !!S.band;
+      S.heatKey = ''; S.hrows = null; if (S.d) render();
+    },
+    def: { p: 'tqqq', pre: 'flat', seg: null, ov: { tqqq: {}, soxl: {} }, ovc: {}, m: 'px', dk: 'e', M: 300, ex: 1, sd: 1, vw: 'px', lg: 0, bd: 1, hp: 252, hr: '1y', hf: '', ht: '' }
+  };
+  window.LDdebug = { S: S, LDE: LDE, cal: cal, isTd: isTd, hol: hol, defs: defs, val: val, prm: prm, presets: presets, setPreset: setPreset, run: run, compute: compute, render: render, hrows: hrows, hrun: hrun, hist: hist, heat: heat, loadEc: loadEc, chart: chart, tipAt: tipAt, htip: htip };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.ldRender); else window.ldRender();
+})();
 
 /* ════════════════════════════════════════
    [SEMIS] SOX와 NYSE 반도체 지수 분석 — data/semis/*.json (scripts/update_semis.py · Actions '반도체 지수 분석 갱신' 평일 2번·토요일)
@@ -28468,6 +29486,7 @@ function switchSubTab(tab, grpId, btn) {
   if (window.wrRender) window.wrRender();   /* [RATES] 전세계 금리: 열리면 그리고, 다른 탭이면 자동 갱신 중지 */
   if (window.fiRender) window.fiRender();   /* [FEDIND] 연준 금리 결정 지표: 열리면 그리고, 다른 탭이면 자동 갱신·실시간 선물 멈춤 */
   if (window.crRender) window.crRender();   /* [CRASH] 미국과 한국 증시의 대폭락: 열리면 그리고, 다른 탭이면 자동 갱신·실시간 값 멈춤 */
+  if (window.ldRender) window.ldRender();   /* [LEVDECAY] 레버리지 ETF 변동성 잠식: 열리면 그리고, 다른 탭이면 자동 갱신 멈춤 */
   if (window.smRender) window.smRender();   /* [SEMIS] 반도체 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
   if (window.uxRender) window.uxRender();   /* [USIDX] 나스닥 100·S&P 500 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
   if (tab === 'aptrank' && window.apRender) window.apRender();
@@ -46688,6 +47707,7 @@ var YE = (function () {
     <button class="drop-item" id="drop-rates" onclick="switchSubTab('rates','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><circle cx="9" cy="9" r="6.6" stroke="currentColor" stroke-width="1.2"/><path d="M2.6 9h12.8M9 2.4c1.8 1.9 2.6 4.1 2.6 6.6S10.8 13.7 9 15.6M9 2.4C7.2 4.3 6.4 6.5 6.4 9s.8 4.7 2.6 6.6" stroke="currentColor" stroke-width="0.9" opacity=".5"/><path d="M11.6 5.6 6.4 12.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6.6" cy="6.4" r="1.1" fill="currentColor"/><circle cx="11.4" cy="11.6" r="1.1" fill="currentColor"/></svg>전세계 금리</button>
     <button class="drop-item" id="drop-fedind" onclick="switchSubTab('fedind','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.4 15.4h13.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M3.2 12.6 7 9.4l3 1.6 4.8-5.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><circle cx="4.6" cy="6.2" r="1.15" fill="currentColor"/><circle cx="8" cy="4.6" r="1.15" fill="currentColor"/><circle cx="8" cy="7.4" r="1.15" fill="currentColor"/><circle cx="11.6" cy="3.4" r="1.15" fill="currentColor"/><path d="M13.2 9.2v4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11.6 10.8l1.6-1.6 1.6 1.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>연준 금리 결정 지표</button>
     <button class="drop-item" id="drop-crash" onclick="switchSubTab('crash','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.4 15.4h13.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M2.8 9.6 5.4 6.2l2.2 1.6 2.4-3.6 1.4 6.4 1.6 1.2 2.4 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.4 10.6v3.6h-3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><rect x="9.6" y="2.6" width="3.2" height="12.8" rx=".6" fill="currentColor" opacity=".13"/></svg>미국과 한국 증시의 대폭락</button>
+    <button class="drop-item" id="drop-levdecay" onclick="switchSubTab('levdecay','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><path d="M2.4 15.4h13.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M2.8 11.2 4.6 8.4l1.6 2.2 1.8-3.4 1.8 2.6 1.8-3 1.8 2.2 1.8-2.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><path d="M2.8 9.6 4.6 4.6l1.6 6.2 1.8-8 1.8 8.4 1.8-6.4 1.8 5.2 1.8-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><text x="12.2" y="15" font-size="5.2" font-weight="700" fill="currentColor" font-family="sans-serif">3x</text></svg>레버리지 ETF 변동성 잠식</button>
     <button class="drop-item" id="drop-semis" onclick="switchSubTab('semis','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><rect x="4.6" y="4.6" width="8.8" height="8.8" rx="1.6" stroke="currentColor" stroke-width="1.3"/><rect x="7.2" y="7.2" width="3.6" height="3.6" rx=".6" fill="currentColor" opacity=".55"/><path d="M7 4.6V2.4M11 4.6V2.4M7 15.6v-2.2M11 15.6v-2.2M4.6 7H2.4M4.6 11H2.4M15.6 7h-2.2M15.6 11h-2.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>SOX와 NYSE 반도체 지수 분석</button>
     <button class="drop-item" id="drop-usidx" onclick="switchSubTab('usidx','invest',this)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;"><rect x="2.3" y="9.5" width="3" height="6" rx=".6" fill="currentColor" opacity=".55"/><rect x="7.5" y="6" width="3" height="9.5" rx=".6" fill="currentColor" opacity=".75"/><rect x="12.7" y="2.5" width="3" height="13" rx=".6" fill="currentColor"/><path d="M2 7.2 7.2 3.6l3.6 2.2L16 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/></svg>NASDAQ 100과 S&amp;P500 지수 분석</button>
     <div class="drop-parent" data-sub="ssres">

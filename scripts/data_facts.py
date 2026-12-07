@@ -7,7 +7,7 @@
 · build-pages.yml 이 데이터 갱신 워크플로가 끝날 때마다(workflow_run)·매일 다시 빌드 → 숫자가 최신 자료를 따라감
 · 표준 라이브러리만
 """
-import datetime, html, json, os, re, sys
+import datetime, html, json, math, os, re, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 DATA = os.path.join(ROOT, 'data')
@@ -986,7 +986,53 @@ def autosum_crash():
                 '폭락 = 종가 기준 고점 대비 20% 이상 하락(앞 고점을 되찾기 전에 더 낮은 저점이 나오면 하나로 묶음). 위 표·차트는 페이지를 열 때 최신 자료로 다시 그려집니다.')
 
 
-AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind, 'crash': autosum_crash}
+def levdecay_flat(v, rf, vol):
+    """기초 ETF 가 1년 제자리 · 연 변동성 vol% 일 때 3배 ETF 가격 1년 어림(%) — 화면 '1년에 대략' 표와 같은 식
+    e^(−(L²−L)/2·σ² − q·(L−1)/2·σ² − (L−1)·rf·365/360 − s·365/360 − 보수 + L·(분배 + 기초 보수) − 레버리지 분배) − 1"""
+    L, f = v['L'], v['fit']
+    s2 = (vol / 100.0) ** 2
+    uer = v['uer'][-1][1]
+    lg = -(L * L - L) / 2 * s2 - f['q'] * (L - 1) / 2 * s2 + (-(L - 1) * rf * 365 / 360 - f['s'] * 365 / 360 - v['er'] + L * (v['yld']['und'] + uer) - v['yld']['lev']) / 100.0
+    return (math.exp(lg) - 1) * 100
+
+
+def autosum_levdecay():
+    """[LEVDECAY] 레버리지 ETF 변동성 잠식 — 지금 비용 변수 · 실제 값으로 맞춘 모형의 정확도 · 기초 제자리 1년 어림"""
+    r = _load('levdecay.json')
+    O, Pd, rate = r.get('order') or [], r.get('p') or {}, r.get('rate') or {}
+    if O != ['tqqq', 'soxl'] or any(not (Pd.get(k) or {}).get('fit') for k in O) or not rate.get('last'):
+        raise ValueError('levdecay.json 상품·금리 부족')
+    from decimal import Decimal, ROUND_HALF_UP
+    q = lambda v, n=1: str(Decimal(repr(abs(v))).quantize(Decimal(1).scaleb(-n), rounding=ROUND_HALF_UP))
+    pc = lambda v, n=1: ('−' if v < 0 and float(q(v, n)) != 0 else '+' if v > 0 and float(q(v, n)) != 0 else '') + q(v, n) + '%'
+    rf = rate['last'][1]
+    A, B = Pd['tqqq'], Pd['soxl']
+    both = lambda f: [f(A), f(B)]
+    rows = [['기초 ETF · 추종 지수'] + both(lambda v: f"{esc(v['und'])} · {esc(v['idx'])} {v['L']}배"),
+            ['운용보수(순 · 총)'] + both(lambda v: (f"{v['er']:.2f}% · {v['er_gross']:.2f}%", 'n')),
+            ['빌린 돈 이자 <small>(배수 − 1) × 연방기금 실효금리</small>'] + both(lambda v: (f"연 {(v['L'] - 1) * rf:.2f}%", 'n')),
+            ['기타 금융 비용 <small>스왑 스프레드 등 · 실제 값으로 맞춤</small>'] + both(lambda v: (f"연 {v['fit']['s']:.2f}%", 'n')),
+            ['리밸런싱 마찰 계수 <small>× (하루 지수 수익률)² · 실제 값으로 맞춤</small>'] + both(lambda v: (f"{v['fit']['q']:.3f}", 'n')),
+            ['상장 이후 실제 · 모형'] + both(lambda v: (f"×{v['mult']['act']:,.1f} · ×{v['mult']['mod']:,.1f}", 'n')),
+            ['해마다 맞혀 본 차이 <small>평균 · 가장 큰 해</small>'] + both(lambda v: (f"{v['loyo']['mae']:.2f} · {v['loyo']['max']:.2f}%p", 'n')),
+            ['1년 보유 구간 차이 <small>95% 가 이 안</small>'] + both(lambda v: (f"{v['win1y']['p95']:.2f}%p", 'n')),
+            ['기초 1년 제자리일 때 1년 어림 <small>변동성 = 최근 1년 실제</small>'] + both(lambda v: (f"{pc(levdecay_flat(v, rf, v['vol']['1y']))} (변동성 {v['vol']['1y']:.1f}%)", 'n'))]
+    li = []
+    li.append(f"{ymd_dot(rate['last'][0])} 연방기금 실효금리는 {rf:.2f}%{(' (목표 범위 ' + format(rate['tgt'][1], '.2f') + '~' + format(rate['tgt'][2], '.2f') + '%)') if rate.get('tgt') else ''}로, "
+              f"3배 레버리지 ETF 가 빌린 2배에 붙는 이자만 1년에 약 {2 * rf:.1f}% 입니다(운용보수의 약 {2 * rf / Pd['tqqq']['er']:.0f}배).")
+    for k in O:
+        v = Pd[k]; vol = v['vol']['1y']
+        li.append(f"{esc(v['und'])} 가 1년 동안 제자리이고 변동성이 최근 1년 실제 값({vol:.1f}%)이면, {esc(v['sym'])} 가격은 지금 비용으로 1년에 약 {pc(levdecay_flat(v, rf, vol))} 로 어림됩니다"
+                  f"(변동성 잠식 약 {pc((math.exp(-(v['L'] ** 2 - v['L']) / 2 * (vol / 100) ** 2) - 1) * 100)} 포함).")
+    t = Pd['tqqq']
+    li.append(f"운용보수와 이자만 빼면 TQQQ 는 {t['fit']['from'][:4]}년 상장 이후 ×{t['mult']['base']:,.1f} 로 계산되지만 실제는 ×{t['mult']['act']:,.1f} 입니다 — 그 차이를 '리밸런싱 마찰'(하루 지수 수익률 제곱에 비례)과 기타 금융 비용으로 맞춰 모형은 ×{t['mult']['mod']:,.1f} 입니다.")
+    inner = _tbl(['항목', ('TQQQ', 'n'), ('SOXL', 'n')], rows) + _ul(li)
+    return _sec('levdecay', '레버리지 ETF 변동성 잠식 요약 — 지금 비용과 모형 정확도', f'TQQQ · SOXL 모형 <small>{_when(r["updated"])} 갱신 · 자동 갱신</small>', inner,
+                '자료: ProShares·Direxion 상품 페이지(순보수), 뉴욕 연방준비은행 EFFR, 야후 파이낸스 일별 종가·분배금 (data/levdecay.json). '
+                '해마다 차이 = 그해를 빼고 맞춘 값으로 그해를 맞힌 로그 수익률 차이의 평균 · 1년 구간 = 날마다 시작한 1년 보유 구간 차이의 95% 값. 위 모의 계산은 페이지를 열 때 최신 자료로 다시 합니다.')
+
+
+AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind, 'crash': autosum_crash, 'levdecay': autosum_levdecay}
 
 
 def autosum(key, src_text=None):
