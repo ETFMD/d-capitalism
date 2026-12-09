@@ -3110,7 +3110,7 @@ const SS_LIBRARY = [
   //  (2026-12-04 사용자 결정 — 수수료 기본값 통일: 거래 비용 0.25% → 0.1% · #45 SOXL SMA 160 · #46 TECL SMA 250 도)
   //  (예전: 현금 대기·이자 4%·팔 때 완충 0·15거래일 나눠 사기·비용 0.02% · 세금 없음 — 관리자 'TQQQ SMA 200 백테스트'(/tqqq-sma200/) 기본값의 바탕인 SMB.PRESET 은 예전 값 그대로)
   // 2026-11-29 이름 'SMA 200' → 'TQQQ SMA 200'(사용자 결정 — 프로그램 이름 'SMA 자동매매' · 전략 TQQQ SMA 200 · SOXL SMA 160 · 라이브러리는 번호 n 으로 찾아 저장값은 그대로)
-  { n: 43, name: 'TQQQ SMA 200', tag: 'app',
+  { n: 43, name: 'TQQQ SMA 200', tag: 'app', adm: true,   // adm = 관리자 계정에만 보임 (2026-12-09 사용자 결정 — 아래 slAdmin 설명)
     rules: sll('SMA 자동매매 프로그램(TQQQ SMA 200)의 고정 규칙과 같은 설정입니다.',
       '신호: QQQ 종가가 200일 이동평균 위면 TQQQ, 평균보다 0.8% 넘게 아래로 마감하면 SPY — 매일 확인.',
       '과열 매도: RSI(9) 가 90 이상이면 팝니다.',
@@ -3123,7 +3123,7 @@ const SS_LIBRARY = [
     reported: SL_APP,
     preset: { type: 'sma', params: { sig: 'qqq', win: '200', ul: 'tqqq', cr: '0', eb: '0', xb: '0.8', oh: '90', cool: '80', ohw: '9', coolw: '7', cb: '0', cs: '0', settle: '1', out: 'spy', din: '5', dout: '5', bg: '40', bga: 'tqqq', bgw: '200', cost: '0.1', tax: '22', wht: '15' } } },
   // SOXL 판 (사용자 결정 2026-11-05 — SOXL 설정 탐색 후보 C · 관리자 'SOXL SMA 160 백테스트' 기본값과 같은 손잡이 · 자세히 = 프로젝트 문서 'SOXL-SMA-최적설정-탐색')
-  { n: 45, name: 'SOXL SMA 160', tag: 'app',
+  { n: 45, name: 'SOXL SMA 160', tag: 'app', adm: true,
     rules: sll('SOXL 을 자기 가격의 160일 추세로 사고팝니다 — 1995~2026년 자료(1994~2010 재현 포함)로 SOXL 설정을 뒤져 고른 균형 후보.',
       '신호: SOXL 종가가 160일 이동평균보다 5% 넘게 위면 SOXL, 0.8% 넘게 아래면 SPY — 매일 확인, 사기·팔기 판단이 5거래일 이어져야 바꿉니다.',
       '과열 매도: SOXL 의 RSI(14) 가 75 이상이면 팝니다(이것도 5거래일 확인).',
@@ -3135,7 +3135,7 @@ const SS_LIBRARY = [
     reported: '앱의 SOXL 기본 전략 — 이 앱이 같은 자료로 고르고 같은 자료로 잰 값이라 표본 안 숫자는 낙관적(같은 방식으로 한쪽 구간만 보고 고른 설정은 다른 쪽에서 연 13~23%(중앙값))',
     preset: { type: 'sma', params: { sig: 'soxl', win: '160', ul: 'soxl', cr: '0', eb: '5', xb: '0.8', oh: '75', cool: '60', ohw: '14', coolw: '7', cb: '5', cs: '5', settle: '1', out: 'spy', din: '10', dout: '0', bg: '75', bga: 'soxl', bgw: '250', cost: '0.1', tax: '22', wht: '15' } } },
   // TECL 판 (사용자 결정 2026-11-28 — TECL 설정 탐색 후보 A '연평균 1위' · 라이브러리에만(관리자 화면·기본값 없음) · 자세히 = 프로젝트 문서 'TECL-SMA-최적설정-탐색')
-  { n: 46, name: 'TECL SMA 250', tag: 'picked',
+  { n: 46, name: 'TECL SMA 250', tag: 'picked', adm: true,
     rules: sll('TECL(기술주 섹터 지수 3배)을 1배 XLK 의 250일 추세로 사고팝니다 — 1995~2026년 자료(TECL 2008년·XLK 1998년 상장 전은 재현)로 TECL 설정을 뒤져 고른 연평균 1위 후보.',
       '신호: XLK 종가가 250일 이동평균 위로 마감하면 바로 TECL(완충 없음), 평균보다 3% 넘게 아래로 마감하는 날이 10거래일 이어지면 팔고 현금(이자 0%).',
       '과열 매도: XLK 의 RSI(7) 이 90 이상이면 팝니다(이것도 10거래일 확인).',
@@ -3149,7 +3149,7 @@ const SS_LIBRARY = [
   // SPXL 판 (사용자 결정 2026-12-05 — 자동매매 셋째 전략 후보 L1 · 라이브러리에만(관리자 화면·자동매매 없음) · 설정 키 그대로
   //  qqq,200,spxl,1.4,10,10,10,5,19,70,5,80,cash,15,30,qqq,30,300 · 자세히 = 프로젝트 문서 '셋째-전략-후보군별-탐색' · '셋째-전략-35퍼센트-탐색')
   //  dout 30 은 대기가 현금이라 효과 없음(0·126 으로 바꿔도 결과 같음) — 찾은 설정 그대로 둠
-  { n: 47, name: 'SPXL SMA 200', tag: 'picked',
+  { n: 47, name: 'SPXL SMA 200', tag: 'picked', adm: true,
     rules: sll('SPXL(S&P 500 3배)을 QQQ 의 200일 추세로 사고팝니다 — 자동매매 셋째 전략 후보로, 주 종목·대기 종목에 SOXL·TQQQ·SPY·IVV 를 쓰지 않고 세후 연 35% 이상을 조건으로 SPXL·QLD·TECL·ROM·SSO 후보군을 약 17만 번 돌려 고른 설정(2026-12-05).',
       '신호: QQQ 종가가 200일 이동평균보다 1.4% 넘게 위인 날이 10거래일 이어지면 SPXL, 평균보다 10% 넘게 아래인 날이 10거래일 이어지면 전부 팔고 현금(이자 0%) — 매일 확인. 들고 있는 동안은 200일선 아래로 내려가도 −10% 까지는 팔지 않습니다.',
       '과열 매도: QQQ 의 RSI(19) 가 70 이상인 날이 10거래일 이어지면 팝니다.',
@@ -3579,11 +3579,19 @@ function slTipText(e) {
   if (e.reported) parts.push('', '출처 메모: ' + e.reported);
   return parts.join('\n');
 }
+// 관리자 전용 전략 (adm: true — #43 TQQQ SMA 200 · #45 SOXL SMA 160 · #46 TECL SMA 250 · #47 SPXL SMA 200 · 2026-12-09 사용자 결정 '관리자인 나만 볼 수 있도록')
+//   판단 = 사이트 [ADMIN] window.dcAdmin (Worker /auth/me 의 user.admin — 회원 번호로 · 관리자 화면 잠금과 같은 것) · 확인 중·아님·로그아웃이면 안 보임
+//   안 보이는 곳: 카드 목록·검색·개수 · '써 보기' · 주소 #add-N · 관리자 확인이 늦게 끝나면 열린 창을 다시 그림
+//   그대로: 이미 '써 보기'로 자기 저장 전략에 담아 둔 사본(그 사람 브라우저의 기록) · 공유 링크에 담긴 손잡이 값 · 계산 시험(tests/stratsim_test.cjs)이 보는 SS_LIBRARY 배열
+//   이 사이트 코드는 공개 저장소라 코드 자체를 숨기지는 못함 — [ADMIN] 관리자 화면과 같은 수준(화면에서 보이고 쓰는 것을 막음)
+const slAdmin = () => typeof window !== 'undefined' && !!(window.dcAdmin && typeof window.dcAdmin.ok === 'function' && window.dcAdmin.ok());
+const slShown = (e) => !!e && (!e.adm || slAdmin());
+const slVisible = () => SS_LIBRARY.filter(slShown);
 // 한 쪽에 보일 카드 (검색어의 모든 낱말이 이름·태그·필요 자료·규칙에 들어 있어야)
 function slFiltered() {
   const words = SLU.q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return SS_LIBRARY.slice();
-  return SS_LIBRARY.filter((e) => {
+  if (!words.length) return slVisible();
+  return slVisible().filter((e) => {
     const hay = [e.name, e.tag, SS_LIB_TAGS[e.tag], e.needs, e.rules].filter(Boolean).join(' ').toLowerCase();
     return words.every((w) => hay.includes(w));
   });
@@ -3663,7 +3671,7 @@ function slCardHtml(e) {
       ? '<span class="ss-lib-na2" title="이 앱에 없는 자료가 필요합니다">' + ssEsc(e.needs) + ' 필요</span>'
       : '<span class="ss-lib-na2">준비 중</span>';
   return '<article class="ss-lib-card' + (ok ? '' : ' off') + '" data-n="' + e.n + '">'
-    + '<div class="ss-lib-ch"><div class="ss-lib-tt"><span class="ss-lib-tag">' + ssEsc(SS_LIB_TAGS[e.tag] || e.tag) + '</span>' + nm + '</div>'
+    + '<div class="ss-lib-ch"><div class="ss-lib-tt"><span class="ss-lib-tag">' + ssEsc(SS_LIB_TAGS[e.tag] || e.tag) + (e.adm ? ' · <b class="ss-lib-adm" title="사이트 관리자 계정에만 보이는 전략 — 다른 방문자에게는 목록·검색에 나오지 않음">관리자만</b>' : '') + '</span>' + nm + '</div>'
     + '<div class="ss-lib-ca">' + act
     + '<span class="ss-i ss-lib-info" tabindex="0" role="button" aria-label="규칙 보기" data-tip="' + ssEsc(slTipText(e)) + '" data-tip-wide>ⓘ</span></div></div>'
     + '<div class="ss-lib-body">' + slSparkHtml(e, st) + slEraHtml(e, st) + '</div>'
@@ -3741,7 +3749,7 @@ function slHideTip() {
 
 // 써 보기 → 저장 전략으로 추가하고 창을 닫음 (선이 바로 보이게)
 function slTry(e) {
-  if (!slRunnable(e) || typeof ssAddFromLibrary !== 'function') return null;
+  if (!slShown(e) || !slRunnable(e) || typeof ssAddFromLibrary !== 'function') return null;   // 관리자 전용 전략은 관리자만 (slShown)
   const arg = e.preset
     ? { n: e.n, name: e.name, rules: e.rules, preset: { type: e.preset.type, params: Object.assign({}, e.preset.params) } }
     : { n: e.n, name: e.name, rules: e.rules, code: e.code };
@@ -3752,7 +3760,6 @@ function slTry(e) {
 
 function slBuild() {
   if (SLU.el) return SLU.el;
-  const ready = SS_LIBRARY.filter(slRunnable).length;
   const el = document.createElement('div');
   el.className = 'ss-lib';
   el.hidden = true;
@@ -3763,7 +3770,7 @@ function slBuild() {
     + '<div class="ss-lib-scroll"><div class="ss-lib-head"><div class="ss-lib-bar">'
     + '<span class="ss-lib-leg"><i class="st"></i>전략 <i class="spy"></i>SPY · 로그 · <span class="ss-lib-span"></span></span>'
     + '<nav class="ss-lib-pager" aria-label="쪽 넘기기"></nav>'
-    + '<span class="ss-lib-cnt">' + ready + '/' + SS_LIBRARY.length + ' 백테스트됨 · 규칙은 ⓘ</span></div>'
+    + '<span class="ss-lib-cnt"></span></div>'
     + '<input type="search" class="ss-lib-q" autocomplete="off" spellcheck="false" placeholder="전략 찾기 — 이름·태그·규칙 낱말…" aria-label="전략 찾기"></div>'
     + '<p class="ss-lib-none" hidden>찾는 전략이 없습니다 — 다른 낱말로 찾아보세요.</p>'
     + '<div class="ss-lib-cards"></div></div></div>';
@@ -3774,7 +3781,7 @@ function slBuild() {
     const t = ev.target;
     if (t === el || t.closest('.ss-lib-close')) { ssLibraryClose(); return; }
     const tr = t.closest('[data-try]');
-    if (tr) { const e = SS_LIBRARY.find((x) => x.n === +tr.getAttribute('data-try')); if (e) slTry(e); return; }
+    if (tr) { const e = slVisible().find((x) => x.n === +tr.getAttribute('data-try')); if (e) slTry(e); return; }
     const pg = t.closest('[data-page]');
     if (pg && !pg.disabled) { SLU.page = +pg.getAttribute('data-page'); slRenderPage(true); }
   });
@@ -3821,6 +3828,7 @@ function ssLibraryOpen() {
   const B = slBase();
   const span = el.querySelector('.ss-lib-span');
   if (span) span.textContent = B && B.grid.length ? B.grid[0].key.slice(0, 4) + '–' + B.grid[B.grid.length - 1].key.slice(0, 4) : '';
+  slCount();
   if (el.hidden) {
     SLU.back = document.activeElement;
     el.hidden = false;
@@ -3858,7 +3866,29 @@ function ssLibraryFromHash() {
   if (!m) return;
   slDropHash();
   const e = SS_LIBRARY.find((x) => x.n === +m[1]);
-  if (e && slRunnable(e) && DS.days) slTry(e);
+  if (!e || !slRunnable(e) || !DS.days) return;
+  if (e.adm && !slAdmin()) {   // 관리자 전용 — 관리자 확인이 아직이면 끝난 뒤 한 번(관리자일 때만) · 아니면 아무것도 안 함
+    if (typeof window !== 'undefined' && window.dcAdmin && typeof window.dcAdmin.state === 'function' && window.dcAdmin.state() === null) window.dcAdmin.when(() => slTry(e));
+    return;
+  }
+  slTry(e);
+}
+// 라이브러리 창 위 개수 칸: 보이는 전략 중 백테스트되는 것 / 보이는 전략 (관리자 전용은 관리자일 때만 셈)
+function slCount() {
+  const el = SLU.el && SLU.el.querySelector('.ss-lib-cnt');
+  if (!el) return;
+  const vis = slVisible();
+  el.textContent = vis.filter(slRunnable).length + '/' + vis.length + ' 백테스트됨 · 규칙은 ⓘ';
+}
+// 관리자 확인이 창을 연 뒤에 끝나거나(확인 중 → 관리자) 로그아웃하면 열린 창을 다시 그림
+function slAdminChanged() {
+  if (!SLU.el || SLU.el.hidden) return;
+  slCount();
+  if (slBase()) slRenderPage(false);
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('dc-auth', () => setTimeout(slAdminChanged, 0));
+  if (window.dcAdmin && typeof window.dcAdmin.when === 'function') window.dcAdmin.when(slAdminChanged);
 }
 
 /* ═══ 40-state.js ═══ */
@@ -5076,7 +5106,8 @@ function ssChartUpdate() {
         layout: { padding: { right: window.innerWidth <= 600 ? 50 : 140, left: 26, bottom: 12 } },
         plugins: { legend: { display: false }, tooltip: { enabled: false, external: ssExternalTip } },
         scales: {
-          x: { ticks: { font: { size: 10, family: SS_MONO }, maxTicksLimit: window.innerWidth <= 600 ? 6 : 10, maxRotation: 0, callback: function (v) { const d = this.getLabelForValue(v); return d ? d.slice(0, 7) : ''; } } },
+          // 가로 눈금 수: 좁은 휴대폰(≤ 420px)은 4개 · 글자 사이 8px — 예전 6개는 356px 화면에서 '2009-122013-06…'처럼 붙어 보였음(2026-12-09)
+          x: { ticks: { font: { size: 10, family: SS_MONO }, maxTicksLimit: window.innerWidth <= 420 ? 4 : window.innerWidth <= 600 ? 6 : 10, autoSkipPadding: 8, maxRotation: 0, callback: function (v) { const d = this.getLabelForValue(v); return d ? d.slice(0, 7) : ''; } } },
           y: { ticks: { font: { family: SS_MONO, size: 10 }, maxTicksLimit: SS_Y_TICKS, callback: (v) => ssMoneyAxis(v) },
             afterBuildTicks: (scale) => {
               if (!S.log) return;
@@ -6426,9 +6457,12 @@ function ssOpenCp(trig) {
      예전과 같은 분기 번호(S.e·S.x)로, 그 밖의 날이면 정확한 날짜(S.ed·S.xd — 달력으로 고른 것과 같은 계산)로 적음
      → 분기 경계에서는 숫자·공유 링크·저장값이 예전과 똑같고, 청산이 맨 끝(최신)이면 다음 날 자료가 붙어도 최신을 따라감
    · 손잡이를 누른 뒤 ←·→ = 그 손잡이 하루(거래일)씩 · Shift+←·→ / PageUp·PageDown = 한 분기(63거래일)씩 · Home·End = 끝까지
-     막대(손잡이 밖)를 누른 뒤 ←·→ = 둘 다 하루씩 · ◀▶ = 둘 다 한 분기씩 (둘 다 분기 경계면 예전처럼 분기 번호로) */
+     막대(손잡이 밖)를 누른 뒤 ←·→ = 둘 다 하루씩 · ◀▶ = 둘 다 한 분기씩 (둘 다 분기 경계면 예전처럼 분기 번호로)
+   · 2026-12-09 손가락: 막대 어디를 눌러도 가장 가까운 손잡이 하나만(채운 막대로 둘을 같이 끄는 것은 마우스만) · 날짜 글자를 눌러도 달력
+     · 손가락이 닿는 곳(pointer: coarse)은 막대·손잡이를 크게 (stratsim.css) */
 
 const SS_STEP_Q = 63;   // 한 분기 거래일 수 (SS_PERIOD_DAYS.quarterly 와 같음) — Shift+화살표 · ◀▶ 한 걸음(정확한 날짜일 때)
+const SS_TOUCH_GRAB = 28;   // 손가락: 손잡이 가운데에서 이만큼(px) 안을 누르면 '잡기'(그 자리에서 이어 끌기) · 밖이면 가까운 손잡이가 누른 곳으로
 
 // 지금 S 가 가리키는 진입·청산 (ssRender 첫머리와 같은 정리 규칙 — S 는 바꾸지 않음)
 //   41-render.js 는 과최적화 탐색기 계산 해시(scripts/stratsim_fit.cjs HASH_FILES)에 들어가 고치면 탐색기 표 전체를 다시 계산하므로 같은 규칙을 여기 따로 둠
@@ -6476,24 +6510,21 @@ const ssPeriodUI = {
     this.sync();
     const el = this.el;
     const track = (move) => {
-      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up); };
+      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
       document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
-      document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up);
     };
-    // 손잡이 끌기 (진입 ≤ 청산 − 1 거래일)
+    // 손잡이 끌기 — 마우스 (진입 ≤ 청산 − 1 거래일) · 손가락은 아래 touchStart (막대 어디를 눌러도 가까운 손잡이)
     this.th.forEach((t, k) => {
       const start = (ev) => {
         ev.preventDefault();
         this.sync();
         const rect = el.getBoundingClientRect();
         track((e2) => {
-          const cx = e2.touches ? e2.touches[0].clientX : e2.clientX;
-          const v = this.toVal((cx - rect.left) / rect.width * 100);
+          const v = this.toVal((e2.clientX - rect.left) / rect.width * 100);
           if (k === 0) this.set(Math.min(v, this.xi - 1), this.xi, 'e'); else this.set(this.ei, Math.max(v, this.ei + 1), 'x');
         });
       };
       t.addEventListener('mousedown', start);
-      t.addEventListener('touchstart', start, { passive: false });
       // 손잡이 키: 그 손잡이만 하루씩 · Shift / PageUp·PageDown 한 분기씩 · Home·End 끝까지
       t.addEventListener('keydown', (ev) => {
         const big = ev.shiftKey || ev.key === 'PageUp' || ev.key === 'PageDown';
@@ -6506,22 +6537,59 @@ const ssPeriodUI = {
         else this.set(this.ei, ev.key === 'Home' ? this.ei + 1 : ev.key === 'End' ? this.max : Math.max(this.xi + n, this.ei + 1), 'x', true);
       });
     });
-    // 채운 막대 끌기 = 둘이 같이 (거래일 수 유지 · % 로 따라감)
+    // 채운 막대 끌기 = 둘이 같이 (거래일 수 유지 · % 로 따라감) — 마우스만
     const fillStart = (ev) => {
       ev.preventDefault();
       this.sync();
-      const rect = el.getBoundingClientRect(), x0 = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      const rect = el.getBoundingClientRect(), x0 = ev.clientX;
       const span = this.xi - this.ei, p0 = this.toPct(this.ei);
       track((e2) => {
-        const cx = e2.touches ? e2.touches[0].clientX : e2.clientX;
-        let ne = this.toVal(p0 + (cx - x0) / rect.width * 100), nx = ne + span;
+        let ne = this.toVal(p0 + (e2.clientX - x0) / rect.width * 100), nx = ne + span;
         if (ne < 0) { ne = 0; nx = span; }
         if (nx > this.max) { nx = this.max; ne = this.max - span; }
         this.set(ne, nx, null);
       });
     };
     this.fill.addEventListener('mousedown', fillStart);
-    this.fill.addEventListener('touchstart', fillStart, { passive: false });
+    // 손가락 (2026-12-09 건의 게시판 버그 신고 — 아이폰에서 '날짜가 22년도 또는 09년도로만 됨'):
+    //   예전엔 18px 손잡이만 손잡이 끌기였고 그 옆 채운 막대를 잡으면 둘이 같이 움직였음 → 손가락이 조금만 빗나가도 막대를 잡아
+    //   청산이 맨 끝(기본)이면 오른쪽으로 못 가 진입이 2009년에 붙어 있고, 왼쪽으로 끌면 청산까지 2022년쯤으로 밀렸음
+    //   지금: 막대(높이 전체) 어디를 눌러도 가로로 가장 가까운 손잡이 하나만 움직임 · 손잡이 가까이(SS_TOUCH_GRAB px 안)를 누르면
+    //   그 자리에서 이어 끌고(누르는 순간 튀지 않음), 멀리 누르면 그 손잡이가 누른 곳으로 옴 · 두 손잡이가 겹쳐 있으면 처음 끄는 방향으로 고름
+    //   (둘을 같이 옮기기는 ◀▶ · 정확한 날은 날짜·달력 단추)
+    const touchStart = (ev) => {
+      if (!ev.changedTouches || !ev.changedTouches.length || (ev.touches && ev.touches.length > 1)) return;   // 두 손가락째는 무시(첫 손가락이 끄는 중)
+      if (ev.target.closest && ev.target.closest('.ss-td')) return;   // 손잡이 위 날짜·달력 단추(이 막대 안에 들어 있음)는 그대로 눌리게
+      ev.preventDefault();   // 눌린 뒤 따라오는 마우스·click 흉내(트랙 누르기 등)와 스크롤을 막음
+      this.sync();
+      const tc = ev.changedTouches[0], rect = el.getBoundingClientRect(), w = rect.width || 1;
+      const px = (i) => rect.left + this.toPct(i) / 100 * w;
+      const pE = px(this.ei), pX = px(this.xi), x0 = tc.clientX;
+      const dE = Math.abs(x0 - pE), dX = Math.abs(x0 - pX);
+      // k: 0 진입 · 1 청산 · null = 두 손잡이가 겹친 곳을 잡음(처음 움직인 방향으로) · 겹친 손잡이에서 먼 곳은 누른 쪽(왼쪽 = 진입 · 오른쪽 = 청산)
+      const k = Math.abs(pE - pX) < 2 ? (dE <= SS_TOUCH_GRAB ? null : x0 > pX ? 1 : 0) : dE < dX ? 0 : dE > dX ? 1 : x0 > pX ? 1 : 0;
+      const st = { id: tc.identifier, k, off: 0 };
+      const near = (kk) => Math.abs(x0 - (kk === 0 ? pE : pX)) <= SS_TOUCH_GRAB;
+      const go = (cx) => {
+        if (st.k == null) { if (Math.abs(cx - x0) < 3) return; st.k = cx > x0 ? 1 : 0; st.off = x0 - (st.k === 0 ? pE : pX); }
+        const v = this.toVal((cx - st.off - rect.left) / w * 100);
+        if (st.k === 0) this.set(Math.min(v, this.xi - 1), this.xi, 'e'); else this.set(this.ei, Math.max(v, this.ei + 1), 'x');
+      };
+      if (k != null) {
+        if (near(k)) st.off = x0 - (k === 0 ? pE : pX);   // 손잡이를 잡음 — 누른 자리와 손잡이 가운데의 차이를 유지
+        else go(x0);                                       // 먼 곳 — 그 손잡이를 누른 곳으로
+      }
+      const pick = (e2) => { const L = e2.changedTouches || []; for (let i = 0; i < L.length; i++) if (L[i].identifier === st.id) return L[i]; return null; };
+      const move = (e2) => { const t = pick(e2); if (!t) return; e2.preventDefault(); go(t.clientX); };
+      const end = (e2) => {
+        if (!pick(e2)) return;
+        document.removeEventListener('touchmove', move); document.removeEventListener('touchend', end); document.removeEventListener('touchcancel', end);
+        if (this.raf) { this.cancel(); ssChanged(); }   // 끄는 동안 미뤄 둔 계산을 바로
+      };
+      document.addEventListener('touchmove', move, { passive: false });
+      document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+    };
+    el.addEventListener('touchstart', touchStart, { passive: false });
     // 트랙 누르기 = 가까운 손잡이를 그리로
     el.querySelector('.ss-rtrack').addEventListener('click', (ev) => {
       this.sync();
@@ -6540,6 +6608,9 @@ const ssPeriodUI = {
     this.pl = pl; this.pr = pr;
     root.querySelector('#ss-pick-e').addEventListener('click', (ev) => ssDatePick.open('e', ev.currentTarget));
     root.querySelector('#ss-pick-x').addEventListener('click', (ev) => ssDatePick.open('x', ev.currentTarget));
+    // 날짜 글자를 눌러도 같은 달력 (2026-12-09 — 휴대폰에서 작은 달력 단추를 못 찾고 손잡이로만 맞추려다 생긴 버그 신고 · 손가락으로는 하루 단위로 맞추기 어려움)
+    root.querySelector('#ss-de').addEventListener('click', () => ssDatePick.open('e', root.querySelector('#ss-pick-e')));
+    root.querySelector('#ss-dx').addEventListener('click', () => ssDatePick.open('x', root.querySelector('#ss-pick-x')));
     window.addEventListener('resize', () => this.layout());
   },
   // 거래일 위치 ↔ 막대 % — 오늘에서 먼 날일수록 촘촘한 로그 눈금 (예전 분기 눈금과 같은 모양)
@@ -6749,7 +6820,8 @@ const ssDatePick = {
     });
     // 바깥을 누르면 닫음 — 단, 연도·월 고르기 목록(.cs-menu)은 사이트 공통 고르기([CSEL])가 <body> 끝에 따로 띄우므로 '안'으로 봄
     // (예전: 목록에서 연도를 누르는 순간 달력이 닫혀 연도·월을 바꿀 수 없었음)
-    this._dd = (e) => { const t = e.target; if (this.st && !this.st.pop.contains(t) && t !== this.st.trig && !this.st.trig.contains(t) && !(t.closest && t.closest('.cs-menu'))) this.close(); };
+    //   날짜 글자(같은 줄 .ss-tdr)도 '단추'로 봄 — 열린 채 다시 누르면 닫히게(달력 단추와 같음)
+    this._dd = (e) => { const t = e.target, tr = this.st && (this.st.trig.closest('.ss-tdr') || this.st.trig); if (this.st && !this.st.pop.contains(t) && !tr.contains(t) && !(t.closest && t.closest('.cs-menu'))) this.close(); };
     this._kd = (e) => { if (e.key === 'Escape') this.close(); };
     this._rp = () => { if (this.st) this.pos(this.st.pop, this.st.trig); };
     this._sc = (e) => {
@@ -7672,6 +7744,8 @@ function ssShellHtml() {
     + '<div class="ss-td" id="ss-tdx"><span>청산</span><div class="ss-tdr"><b id="ss-dx">—</b><button type="button" class="ss-ibtn" id="ss-pick-x" title="청산일 정확히 고르기" aria-label="청산일 정확히 고르기">' + SS_SVG.cal + '</button></div></div>'
     + '<div class="ss-th" data-h="e" role="slider" aria-label="진입" title="끌어서 진입일 옮기기 · 누른 뒤 ←·→ 하루씩 · Shift+←·→ 한 분기씩"></div><div class="ss-th" data-h="x" role="slider" aria-label="청산" title="끌어서 청산일 옮기기 · 누른 뒤 ←·→ 하루씩 · Shift+←·→ 한 분기씩"></div></div>'
     + '<button type="button" class="ss-play" id="ss-play-r" aria-pressed="false" title="한 분기씩 앞으로 · 재생">▶</button></div>'
+    // 손가락이 닿는 화면에서만 보이는 한 줄 (stratsim.css — pointer: coarse) · 2026-12-09 휴대폰 날짜 설정 버그 신고
+    + '<p class="ss-phint" id="ss-phint">손잡이를 끌거나 <b>날짜를 눌러 달력</b>에서 고르세요 · ◀ ▶ 는 기간을 통째로 한 분기씩 옮겨요(다시 누르면 멈춤)</p>'
     + '</section></div>';
 }
 function ssPanelShell() {
