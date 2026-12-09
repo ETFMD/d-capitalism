@@ -61,6 +61,8 @@ function ssShellHtml() {
     + '<div class="ss-td" id="ss-tdx"><span>청산</span><div class="ss-tdr"><b id="ss-dx">—</b><button type="button" class="ss-ibtn" id="ss-pick-x" title="청산일 정확히 고르기" aria-label="청산일 정확히 고르기">' + SS_SVG.cal + '</button></div></div>'
     + '<div class="ss-th" data-h="e" role="slider" aria-label="진입" title="끌어서 진입일 옮기기 · 누른 뒤 ←·→ 하루씩 · Shift+←·→ 한 분기씩"></div><div class="ss-th" data-h="x" role="slider" aria-label="청산" title="끌어서 청산일 옮기기 · 누른 뒤 ←·→ 하루씩 · Shift+←·→ 한 분기씩"></div></div>'
     + '<button type="button" class="ss-play" id="ss-play-r" aria-pressed="false" title="한 분기씩 앞으로 · 재생">▶</button></div>'
+    // 손가락이 닿는 화면에서만 보이는 한 줄 (stratsim.css — pointer: coarse) · 2026-12-09 휴대폰 날짜 설정 버그 신고
+    + '<p class="ss-phint" id="ss-phint">손잡이를 끌거나 <b>날짜를 눌러 달력</b>에서 고르세요 · ◀ ▶ 는 기간을 통째로 한 분기씩 옮겨요(다시 누르면 멈춤)</p>'
     + '</section></div>';
 }
 function ssPanelShell() {

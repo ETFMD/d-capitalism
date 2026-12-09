@@ -3990,6 +3990,96 @@ def stratsim_check(br, base, fail, ignorable):
             c = pg.evaluate(SS_GOLD_JS)['cfg']
             if len(c) != 1 or c[0][3] or c[0][4] or c[0][1] is None:
                 fail('strategy-simulator', '라이브러리 써 보기 결과 이상: %s' % c)
+        # 2-1) 관리자 전용 라이브러리 (2026-12-09 사용자 결정): #43 TQQQ SMA 200 · #45 SOXL SMA 160 · #46 TECL SMA 250 · #47 SPXL SMA 200 —
+        #      관리자 아님 = 카드·검색·개수 칸·주소 #add-N 어디에도 없음 / 관리자(검사용 탭 __dcAdminTest — [ADMIN] 잠금만 풂) = 첫 쪽 9sig 바로 뒤 차례대로 · 검색 · #add-45 로 담김
+        try:
+            ADM = [43, 45, 46, 47]
+            LJ = "() => ({ cards: [...document.querySelectorAll('.ss-lib-card')].map(c => +c.dataset.n), cnt: (document.querySelector('.ss-lib-cnt') || {}).textContent || '', badge: [...document.querySelectorAll('.ss-lib-card .ss-lib-adm')].map(b => +b.closest('.ss-lib-card').dataset.n) })"
+            tot = {}
+            for adm in (False, True):
+                lp = ctx.new_page()
+                if adm:
+                    lp.add_init_script('window.__dcAdminTest = 1;')
+                lp.goto(base + 'strategy-simulator/', wait_until='load'); lp.wait_for_function('() => window.SSM && SSM.ready()', timeout=60000)
+                lp.evaluate("() => { for (const k of Object.keys(localStorage)) if (k.startsWith('dc_ss_')) localStorage.removeItem(k); }")
+                lp.click('#ss-libbtn'); lp.wait_for_timeout(1000)
+                a = lp.evaluate(LJ)
+                lp.fill('.ss-lib-q', 'SMA 160'); lp.wait_for_timeout(300); b = lp.evaluate(LJ)
+                lp.fill('.ss-lib-q', 'SPXL'); lp.wait_for_timeout(300); c2 = lp.evaluate(LJ)
+                lp.goto(base + 'strategy-simulator/#add-45', wait_until='load'); lp.wait_for_function('() => window.SSM && SSM.ready()', timeout=60000); lp.wait_for_timeout(1500)
+                sv = lp.evaluate("() => SSM.S.saved.map(c => c.name)")
+                m = re.match(r'(\d+)/(\d+)', a['cnt'])
+                tot[adm] = int(m.group(2)) if m else -1
+                if adm:
+                    if a['cards'][:5] != [42] + ADM or a['badge'] != ADM or 45 not in b['cards'] or 47 not in c2['cards'] or 'SOXL SMA 160' not in sv:
+                        fail('strategy-simulator', '관리자 전용 라이브러리(관리자): 첫 쪽 %s · \'관리자만\' 표시 %s · 검색 SMA 160 %s · SPXL %s · #add-45 %s · 개수 %r' % (a['cards'], a['badge'], b['cards'], c2['cards'], sv, a['cnt']))
+                elif any(k in a['cards'] + b['cards'] + c2['cards'] for k in ADM) or 'SOXL SMA 160' in sv:   # sv: 같은 브라우저의 앞 단계가 담은 전략이 남아 있을 수 있어 이름으로
+                    fail('strategy-simulator', '관리자 전용 라이브러리가 관리자 아닌 방문자에게 보임: 첫 쪽 %s · 검색 SMA 160 %s · SPXL %s · #add-45 %s · 개수 %r' % (a['cards'], b['cards'], c2['cards'], sv, a['cnt']))
+                lp.evaluate("() => { for (const k of Object.keys(localStorage)) if (k.startsWith('dc_ss_')) localStorage.removeItem(k); }")
+                lp.close()
+            if tot.get(True, -1) < 40 or tot.get(False) != tot.get(True) - len(ADM):
+                fail('strategy-simulator', '라이브러리 개수 칸: 관리자 아님 %s · 관리자 %s (관리자 아님 = 관리자 − 4 여야)' % (tot.get(False), tot.get(True)))
+        except Exception as e:
+            fail('strategy-simulator', '관리자 전용 라이브러리 검사 실패: %s' % str(e)[:200])
+        # 2-2) 손가락(휴대폰 · 2026-12-09 건의 게시판 버그 신고 '아이폰에서 날짜가 22년도 또는 09년도로만 됨'):
+        #      손잡이 옆 채운 막대를 잡고 끌어도 가까운 손잡이 하나만 움직임(예전: 둘이 같이 — 청산이 끝이면 진입이 꼼짝 안 함) · 막대 아래쪽 끝을 눌러도 손잡이 ·
+        #      청산 가까이 → 청산만 · 먼 곳 누르기 = 가까운 손잡이가 그리로 · 날짜 글자 누르기 = 달력 · 손잡이 24px · 안내 한 줄 보임
+        try:
+            mctx = br.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=3, is_mobile=True, has_touch=True, locale='ko-KR')
+            mctx.route(TRACK_RE, lambda r: r.fulfill(status=200, content_type='application/javascript', body=''))
+            mctx.add_init_script('window.__dcNoMemorial = true;')
+            mp = mctx.new_page()
+            cdp = mctx.new_cdp_session(mp)
+            MS = "() => ({ ei: +document.querySelectorAll('#ss-range .ss-th')[0].getAttribute('aria-valuenow'), xi: +document.querySelectorAll('#ss-range .ss-th')[1].getAttribute('aria-valuenow'), ed: SSM.S.ed, xd: SSM.S.xd, de: document.getElementById('ss-de').textContent, dx: document.getElementById('ss-dx').textContent })"
+            def mfresh():   # 저장된 화면 상태를 지우고 기본(진입 2009-12-31 · 청산 최신)으로 다시 엶
+                mp.evaluate("() => { for (const k of Object.keys(localStorage)) if (k.startsWith('dc_ss_')) localStorage.removeItem(k); }")
+                mp.goto(base + 'strategy-simulator/', wait_until='load'); mp.wait_for_function('() => window.SSM && SSM.ready()', timeout=60000)
+                mp.evaluate("() => { document.getElementById('ss-range').scrollIntoView({ block: 'center' }); }"); mp.wait_for_timeout(300)
+                return mp.evaluate(MS)
+            def mbox(sel): return mp.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }", sel)
+            def mt(t, x, y): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': y}]})
+            def mdrag(x0, y0, x1):
+                mt('touchStart', x0, y0)
+                for i in range(1, 9):
+                    mt('touchMove', x0 + (x1 - x0) * i / 8, y0); mp.wait_for_timeout(25)
+                mt('touchEnd', x1, y0); mp.wait_for_timeout(500)
+                return mp.evaluate(MS)
+            mp.goto(base + 'strategy-simulator/', wait_until='load'); mp.wait_for_function('() => window.SSM && SSM.ready()', timeout=60000)
+            s0 = mfresh(); te, rg = mbox('#ss-range .ss-th[data-h="e"]'), mbox('#ss-range')
+            cx, cy = te[0] + te[2] / 2, te[1] + te[3] / 2
+            mbad = []
+            if te[2] < 23 or rg[3] < 40:
+                mbad.append('손가락 화면 손잡이·막대가 작음 손잡이 %.0fpx · 막대 높이 %.0fpx' % (te[2], rg[3]))
+            r0 = mdrag(cx + 10, cy, cx + 10)   # 손잡이 가까이를 톡 누르기만 = 그대로(누르는 순간 손잡이가 튀지 않음)
+            if r0 != s0:
+                mbad.append('진입 손잡이 바로 옆을 누르기만 했는데 날짜가 바뀜 %s → %s' % (s0, r0))
+            mfresh(); r1 = mdrag(cx + 14, cy, cx + 54)
+            if not (r1['ei'] > s0['ei'] and r1['xi'] == s0['xi']):
+                mbad.append('진입 손잡이 옆(채운 막대)을 잡고 오른쪽으로 끌었는데 진입만 움직이지 않음 %s → %s' % (s0, r1))
+            mfresh(); r2 = mdrag(cx, rg[1] + rg[3] - 3, cx + 40)
+            if not (r2['ei'] > s0['ei'] and r2['xi'] == s0['xi']):
+                mbad.append('막대 아래쪽 끝을 눌러 끌었는데 진입이 안 움직임 %s' % r2)
+            mfresh(); r3 = mdrag(rg[0] + rg[2] * 0.92, cy, rg[0] + rg[2] * 0.8)
+            if not (r3['xi'] < s0['xi'] and r3['ei'] == s0['ei']):
+                mbad.append('청산 가까이를 잡고 왼쪽으로 끌었는데 청산만 움직이지 않음 %s' % r3)
+            mfresh(); r4 = mdrag(rg[0] + rg[2] * 0.15, cy, rg[0] + rg[2] * 0.15)
+            if not (r4['ei'] < s0['ei'] and r4['xi'] == s0['xi']):
+                mbad.append('먼 곳(왼쪽 15%%)을 눌렀는데 진입 손잡이가 그리로 안 옴 %s' % r4)
+            mfresh(); mp.tap('#ss-de'); mp.wait_for_timeout(400)
+            c1 = mp.evaluate("() => !!document.querySelector('.ss-dcal') && document.getElementById('ss-pick-e').classList.contains('open')")
+            mp.tap('#ss-de'); mp.wait_for_timeout(400)
+            c2 = mp.evaluate("() => !document.querySelector('.ss-dcal')")
+            hint = mp.evaluate("() => { const h = document.getElementById('ss-phint'); return !!h && getComputedStyle(h).display !== 'none' && h.getBoundingClientRect().height > 10; }")
+            if not (c1 and c2):
+                mbad.append('날짜 글자를 눌러 달력 열기·닫기 이상 열림 %s · 다시 눌러 닫힘 %s' % (c1, c2))
+            if not hint:
+                mbad.append('손가락 화면 안내 한 줄(.ss-phint)이 안 보임')
+            for b in mbad:
+                fail('strategy-simulator', '휴대폰 기간 슬라이더: ' + b)
+            mp.evaluate("() => { for (const k of Object.keys(localStorage)) if (k.startsWith('dc_ss_')) localStorage.removeItem(k); }")
+            mctx.close()
+        except Exception as e:
+            fail('strategy-simulator', '휴대폰 기간 슬라이더 검사 실패: %s' % str(e)[:200])
         # 3) 분석 표
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         pg.click('#ss-an-open'); pg.wait_for_timeout(6000)

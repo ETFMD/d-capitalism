@@ -191,6 +191,32 @@ for (const kind of ['9sig', 'sma']) {
     if (sp.length !== 1 || sp[0].n !== 47 || sp[0].tag !== 'picked' || !sp[0].preset || sp[0].preset.type !== 'sma' || JSON.stringify(sp[0].preset.params) !== JSON.stringify(SPP)) fail("라이브러리 'SPXL SMA 200' 프리셋 없음·이상: " + JSON.stringify(sp));
     n++;
     if (all.findIndex((e) => e.n === 47) !== all.findIndex((e) => e.n === 46) + 1) fail("라이브러리 'SPXL SMA 200'(#47)은 'TECL SMA 250'(#46) 바로 뒤(첫 쪽)");
+    // 관리자 전용 (2026-12-09 사용자 결정): #43 TQQQ SMA 200 · #45 SOXL SMA 160 · #46 TECL SMA 250 · #47 SPXL SMA 200 만 adm —
+    //  관리자 아님(window.dcAdmin 없음·ok() false·확인 중)이면 목록·검색·써 보기에 없음 · 관리자면 있음(차례 그대로)
+    n++;
+    const adm = all.filter((e) => e.adm).map((e) => e.n + ' ' + e.name).join(' · ');
+    if (adm !== '43 TQQQ SMA 200 · 45 SOXL SMA 160 · 46 TECL SMA 250 · 47 SPXL SMA 200') fail('라이브러리 관리자 전용(adm) 목록 이상: ' + adm);
+    const vis = (st, q) => {
+      lctx.window.dcAdmin = st === undefined ? undefined : { ok: () => st === true, state: () => st, when() {} };
+      vm.runInContext('SLU.q = ' + JSON.stringify(q || '') + ';', lctx);
+      return vm.runInContext('slFiltered().map((e) => e.n)', lctx);
+    };
+    const tried = [];
+    lctx.ssAddFromLibrary = (a) => { tried.push(a.n); return 'id' + a.n; };
+    for (const [st, q, want, lab] of [[undefined, '', false, 'dcAdmin 없음'], [false, '', false, '관리자 아님'], [null, '', false, '확인 중'], [true, '', true, '관리자'],
+      [false, 'SMA 160', false, '관리자 아님 · 검색'], [true, 'SMA 160', true, '관리자 · 검색']]) {
+      const got = vis(st, q), has = [43, 45, 46, 47].filter((k) => got.includes(k));
+      n++;
+      if (want ? (q ? !got.includes(45) : has.length !== 4 || got.indexOf(47) !== got.indexOf(46) + 1) : has.length) fail('라이브러리 관리자 전용 보이기 이상(' + lab + '): ' + JSON.stringify(got.slice(0, 12)));
+      if (!q) { n++; if (!want && got.length !== all.length - 4) fail('라이브러리 관리자 아님 목록 수 ' + got.length + ' (전체 ' + all.length + ' − 4)'); }
+    }
+    vis(false, '');
+    vm.runInContext('slTry(SS_LIBRARY.find((e) => e.n === 45)); slTry(SS_LIBRARY.find((e) => e.n === 42));', lctx);
+    vis(true, '');
+    vm.runInContext('slTry(SS_LIBRARY.find((e) => e.n === 45));', lctx);
+    n++;
+    if (tried.join() !== '42,45') fail('관리자 전용 써 보기: 관리자 아니면 #45 안 들어가고 #42 는 들어가야 · 관리자면 #45 들어가야 — ' + tried.join());
+    lctx.window.dcAdmin = undefined; vm.runInContext("SLU.q = '';", lctx);
     // 과최적화 탐색기 1위 프리셋 (2026-11-29 사용자 결정): SMA #33~38 = SMA 탐색기 표와 같은 조건(현금 이자·거래 비용·양도세·원천징수) ·
     //  9sig #27~32 = 9sig 탐색기와 같은 조건 · 같은 설정이 탐색기 표에 있으면 써 보기 숫자 = 표 (연평균 소수 넷째 자리까지)
     const FD = { sma: JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'stratsim', 'fit-sma.json'), 'utf8')), '9sig': JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'stratsim', 'fit-9sig.json'), 'utf8')) };

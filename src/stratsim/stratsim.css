@@ -177,7 +177,10 @@ html[data-theme="light"] .ss-isel { color-scheme: light; }
 .ss-td { position: absolute; bottom: 34px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; }
 .ss-td > span { font-size: 11px; color: var(--text3); }
 .ss-tdr { display: inline-flex; align-items: center; gap: 4px; }
-.ss-tdr b { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text); }
+.ss-tdr b { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; }   /* 눌러도 달력 (45-period.js) */
+@media (hover: hover) { .ss-tdr b:hover { color: var(--accent); } }   /* 손가락 화면은 누른 뒤 색이 남지 않게 */
+.ss-phint { display: none; margin: 8px 2px 0; font-size: 11.5px; line-height: 1.5; color: var(--text3); }
+.ss-phint b { font-weight: 600; color: var(--text2); }
 
 /* 왼쪽에서 열리는 패널 */
 .ss-panel { position: fixed; inset: 0 auto 0 0; z-index: 1000; pointer-events: none; }
@@ -400,4 +403,17 @@ html[data-theme="light"] .ss-ov { background: rgba(25,31,40,.38); }
   .ss-presize { display: none; }
   .ss-modal { padding: 14px; }
   .ss-code { height: 260px; }
+}
+/* 손가락이 닿는 화면 (2026-12-09 휴대폰 날짜 설정 버그 신고): 막대 높이 44px · 손잡이 24px · ◀▶ 와 사이 14px(끝에 놓인 손잡이가 단추에 겹치지 않게)
+   · 날짜 글자에 점선 밑줄(누르면 달력) · 안내 한 줄 — 600px 아래 규칙(.ss-period gap 6px)보다 뒤에 둠 */
+@media (pointer: coarse) {
+  .ss-period { gap: 14px; }
+  .ss-range2 { height: 44px; }
+  .ss-rtrack { top: 20px; }
+  .ss-rfill { top: 19px; }
+  .ss-th { top: 10px; width: 24px; height: 24px; margin-left: -12px; }
+  .ss-td { bottom: 46px; }
+  .ss-play { width: 36px; height: 34px; margin-bottom: 5px; }
+  .ss-tdr b { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--text3); }
+  .ss-phint { display: block; }
 }

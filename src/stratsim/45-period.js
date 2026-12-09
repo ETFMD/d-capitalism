@@ -4,9 +4,12 @@
      예전과 같은 분기 번호(S.e·S.x)로, 그 밖의 날이면 정확한 날짜(S.ed·S.xd — 달력으로 고른 것과 같은 계산)로 적음
      → 분기 경계에서는 숫자·공유 링크·저장값이 예전과 똑같고, 청산이 맨 끝(최신)이면 다음 날 자료가 붙어도 최신을 따라감
    · 손잡이를 누른 뒤 ←·→ = 그 손잡이 하루(거래일)씩 · Shift+←·→ / PageUp·PageDown = 한 분기(63거래일)씩 · Home·End = 끝까지
-     막대(손잡이 밖)를 누른 뒤 ←·→ = 둘 다 하루씩 · ◀▶ = 둘 다 한 분기씩 (둘 다 분기 경계면 예전처럼 분기 번호로) */
+     막대(손잡이 밖)를 누른 뒤 ←·→ = 둘 다 하루씩 · ◀▶ = 둘 다 한 분기씩 (둘 다 분기 경계면 예전처럼 분기 번호로)
+   · 2026-12-09 손가락: 막대 어디를 눌러도 가장 가까운 손잡이 하나만(채운 막대로 둘을 같이 끄는 것은 마우스만) · 날짜 글자를 눌러도 달력
+     · 손가락이 닿는 곳(pointer: coarse)은 막대·손잡이를 크게 (stratsim.css) */
 
 const SS_STEP_Q = 63;   // 한 분기 거래일 수 (SS_PERIOD_DAYS.quarterly 와 같음) — Shift+화살표 · ◀▶ 한 걸음(정확한 날짜일 때)
+const SS_TOUCH_GRAB = 28;   // 손가락: 손잡이 가운데에서 이만큼(px) 안을 누르면 '잡기'(그 자리에서 이어 끌기) · 밖이면 가까운 손잡이가 누른 곳으로
 
 // 지금 S 가 가리키는 진입·청산 (ssRender 첫머리와 같은 정리 규칙 — S 는 바꾸지 않음)
 //   41-render.js 는 과최적화 탐색기 계산 해시(scripts/stratsim_fit.cjs HASH_FILES)에 들어가 고치면 탐색기 표 전체를 다시 계산하므로 같은 규칙을 여기 따로 둠
@@ -54,24 +57,21 @@ const ssPeriodUI = {
     this.sync();
     const el = this.el;
     const track = (move) => {
-      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up); };
+      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
       document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
-      document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up);
     };
-    // 손잡이 끌기 (진입 ≤ 청산 − 1 거래일)
+    // 손잡이 끌기 — 마우스 (진입 ≤ 청산 − 1 거래일) · 손가락은 아래 touchStart (막대 어디를 눌러도 가까운 손잡이)
     this.th.forEach((t, k) => {
       const start = (ev) => {
         ev.preventDefault();
         this.sync();
         const rect = el.getBoundingClientRect();
         track((e2) => {
-          const cx = e2.touches ? e2.touches[0].clientX : e2.clientX;
-          const v = this.toVal((cx - rect.left) / rect.width * 100);
+          const v = this.toVal((e2.clientX - rect.left) / rect.width * 100);
           if (k === 0) this.set(Math.min(v, this.xi - 1), this.xi, 'e'); else this.set(this.ei, Math.max(v, this.ei + 1), 'x');
         });
       };
       t.addEventListener('mousedown', start);
-      t.addEventListener('touchstart', start, { passive: false });
       // 손잡이 키: 그 손잡이만 하루씩 · Shift / PageUp·PageDown 한 분기씩 · Home·End 끝까지
       t.addEventListener('keydown', (ev) => {
         const big = ev.shiftKey || ev.key === 'PageUp' || ev.key === 'PageDown';
@@ -84,22 +84,59 @@ const ssPeriodUI = {
         else this.set(this.ei, ev.key === 'Home' ? this.ei + 1 : ev.key === 'End' ? this.max : Math.max(this.xi + n, this.ei + 1), 'x', true);
       });
     });
-    // 채운 막대 끌기 = 둘이 같이 (거래일 수 유지 · % 로 따라감)
+    // 채운 막대 끌기 = 둘이 같이 (거래일 수 유지 · % 로 따라감) — 마우스만
     const fillStart = (ev) => {
       ev.preventDefault();
       this.sync();
-      const rect = el.getBoundingClientRect(), x0 = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      const rect = el.getBoundingClientRect(), x0 = ev.clientX;
       const span = this.xi - this.ei, p0 = this.toPct(this.ei);
       track((e2) => {
-        const cx = e2.touches ? e2.touches[0].clientX : e2.clientX;
-        let ne = this.toVal(p0 + (cx - x0) / rect.width * 100), nx = ne + span;
+        let ne = this.toVal(p0 + (e2.clientX - x0) / rect.width * 100), nx = ne + span;
         if (ne < 0) { ne = 0; nx = span; }
         if (nx > this.max) { nx = this.max; ne = this.max - span; }
         this.set(ne, nx, null);
       });
     };
     this.fill.addEventListener('mousedown', fillStart);
-    this.fill.addEventListener('touchstart', fillStart, { passive: false });
+    // 손가락 (2026-12-09 건의 게시판 버그 신고 — 아이폰에서 '날짜가 22년도 또는 09년도로만 됨'):
+    //   예전엔 18px 손잡이만 손잡이 끌기였고 그 옆 채운 막대를 잡으면 둘이 같이 움직였음 → 손가락이 조금만 빗나가도 막대를 잡아
+    //   청산이 맨 끝(기본)이면 오른쪽으로 못 가 진입이 2009년에 붙어 있고, 왼쪽으로 끌면 청산까지 2022년쯤으로 밀렸음
+    //   지금: 막대(높이 전체) 어디를 눌러도 가로로 가장 가까운 손잡이 하나만 움직임 · 손잡이 가까이(SS_TOUCH_GRAB px 안)를 누르면
+    //   그 자리에서 이어 끌고(누르는 순간 튀지 않음), 멀리 누르면 그 손잡이가 누른 곳으로 옴 · 두 손잡이가 겹쳐 있으면 처음 끄는 방향으로 고름
+    //   (둘을 같이 옮기기는 ◀▶ · 정확한 날은 날짜·달력 단추)
+    const touchStart = (ev) => {
+      if (!ev.changedTouches || !ev.changedTouches.length || (ev.touches && ev.touches.length > 1)) return;   // 두 손가락째는 무시(첫 손가락이 끄는 중)
+      if (ev.target.closest && ev.target.closest('.ss-td')) return;   // 손잡이 위 날짜·달력 단추(이 막대 안에 들어 있음)는 그대로 눌리게
+      ev.preventDefault();   // 눌린 뒤 따라오는 마우스·click 흉내(트랙 누르기 등)와 스크롤을 막음
+      this.sync();
+      const tc = ev.changedTouches[0], rect = el.getBoundingClientRect(), w = rect.width || 1;
+      const px = (i) => rect.left + this.toPct(i) / 100 * w;
+      const pE = px(this.ei), pX = px(this.xi), x0 = tc.clientX;
+      const dE = Math.abs(x0 - pE), dX = Math.abs(x0 - pX);
+      // k: 0 진입 · 1 청산 · null = 두 손잡이가 겹친 곳을 잡음(처음 움직인 방향으로) · 겹친 손잡이에서 먼 곳은 누른 쪽(왼쪽 = 진입 · 오른쪽 = 청산)
+      const k = Math.abs(pE - pX) < 2 ? (dE <= SS_TOUCH_GRAB ? null : x0 > pX ? 1 : 0) : dE < dX ? 0 : dE > dX ? 1 : x0 > pX ? 1 : 0;
+      const st = { id: tc.identifier, k, off: 0 };
+      const near = (kk) => Math.abs(x0 - (kk === 0 ? pE : pX)) <= SS_TOUCH_GRAB;
+      const go = (cx) => {
+        if (st.k == null) { if (Math.abs(cx - x0) < 3) return; st.k = cx > x0 ? 1 : 0; st.off = x0 - (st.k === 0 ? pE : pX); }
+        const v = this.toVal((cx - st.off - rect.left) / w * 100);
+        if (st.k === 0) this.set(Math.min(v, this.xi - 1), this.xi, 'e'); else this.set(this.ei, Math.max(v, this.ei + 1), 'x');
+      };
+      if (k != null) {
+        if (near(k)) st.off = x0 - (k === 0 ? pE : pX);   // 손잡이를 잡음 — 누른 자리와 손잡이 가운데의 차이를 유지
+        else go(x0);                                       // 먼 곳 — 그 손잡이를 누른 곳으로
+      }
+      const pick = (e2) => { const L = e2.changedTouches || []; for (let i = 0; i < L.length; i++) if (L[i].identifier === st.id) return L[i]; return null; };
+      const move = (e2) => { const t = pick(e2); if (!t) return; e2.preventDefault(); go(t.clientX); };
+      const end = (e2) => {
+        if (!pick(e2)) return;
+        document.removeEventListener('touchmove', move); document.removeEventListener('touchend', end); document.removeEventListener('touchcancel', end);
+        if (this.raf) { this.cancel(); ssChanged(); }   // 끄는 동안 미뤄 둔 계산을 바로
+      };
+      document.addEventListener('touchmove', move, { passive: false });
+      document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+    };
+    el.addEventListener('touchstart', touchStart, { passive: false });
     // 트랙 누르기 = 가까운 손잡이를 그리로
     el.querySelector('.ss-rtrack').addEventListener('click', (ev) => {
       this.sync();
@@ -118,6 +155,9 @@ const ssPeriodUI = {
     this.pl = pl; this.pr = pr;
     root.querySelector('#ss-pick-e').addEventListener('click', (ev) => ssDatePick.open('e', ev.currentTarget));
     root.querySelector('#ss-pick-x').addEventListener('click', (ev) => ssDatePick.open('x', ev.currentTarget));
+    // 날짜 글자를 눌러도 같은 달력 (2026-12-09 — 휴대폰에서 작은 달력 단추를 못 찾고 손잡이로만 맞추려다 생긴 버그 신고 · 손가락으로는 하루 단위로 맞추기 어려움)
+    root.querySelector('#ss-de').addEventListener('click', () => ssDatePick.open('e', root.querySelector('#ss-pick-e')));
+    root.querySelector('#ss-dx').addEventListener('click', () => ssDatePick.open('x', root.querySelector('#ss-pick-x')));
     window.addEventListener('resize', () => this.layout());
   },
   // 거래일 위치 ↔ 막대 % — 오늘에서 먼 날일수록 촘촘한 로그 눈금 (예전 분기 눈금과 같은 모양)
@@ -327,7 +367,8 @@ const ssDatePick = {
     });
     // 바깥을 누르면 닫음 — 단, 연도·월 고르기 목록(.cs-menu)은 사이트 공통 고르기([CSEL])가 <body> 끝에 따로 띄우므로 '안'으로 봄
     // (예전: 목록에서 연도를 누르는 순간 달력이 닫혀 연도·월을 바꿀 수 없었음)
-    this._dd = (e) => { const t = e.target; if (this.st && !this.st.pop.contains(t) && t !== this.st.trig && !this.st.trig.contains(t) && !(t.closest && t.closest('.cs-menu'))) this.close(); };
+    //   날짜 글자(같은 줄 .ss-tdr)도 '단추'로 봄 — 열린 채 다시 누르면 닫히게(달력 단추와 같음)
+    this._dd = (e) => { const t = e.target, tr = this.st && (this.st.trig.closest('.ss-tdr') || this.st.trig); if (this.st && !this.st.pop.contains(t) && !tr.contains(t) && !(t.closest && t.closest('.cs-menu'))) this.close(); };
     this._kd = (e) => { if (e.key === 'Escape') this.close(); };
     this._rp = () => { if (this.st) this.pos(this.st.pop, this.st.trig); };
     this._sc = (e) => {

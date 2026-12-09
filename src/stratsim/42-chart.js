@@ -598,7 +598,8 @@ function ssChartUpdate() {
         layout: { padding: { right: window.innerWidth <= 600 ? 50 : 140, left: 26, bottom: 12 } },
         plugins: { legend: { display: false }, tooltip: { enabled: false, external: ssExternalTip } },
         scales: {
-          x: { ticks: { font: { size: 10, family: SS_MONO }, maxTicksLimit: window.innerWidth <= 600 ? 6 : 10, maxRotation: 0, callback: function (v) { const d = this.getLabelForValue(v); return d ? d.slice(0, 7) : ''; } } },
+          // 가로 눈금 수: 좁은 휴대폰(≤ 420px)은 4개 · 글자 사이 8px — 예전 6개는 356px 화면에서 '2009-122013-06…'처럼 붙어 보였음(2026-12-09)
+          x: { ticks: { font: { size: 10, family: SS_MONO }, maxTicksLimit: window.innerWidth <= 420 ? 4 : window.innerWidth <= 600 ? 6 : 10, autoSkipPadding: 8, maxRotation: 0, callback: function (v) { const d = this.getLabelForValue(v); return d ? d.slice(0, 7) : ''; } } },
           y: { ticks: { font: { family: SS_MONO, size: 10 }, maxTicksLimit: SS_Y_TICKS, callback: (v) => ssMoneyAxis(v) },
             afterBuildTicks: (scale) => {
               if (!S.log) return;
