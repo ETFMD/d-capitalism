@@ -31728,7 +31728,10 @@ var YE = (function () {
     }).catch(function () { cfgP = null; return {}; });
     return cfgP;
   }
-  function config() { return cfgJson().then(function (j) { return j.providers || {}; }); }
+  /* 화면에서 잠시 숨기는 로그인 수단 — 2026-12-11 사용자 요청('네이버로 로그인하는건 잠정 안보이게 · 로그인 문제를 해결하지 못했어') · 그날 네이버 가입 회원 0명 확인
+     다시 보이려면 여기서 naver 를 빼고 건의 게시판 안내 두 곳('카카오·구글' → '카카오·네이버·구글')을 되돌림 · 서버(/auth/config · 콜백 · 회원 명단)는 그대로 */
+  var HIDE_PROV = { naver: 1 };
+  function config() { return cfgJson().then(function (j) { var p = {}, s = j.providers || {}; Object.keys(s).forEach(function (k) { if (!HIDE_PROV[k]) p[k] = s[k]; }); return p; }); }
   window.dcConfig = function () { return endpoint().then(function (ep) { if (!ep) return {}; EP = EP || ep.replace(/\/$/, ''); return cfgJson(); }); };
   /* ── 로그인 시작: state·PKCE 만들어 두고 제공자 로그인 창으로 ── */
   function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
@@ -32127,7 +32130,7 @@ var YE = (function () {
   function writeForm(editId, o) {
     var v = S.viewer;
     if (!isLogin()) {
-      root.innerHTML = back() + '<div class="sg-form"><h2>글쓰기</h2><p class="sg-hint">글을 쓰려면 로그인해 주세요. 카카오·네이버·구글 계정으로 바로 가입하고 로그인할 수 있습니다. 로그인하면 이 화면으로 돌아옵니다.</p>' +
+      root.innerHTML = back() + '<div class="sg-form"><h2>글쓰기</h2><p class="sg-hint">글을 쓰려면 로그인해 주세요. 카카오·구글 계정으로 바로 가입하고 로그인할 수 있습니다. 로그인하면 이 화면으로 돌아옵니다.</p>' +
         '<div class="sg-fbtns"><button type="button" class="sg-btn pri" data-act="login">로그인</button></div></div>';
       return;
     }
