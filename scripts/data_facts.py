@@ -1108,6 +1108,27 @@ def autosum_semiprice():
             c = x['last']['c']
             v = f'{round(c):,}원' if x['cur'] == 'KRW' else '$' + f'{c:,.2f}'
             rows.append(['주가', esc(x['name']), (v, 'n'), (_sp_pc(x['last']['chg'], 2), 'n'), (ymd_dot(x['last']['d']), 'n')])
+    # [GPU] AI 학습용 대여가(주간 · 지난주 대비) · 그래픽카드 최저가(직전 기록 대비) — 화면 gaiRow·gpcRow 와 같은 계산
+    GA = dict((it['id'], it) for it in (((r.get('gpu') or {}).get('ai') or {}).get('items') or []) if it.get('h'))
+    GP = [it for it in (((r.get('gpu') or {}).get('pc') or {}).get('items') or []) if it.get('h') and (it.get('msrp') or 0) > 0]
+
+    def gai(it):
+        h = it['h']; L = h[-1]; P = h[-2] if len(h) > 1 else None
+        t = (datetime.date.fromisoformat(L[0]) - datetime.timedelta(days=364)).isoformat()
+        Y = next((p for p in reversed(h) if p[0] == t), None)
+        return L, ((L[1] / P[1] - 1) * 100 if P and P[1] and L[1] else None), ((L[1] / Y[1] - 1) * 100 if Y and Y[1] and L[1] else None), Y
+
+    def usd2(v):
+        from decimal import Decimal, ROUND_HALF_UP
+        return '$' + f"{Decimal(repr(float(v))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):,.2f}"
+    for gid in ('nvidia-h100', 'nvidia-b200'):
+        it = GA.get(gid)
+        if it and it['h'][-1][1]:
+            L, wk, _, _ = gai(it)
+            rows.append(['GPU 대여가', esc(it['name']) + ' (온디맨드 · 1시간)', (_sp_usd(L[1]), 'n'), (_sp_pc(wk), 'n'), (ymd_dot(L[0]) + ' 주', 'n')])
+    for it in [x for x in GP if x['id'] in ('nvidia-rtx-5090', 'nvidia-rtx-5080')]:
+        L = it['h'][-1]; P = it['h'][-2] if len(it['h']) > 1 else None
+        rows.append(['그래픽카드 최저가', esc(it['name']) + ' (미국 새 제품)', (usd2(L[1]), 'n'), (_sp_pc((L[1] / P[1] - 1) * 100) if P else '—', 'n'), (ymd_dot(L[0]), 'n')])
     d5, d4 = item('dram', r'DDR5 16Gb \(2Gx8\) 4800'), item('dram', r'DDR4 16Gb \(2Gx8\) 3200')
     if d5 and d4:
         a5, a4 = d5['h'][-1][3], d4['h'][-1][3]
@@ -1135,13 +1156,28 @@ def autosum_semiprice():
             y1.append(f"{esc(x['name'])} {_sp_pc(v)}")
     if y1:
         li.append('최근 1년 주가 변화: ' + ', '.join(y1) + '.')
+    ga = [(GA[g], gai(GA[g])) for g in ('nvidia-h100', 'nvidia-h200', 'nvidia-b200', 'nvidia-b300') if g in GA and GA[g]['h'][-1][1]]
+    if ga:
+        wk0 = max(x[1][0][0] for x in ga)
+        li.append(f'AI 학습용 GPU 대여가(클라우드 온디맨드 주간 중앙값 · GPU 1개 1시간 · {ymd_ko(wk0)} 주): '
+                  + ', '.join(f"{esc(it['name'].replace('NVIDIA ', ''))} {_sp_usd(x[0][1])}" + (f'(1년 전보다 {_sp_pc(x[2])})' if x[2] is not None else '') for it, x in ga)
+                  + (f" — H100 스팟은 {_sp_usd(GA['nvidia-h100']['h'][-1][2])}, 1년 약정은 {_sp_usd(GA['nvidia-h100']['h'][-1][3])}." if 'nvidia-h100' in GA and GA['nvidia-h100']['h'][-1][2] and GA['nvidia-h100']['h'][-1][3] else '.'))
+    cur = [x for x in GP if x.get('gen') == 'current']
+    if cur:
+        dl = max(x['h'][-1][0] for x in GP)
+        top = [x for x in cur if x['h'][-1][0] == dl][:3]
+        rat = [x['h'][-1][1] / x['msrp'] * 100 for x in cur if x['h'][-1][0] == dl]
+        li.append(f'일반 PC용 그래픽카드(미국 새 제품 최저가 · {ymd_ko(dl)}): '
+                  + ', '.join(f"{esc(x['name'])} {usd2(x['h'][-1][1])}(출시가 {usd2(x['msrp'])}의 {x['h'][-1][1] / x['msrp'] * 100:.0f}%)" for x in top)
+                  + (f' — 현세대 {len(rat)}종 평균 출시가의 {sum(rat) / len(rat):.1f}%.' if len(rat) >= 3 else '.'))
     sn = (r.get('dx') or {}).get('since')   # 현물가를 모으기 시작한 날(scripts/update_semiprice.py)
     if sn:
         li.append(f'DRAMeXchange 의 과거 가격 그래프는 유료 회원 전용이라, 이 사이트가 {ymd_ko(sn)}부터 공개된 값을 날마다 모아 그래프를 쌓고 있습니다.')
     inner = _tbl(['구분', '항목', ('최근 값', 'n'), ('직전 대비', 'n'), ('기준', 'n')], rows) + _ul(li)
-    return _sec('semiprice', '반도체 가격현황 요약 — D램·낸드 가격, 수출물가, 메모리 주가', f'주요 가격 <small>{_when(r["updated"])} 갱신 · 자동 갱신</small>', inner,
+    return _sec('semiprice', '반도체 가격현황 요약 — D램·낸드 가격, GPU 가격, 수출물가, 메모리 주가', f'주요 가격 <small>{_when(r["updated"])} 갱신 · 자동 갱신</small>', inner,
                 '자료: DRAMeXchange(TrendForce, www.dramexchange.com — 현물가·고정거래가격의 저작권은 TrendForce 에 있음), 한국은행 경제통계시스템(ECOS) 수출물가지수(품목별·달러 기준), '
-                '야후 파이낸스 (data/semiprice.json). 직전 대비 = 현물가·고정거래가격은 직전 기록(첫 기록은 출처가 적은 값), 수출물가는 전월, 주가는 전 거래일. 위 표·차트는 페이지를 열 때 최신 자료로 다시 그려집니다.')
+                'GetDeploying(getdeploying.com/gpus · GPU 대여가 · CC BY 4.0), videocardprices.com(그래픽카드 최저가), 야후 파이낸스 (data/semiprice.json). '
+                '직전 대비 = 현물가·고정거래가격은 직전 기록(첫 기록은 출처가 적은 값), GPU 대여가는 지난주, 그래픽카드는 직전 기록, 수출물가는 전월, 주가는 전 거래일. 위 표·차트는 페이지를 열 때 최신 자료로 다시 그려집니다.')
 
 
 AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind, 'crash': autosum_crash, 'levdecay': autosum_levdecay, 'semiprice': autosum_semiprice}

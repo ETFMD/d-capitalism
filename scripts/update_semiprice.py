@@ -16,10 +16,18 @@ GitHub Actions '반도체 가격현황 자료 갱신' · 표준 라이브러리�
      · 인증키: 환경 변수 ECOS_API_KEY(GitHub Secrets) · 없으면 공개 'sample' 키로 10개월씩 나눠 받음(느리지만 같은 값)
   3. 메모리 기업 주가(야후 파이낸스 차트) — 삼성전자 · SK하이닉스 · 마이크론 · 샌디스크 · 키옥시아 · 난야테크놀로지 + 필라델피아 반도체 지수(SOX)
      월말 수정종가(상장 이후 · period1=0) · 최근 400일 일별 종가 · 마지막 종가
+  4. GPU 가격 (2026-12-10 사용자 요청 '반도체 가격 현황 페이지에 gpu 가격도 함께 넣어줘. ai 학습용과 일반pc용 둘다')
+     · AI 학습용 = 클라우드 대여가(달러 / GPU 1개 · 1시간) — GetDeploying 'GPU Rental Price History' 주간 자료(CC BY 4.0 · 출처 표시와 라이선스 링크 조건 ·
+       하루 한 번 갱신 · 그 주 일요일까지는 그 주 값이 바뀜): 온디맨드 중앙값 · 스팟 중앙값 · 1년 약정 중앙값 · 온디맨드 공급사 수
+       데이터센터 GPU 는 정가·소매가가 공개되지 않아(엔비디아 정가 없음) 시장 가격의 기준이 대여가(CME 컴퓨트 선물도 대여가 지수로 정산)
+       공개 파일은 최근 53주만 — 보관본에 합쳐 그보다 오랜 주도 남김(같은 주는 새 값으로 덮어씀)
+     · 일반 PC 용 = 그래픽카드 새 제품 최저가(달러) — videocardprices.com 'GPU Price Index' CSV(출처 표시하면 재사용 허용 · 아마존·뉴에그 · 72시간 안 확인 ·
+       매일 갱신): 카드마다 최저가 · 판매처 · 출시가(MSRP) · 세대 — 과거 값 파일은 없어 이 사이트가 2026-12-10 부터 날마다 쌓음 · 2017~2021 '지난 세대(legacy)'는 뺌
+     · 원/달러(야후 KRW=X 마지막 종가) — 화면의 원화 어림
   · 내용이 같으면(updated 빼고) 파일을 다시 쓰지 않음 · 값 검사(양수 · 날짜 차례 · 하루 사이 4배 넘는 변화 거부)는 이 스크립트와 tests/semiprice_test.py
 
   python3 scripts/update_semiprice.py              # 전체
-  python3 scripts/update_semiprice.py --only dx    # dx | bok | stk 하나만(나머지는 보관본)
+  python3 scripts/update_semiprice.py --only dx    # dx | bok | stk | gpu 하나만(나머지는 보관본)
 """
 import datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -54,6 +62,21 @@ STOCKS = [('005930.KS', '삼성전자', 'KRW', 'D램·낸드 세계 1위 · 파�
           ('285A.T', '키옥시아', 'JPY', '낸드 플래시 (2024-12 도쿄 상장)'),
           ('2408.TW', '난야테크놀로지', 'TWD', '대만 D램 — 현물가에 가장 민감한 편'),
           ('^SOX', '필라델피아 반도체 지수', 'IDX', '미국 상장 반도체 30종목 (지수 · 포인트)')]   # cur IDX = 지수(화폐 기호 없이 포인트)
+
+# [GPU] AI 학습용 — GetDeploying 주간 대여가(CC BY 4.0) · (출처 이름표, 이름, 갈래 dc 데이터센터 / ws 워크스테이션 / pc 일반 PC, 설명) · 차례 = 화면 차례
+GD_CSV = 'https://getdeploying.com/dataset/gpu-prices/weekly.csv'
+AI_GPUS = [('nvidia-b300', 'NVIDIA B300', 'dc', '블랙웰 울트라 · HBM3e 288GB — 최신 학습용'),
+           ('nvidia-b200', 'NVIDIA B200', 'dc', '블랙웰 · HBM3e 192GB — 지금 주력 학습용'),
+           ('nvidia-h200', 'NVIDIA H200', 'dc', '호퍼 · HBM3e 141GB'),
+           ('nvidia-h100', 'NVIDIA H100', 'dc', '호퍼 · HBM3 80GB — AI 붐의 기준 GPU'),
+           ('nvidia-a100', 'NVIDIA A100', 'dc', '암페어 · 80GB — 이전 세대'),
+           ('amd-mi300x', 'AMD Instinct MI300X', 'dc', 'AMD 데이터센터 GPU · HBM3 192GB'),
+           ('nvidia-rtx-pro-6000', 'NVIDIA RTX PRO 6000', 'ws', '워크스테이션 블랙웰 · 96GB — 추론·작은 학습'),
+           ('nvidia-rtx-5090', 'GeForce RTX 5090', 'pc', '일반 PC용 최상위 · 32GB — AI 추론용으로도 빌려 씀'),
+           ('nvidia-rtx-4090', 'GeForce RTX 4090', 'pc', '지난 세대 일반 PC용 최상위 · 24GB')]
+# [GPU] 일반 PC 용 — videocardprices.com GPU Price Index CSV(출처 표시하면 재사용 허용)
+VCP_CSV = 'https://videocardprices.com/gpu-price-index.csv'
+VCP_GEN = ('current', 'previous')   # legacy(2017~2021 카드 · 제3자 판매 글이라 값이 들쭉날쭉)는 뺌
 
 
 def utcnow():
@@ -383,6 +406,141 @@ def update_stk(old):
     return stk
 
 
+def parse_gd(txt):
+    """GetDeploying weekly.csv → {슬러그: {주(월요일 날짜): [온디맨드 중앙값, 스팟 중앙값, 1년 약정 중앙값, 온디맨드 공급사 수]}} (AI_GPUS 만)"""
+    import csv, io
+    want = {g[0] for g in AI_GPUS}
+    out = {}
+    rd = csv.DictReader(io.StringIO(txt))
+    need = {'gpu_slug', 'date', 'billing_type', 'reservation_months', 'median_price', 'provider_count'}
+    if not need <= set(rd.fieldnames or []):
+        raise ValueError(f'열 이름이 바뀜: {rd.fieldnames}')
+    for r in rd:
+        g = r['gpu_slug']
+        if g not in want or not re.match(r'^\d{4}-\d{2}-\d{2}$', r['date'] or ''):
+            continue
+        bt, rm = (r['billing_type'] or '').upper(), (r['reservation_months'] or '').strip()
+        col = 0 if bt == 'ON_DEMAND' and rm in ('', '0') else 1 if bt == 'SPOT' and rm in ('', '0') else 2 if bt == 'RESERVATION' and rm == '12' else None
+        if col is None:
+            continue
+        v = num(r['median_price'])
+        row = out.setdefault(g, {}).setdefault(r['date'], [None, None, None, None])
+        row[col] = r4(v) if v is not None and 0 < v < 1000 else None
+        if col == 0:
+            row[3] = int(num(r['provider_count']) or 0)
+    return out
+
+
+def parse_vcp(txt):
+    """videocardprices.com gpu-price-index.csv → (날짜 UTC, [{id, name, maker, msrp, gen, price, shop}]) — legacy 는 뺌"""
+    import csv, io
+    rd = csv.DictReader(io.StringIO(txt))
+    need = {'indexUpdatedAt', 'cardId', 'model', 'manufacturer', 'launchMsrpUsd', 'newPriceUsd', 'retailer', 'generation'}
+    if not need <= set(rd.fieldnames or []):
+        raise ValueError(f'열 이름이 바뀜: {rd.fieldnames}')
+    rows, d = [], None
+    for r in rd:
+        m = re.match(r'^(\d{4}-\d{2}-\d{2})T', r['indexUpdatedAt'] or '')
+        if not m:
+            continue
+        d = max(d or '', m.group(1))
+        if (r['generation'] or '') not in VCP_GEN or not re.match(r'^[a-z0-9-]{3,60}$', r['cardId'] or ''):
+            continue
+        rows.append({'id': r['cardId'], 'name': (r['model'] or '').strip()[:60], 'maker': (r['manufacturer'] or '').strip()[:20],
+                     'msrp': num(r['launchMsrpUsd']), 'gen': r['generation'], 'price': num(r['newPriceUsd']), 'shop': (r['retailer'] or '').strip()[:30]})
+    if not rows or not d:
+        raise ValueError('카드 줄이 없음')
+    return d, rows
+
+
+def update_gpu(old):
+    """GPU 가격 — 보관본(old['gpu'])에 AI 학습용 주간 대여가 · 일반 PC 용 최저가(오늘) · 원/달러를 합침"""
+    gpu = old.get('gpu') or {}
+    today = (utcnow() + datetime.timedelta(hours=9)).strftime('%Y-%m-%d')   # 미래 날짜 막기는 한국 날짜 기준(미국 날짜보다 늦거나 같음)
+    # AI 학습용
+    ai = gpu.get('ai') or {}
+    try:
+        got = parse_gd(get(GD_CSV, timeout=60))
+        have = {it['id']: it for it in ai.get('items', [])}
+        items = []
+        for slug, name, kind, desc in AI_GPUS:
+            it = have.get(slug) or {'id': slug, 'h': []}
+            it.update({'name': name, 'kind': kind, 'desc': desc})
+            h = {p[0]: p for p in it['h']}
+            for d, row in sorted((got.get(slug) or {}).items()):
+                if d > today:
+                    err(f'GPU {name}', f'미래 날짜 {d} — 버림')
+                    continue
+                prev = next((h[k][1] for k in sorted(h, reverse=True) if k < d and h[k][1]), None)
+                if row[0] is not None and not sane(prev, row[0]):
+                    err(f'GPU {name}', f'이상한 온디맨드 값 {row[0]} (직전 {prev}) — 버림')
+                    continue
+                if row[0] is None and row[1] is None and row[2] is None:
+                    continue
+                h[d] = [d] + row
+            it['h'] = [h[k] for k in sorted(h)]
+            if not it['h']:
+                err(f'GPU {name}', 'GetDeploying 자료에 없음')
+                if slug not in have:
+                    continue
+            items.append(it)
+            L = it['h'][-1] if it['h'] else None
+            log(f'  GPU 대여가 {name}: {len(it["h"])}주 · {L[0] if L else "—"} 온디맨드 {L[1] if L else "—"} · 스팟 {L[2] if L else "—"} · 1년 {L[3] if L else "—"} · 공급사 {L[4] if L else "—"}')
+        ai = {'items': items, 'asof': max((it['h'][-1][0] for it in items if it['h']), default=ai.get('asof')),
+              'src': ['GetDeploying — GPU rental price history', 'https://getdeploying.com/gpus', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/']}
+    except Exception as e:   # noqa: BLE001
+        err('GetDeploying GPU 대여가', e)
+    # 일반 PC 용
+    pc = gpu.get('pc') or {}
+    try:
+        d, rows = parse_vcp(get(VCP_CSV, timeout=40))
+        if d > today:
+            raise ValueError(f'미래 날짜 {d}')
+        have = {it['id']: it for it in pc.get('items', [])}
+        order = [it['id'] for it in pc.get('items', [])]
+        for r in rows:
+            it = have.get(r['id'])
+            if it is None:
+                it = have[r['id']] = {'id': r['id'], 'h': []}
+                order.append(r['id'])
+            it.update({'name': r['name'], 'maker': r['maker'], 'gen': r['gen']})
+            if r['msrp'] and r['msrp'] > 0:
+                it['msrp'] = r['msrp']
+            if r['price'] is None:
+                continue
+            h = it['h']
+            prev = next((p[1] for p in reversed(h) if p[0] < d), None)
+            if not sane(prev, r['price']):
+                err(f'GPU {r["name"]}', f'이상한 값 {r["price"]} (직전 {prev}) — 버림')
+                continue
+            row = [d, r4(r['price']), r['shop']]
+            if h and h[-1][0] == d:
+                h[-1] = row
+            elif h and h[-1][0] > d:
+                err(f'GPU {r["name"]}', f'옛 날짜 {d} (마지막 {h[-1][0]}) — 버림')
+            else:
+                h.append(row)
+        gen_rank = {'current': 0, 'previous': 1}
+        items = sorted((have[k] for k in order if have[k]['h']), key=lambda it: (gen_rank.get(it.get('gen'), 2), -(it.get('msrp') or 0), it['name']))
+        pc = {'items': items, 'asof': d, 'src': ['videocardprices.com — GPU Price Index', 'https://videocardprices.com/gpu-price-index/']}
+        log(f'  GPU 소매가 {d}: {len(items)}개 · ' + ' · '.join(f'{it["name"]} {it["h"][-1][1]}' for it in items[:4]))
+    except Exception as e:   # noqa: BLE001
+        err('videocardprices GPU 소매가', e)
+    # 원/달러
+    fx = gpu.get('fx') or {}
+    try:
+        res = yahoo('KRW=X', '1d', '5d')
+        off = (res.get('meta') or {}).get('gmtoffset') or 0
+        pts = [(utc(t + off).strftime('%Y-%m-%d'), c) for t, c in zip(res.get('timestamp') or [], res['indicators']['quote'][0]['close']) if c]
+        if not pts or not (500 < pts[-1][1] < 5000):
+            raise ValueError(f'값 이상 {pts[-1:]}')
+        fx = {'d': pts[-1][0], 'v': round(pts[-1][1], 2), 'src': 'Yahoo Finance KRW=X'}
+        log(f'  원/달러 {fx["d"]} {fx["v"]}')
+    except Exception as e:   # noqa: BLE001
+        err('원/달러', e)
+    return {'ai': ai, 'pc': pc, 'fx': fx}
+
+
 def sig(o):
     return json.dumps({k: v for k, v in o.items() if k not in ('updated', 'errs')}, ensure_ascii=False, sort_keys=True)
 
@@ -404,6 +562,9 @@ def main():
     if only in (None, 'stk'):
         log('메모리 기업 주가')
         new['stk'] = update_stk(new)
+    if only in (None, 'gpu'):
+        log('GPU 가격')
+        new['gpu'] = update_gpu(new)
     new['errs'] = ERRS
     if old and sig(old) == sig(new):
         log('변경 없음')

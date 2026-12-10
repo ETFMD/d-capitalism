@@ -5734,7 +5734,7 @@ def semiprice_check(page, base, fail, errs, ignorable, local):
     """[SEMIPRICE] 반도체 가격현황 (/semiconductor-prices/) — 화면이 받은 자료(MQdebug.S.d) = 저장소 자료(로컬) · 위 카드·가격 표·한국은행 표·종목 표 글자 = 파이썬으로 따로 계산
     · 종류 8개 탭·줄 넣고 빼기·기간·처음 = 100 · 한국은행 지수/전년 대비·기간·선 끄기 · 가격과 주가 상관·시차 = 따로 계산(3조합) · 손가락 값 · 출처 표시(DRAMeXchange 약관 6.3)
     · 공유 상태(잘못된 값 바로잡기) · 차트 그림 · 휴대폰(360·390) 넘침·표 폭 · 콘솔 · 배포 신선도"""
-    import datetime as _dt
+    import datetime as _dt, math
     from decimal import Decimal as _D, ROUND_HALF_UP as _HU
     errs.clear()
     page.set_viewport_size({'width': 1440, 'height': 900})
@@ -5836,6 +5836,33 @@ def semiprice_check(page, base, fail, errs, ignorable, local):
     want.append(['D램 수출물가(한국은행)', fx(bd[-1][1], 1), pct((bd[-1][1] / bd[-2][1] - 1) * 100)])
     hx = K['000660.KS']
     want.append(['SK하이닉스 주가', money(hx['last']['c'], hx['cur']), pct(hx['last']['chg'], 2)])
+    GA = [it for it in ((D.get('gpu') or {}).get('ai') or {}).get('items', []) if it.get('h')]
+    GP = [it for it in ((D.get('gpu') or {}).get('pc') or {}).get('items', []) if it.get('h') and (it.get('msrp') or 0) > 0]
+    FXV = ((D.get('gpu') or {}).get('fx') or {}).get('v')
+
+    def gai(it):   # 화면 gaiRow — 마지막 주 · 지난주(직전 기록) · 정확히 52주 전 대비(온디맨드)
+        h = it['h']; L = h[-1]; P = h[-2] if len(h) > 1 else None
+        t = (_dt.date.fromisoformat(L[0]) - _dt.timedelta(days=364)).isoformat()
+        Y = next((p for p in reversed(h) if p[0] == t), None)
+        return L, ((L[1] / P[1] - 1) * 100 if P and P[1] and L[1] else None), ((L[1] / Y[1] - 1) * 100 if Y and Y[1] and L[1] else None), Y
+
+    def gpcr(it):   # 화면 gpcRow
+        h = it['h']; L = h[-1]; P = h[-2] if len(h) > 1 else None
+        return L, L[1] / it['msrp'] * 100, (L[1] / it['msrp'] - 1) * 100, ((L[1] / P[1] - 1) * 100 if P else None)
+
+    def krw(v):   # 화면 krw — Math.round(x) = floor(x + 0.5)
+        if not FXV or v is None:
+            return ''
+        w = v * FXV
+        return '≈' + (f'{int(math.floor(w / 1e4 + 0.5)):,}만 원' if w >= 1e5 else f'{int(math.floor(w + 0.5)):,}원')
+    h100 = next((it for it in GA if it['id'] == 'nvidia-h100'), None)
+    if h100:
+        L, wk, y1, _ = gai(h100)
+        want.append(['H100 대여가 (1시간)', usd(L[1]), pct(wk)])
+    r5090 = next((it for it in GP if it['id'] == 'nvidia-rtx-5090'), None)
+    if r5090:
+        L, ratio, _, _ = gpcr(r5090)
+        want.append(['RTX 5090 최저가', money(L[1], 'USD'), fx(ratio, 0) + '%'])
     got = [[k[0], k[1], k[2]] for k in kp]
     if len(got) != len(want) or any(g_[0] != w_[0] or g_[1] != w_[1] or w_[2] not in g_[2] for g_, w_ in zip(got, want)):
         fail('semiprice', '위 카드 ≠ 자료: %s / 기대 %s' % (got, want))
@@ -5902,8 +5929,76 @@ def semiprice_check(page, base, fail, errs, ignorable, local):
     exps = [[x['name'] + (x.get('desc') or ''), money(x['last']['c'], x['cur']), pct(x['last']['chg'], 2), pct(back(x['d'], 1)), pct(back(x['d'], 3)), pct(back(x['d'], 12)), x['last']['d'].replace('-', '.')] for x in K.values()]
     if st != exps:
         fail('semiprice', '종목 표 ≠ 자료: %s / 기대 %s' % ([r for r, e in zip(st, exps) if r != e][:2], [e for r, e in zip(st, exps) if r != e][:2]))
+    # GPU 가격 — AI 학습용(대여가 표·통계) · 일반 PC 용(최저가 표·현세대 평균) = 파이썬 따로 계산 · 줄 넣고 빼기 · 값 고르기 · 기간 · 처음 = 100 · 출처
+    if len(GA) < 6 or len(GP) < 8 or not FXV:
+        fail('semiprice', 'GPU 자료 부족: 대여가 %d · 그래픽카드 %d · 원/달러 %s' % (len(GA), len(GP), FXV))
+    else:
+        page.click('#mq-gk [data-gk="ai"]'); page.wait_for_timeout(150)
+        gt = page.evaluate("() => [...document.querySelectorAll('#mq-gtbl tr')].slice(1).map(r => r.classList.contains('mq-sec') ? ['#', r.textContent] : [r.dataset.id, ...[...r.cells].map(c => c.textContent)])")
+        kinds = {'dc': '데이터센터 — AI 학습·추론', 'ws': '워크스테이션', 'pc': '일반 PC용 카드 — AI 추론용으로 빌려 씀'}
+        exp, k0 = [], None
+        for it in GA:
+            if it.get('kind') != k0:
+                k0 = it.get('kind'); exp.append(['#', kinds.get(k0, k0)])
+            L, wk, y1, _ = gai(it)
+            exp.append([it['id'], it['name'] + it.get('desc', ''), usd(L[1]) + krw(L[1]), usd(L[2]), usd(L[3]), pct(wk), pct(y1), str(L[4] or '—')])
+        if gt != exp:
+            fail('semiprice', 'GPU 대여가 표 ≠ 자료: %s / 기대 %s' % ([g_ for g_, e_ in zip(gt, exp) if g_ != e_][:2], [e_ for g_, e_ in zip(gt, exp) if g_ != e_][:2] or (len(gt), len(exp))))
+        st_ = page.evaluate("() => document.getElementById('mq-gstat').textContent")
+        for gid in ('nvidia-h100', 'nvidia-b200'):
+            it = next((x for x in GA if x['id'] == gid), None)
+            if it:
+                L, wk, y1, Y = gai(it)
+                if usd(L[1]) not in st_ or pct(y1) not in st_ or (Y and usd(Y[1]) not in st_):
+                    fail('semiprice', 'GPU 대여가 통계 %s ∌ %s %s' % (st_[:160], usd(L[1]), pct(y1)))
+        # 줄 넣고 빼기 · 값 고르기(스팟) · 기간 3개월 · 처음 = 100
+        o = page.evaluate("""() => { const S = MQdebug.S, q = s => document.querySelector(s), r = {}; r.on0 = S.gon.ai.slice(); const id = 'nvidia-a100', row = () => [...document.querySelectorAll('#mq-gtbl tr.mq-row')].find(x => x.dataset.id === id);
+            row().click(); r.on1 = S.gon.ai.slice(); r.ser1 = MQdebug.gpuSeries().map(x => x.id); row().click(); r.on2 = S.gon.ai.slice();
+            q('#mq-gm [data-gm="spot"]').click(); r.spot = MQdebug.gpuSeries().map(x => [x.id, x.pts.length ? x.pts[x.pts.length - 1][1] : null, x.pts.length]);
+            q('#mq-gper [data-gp="3m"]').click(); r.p3 = MQdebug.gpuSeries().map(x => x.pts.length ? x.pts[x.pts.length - 1][0] - x.pts[0][0] : null);
+            q('#mq-gidx').click(); r.ix = MQdebug.gpuSeries().map(x => x.pts.length ? x.pts[0][1] : null); q('#mq-gidx').click();
+            q('#mq-gm [data-gm="od"]').click(); q('#mq-gper [data-gp="all"]').click(); r.gm = S.gma; r.gp = S.gp;
+            r.src = [...document.querySelectorAll('#mq-g-src-ai a')].filter(a => a.offsetParent).map(a => a.href); return r; }""")
+        dflt = [g for g in ('nvidia-h100', 'nvidia-h200', 'nvidia-b200') if any(x['id'] == g for x in GA)]
+        spot_exp = [[g, next(x for x in GA if x['id'] == g)['h'][-1][2]] for g in dflt]
+        if o['on0'] != dflt or o['on1'] != dflt + ['nvidia-a100'] or 'nvidia-a100' not in o['ser1'] or o['on2'] != dflt \
+                or sorted(x[:2] for x in o['spot']) != sorted(spot_exp) or any(v is None or v > 92 for v in o['p3']) or any(abs(v - 100) > 1e-9 for v in o['ix'] if v is not None) or (o['gm'], o['gp']) != ('od', 'all'):
+            fail('semiprice', 'GPU 대여가 그래프 줄·값·기간·처음 = 100 %s (기대 줄 %s · 스팟 %s)' % (o, dflt, spot_exp))
+        if 'https://getdeploying.com/gpus' not in o['src'] or 'https://creativecommons.org/licenses/by/4.0/' not in o['src']:
+            fail('semiprice', 'GPU 대여가 출처·CC BY 4.0 라이선스 링크 없음 %s' % o['src'])
+        # 일반 PC 용
+        page.click('#mq-gk [data-gk="pc"]'); page.wait_for_timeout(150)
+        gt = page.evaluate("() => [...document.querySelectorAll('#mq-gtbl tr')].slice(1).map(r => r.classList.contains('mq-sec') ? ['#', r.textContent] : [r.dataset.id, ...[...r.cells].map(c => c.textContent)])")
+        gens = {'current': '현세대 — RTX 50 · RX 9000', 'previous': '지난 세대 — RTX 40 · RX 7000'}
+        dl = max(x['h'][-1][0] for x in GP)
+        exp, g0 = [], None
+        for it in GP:
+            if it.get('gen') != g0:
+                g0 = it.get('gen'); exp.append(['#', gens.get(g0, g0)])
+            L, ratio, over, chg = gpcr(it)
+            exp.append([it['id'], it['name'] + (it.get('maker') or ''), money(L[1], 'USD') + krw(L[1]), money(it['msrp'], 'USD'), pct(over), L[2] or '—', pct(chg), L[0].replace('-', '.')])
+        if gt != exp:
+            fail('semiprice', '그래픽카드 표 ≠ 자료: %s / 기대 %s' % ([g_ for g_, e_ in zip(gt, exp) if g_ != e_][:2], [e_ for g_, e_ in zip(gt, exp) if g_ != e_][:2] or (len(gt), len(exp))))
+        cur = [x['h'][-1][1] / x['msrp'] * 100 for x in GP if x.get('gen') == 'current' and x['h'][-1][0] == dl]
+        st_ = page.evaluate("() => document.getElementById('mq-gstat').textContent")
+        if len(cur) >= 3 and ('현세대 %d종' % len(cur) not in st_ or fx(sum(cur) / len(cur), 1) + '%' not in st_):
+            fail('semiprice', '그래픽카드 현세대 평균 %s ≠ %s%% (%d종)' % (st_, fx(sum(cur) / len(cur), 1), len(cur)))
+        o = page.evaluate("""() => { const q = s => document.querySelector(s), r = {}; q('#mq-gm [data-gm="msrp"]').click(); const ss = MQdebug.gpuSeries(); r.ids = ss.map(x => x.id); r.vals = ss.map(x => x.pts.length ? x.pts[x.pts.length - 1][1] : null);
+            q('#mq-gm [data-gm="usd"]').click(); r.usd = MQdebug.gpuSeries().map(x => x.pts.length ? x.pts[x.pts.length - 1][1] : null); r.on = MQdebug.S.gon.pc.slice();
+            const w = document.getElementById('mq-gwait'); r.wait = w.classList.contains('on'); r.wt = w.textContent; r.n = MQdebug.gDates().length;
+            r.src = [...document.querySelectorAll('#mq-g-src-pc a')].filter(a => a.offsetParent).map(a => a.href); return r; }""")
+        on3 = [x['id'] for x in GP[:3]]
+        vexp = [next(x for x in GP if x['id'] == g)['h'][-1][1] / next(x for x in GP if x['id'] == g)['msrp'] * 100 for g in on3]
+        if o['on'] != on3 or o['ids'][:3] != on3 or any(abs(a_ - b_) > 1e-9 for a_, b_ in zip(o['vals'], vexp)) or (len(cur) >= 3 and (o['ids'][-1] != 'avg' or abs(o['vals'][-1] - sum(cur) / len(cur)) > 1e-9)) \
+                or any(abs(a_ - next(x for x in GP if x['id'] == g)['h'][-1][1]) > 1e-9 for a_, g in zip(o['usd'], on3)):
+            fail('semiprice', '그래픽카드 그래프(출시가 = 100 · 현세대 평균 · 달러) %s (기대 %s %s)' % (o, on3, vexp))
+        if (o['n'] < 2) != o['wait'] or (o['wait'] and str(min(x['h'][0][0] for x in GP)) not in o['wt']):
+            fail('semiprice', '그래픽카드 기록 쌓이는 중 안내 %s (기록 %d번)' % (o['wt'][:80], o['n']))
+        if 'https://videocardprices.com/gpu-price-index/' not in o['src']:
+            fail('semiprice', '그래픽카드 출처 링크 없음 %s' % o['src'])
+        page.click('#mq-gk [data-gk="ai"]'); page.wait_for_timeout(100)
     # 차트 그림 · 손가락 값
-    ink = page.evaluate("""() => ['px', 'bok', 'cmp'].map(k => { const c = document.getElementById('mq-c-' + k), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) n++; return n; })""")
+    ink = page.evaluate("""() => ['px', 'gpu', 'bok', 'cmp'].map(k => { const c = document.getElementById('mq-c-' + k), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) n++; return n; })""")
     if min(ink) < 50:
         fail('semiprice', '차트가 그려지지 않음 (점 수 %s)' % ink)
     page.locator('#mq-c-bok').scroll_into_view_if_needed(); page.wait_for_timeout(150)
@@ -5921,13 +6016,17 @@ def semiprice_check(page, base, fail, errs, ignorable, local):
         fail('semiprice', 'DRAMeXchange 출처(이름·주소)·저작권 표시 없음 %s' % src)
     # 공유 상태: 되살리기 · 잘못된 값 바로잡기
     sx = page.evaluate("""() => { const h = dcStateX['semiconductor-prices'], g0 = JSON.stringify(h.get());
-        h.set({ g: 'wafer', on: { wafer: ['wafer:256Gb TLC'] }, per: '3m', ix: 1, lg: 0, bm: 'yoy', bp: '5', bl: 0, bo: ['nand'], cp: 'nand', cs: 'MU', cq: '10' });
-        const a = [MQdebug.S.grp, JSON.stringify(MQdebug.S.on.wafer), MQdebug.S.per, MQdebug.S.idx, MQdebug.S.bm, MQdebug.S.bp, Object.keys(MQdebug.S.boff).join(), MQdebug.S.cs, document.querySelector('#mq-grp .active').dataset.g];
-        h.set({ g: '<x>', on: { 'bad key': [1], dram: [123, 'dram:x'] }, per: 'zz', bm: 'q', bp: '7', bo: ['evil'], cp: 'x', cs: 'a b', cq: '99' });
-        const b = [MQdebug.S.grp, JSON.stringify(MQdebug.S.on), MQdebug.S.per, MQdebug.S.bm, MQdebug.S.bp, Object.keys(MQdebug.S.boff).join(), MQdebug.S.cp, MQdebug.S.cs, MQdebug.S.cq];
+        h.set({ g: 'wafer', on: { wafer: ['wafer:256Gb TLC'] }, per: '3m', ix: 1, lg: 0, bm: 'yoy', bp: '5', bl: 0, bo: ['nand'], cp: 'nand', cs: 'MU', cq: '10', gk: 'pc', gon: { pc: ['nvidia-rtx-5080'] }, gma: 'spot', gmp: 'msrp', gp: '6m', gi: 1, gl: 1 });
+        const a = [MQdebug.S.grp, JSON.stringify(MQdebug.S.on.wafer), MQdebug.S.per, MQdebug.S.idx, MQdebug.S.bm, MQdebug.S.bp, Object.keys(MQdebug.S.boff).join(), MQdebug.S.cs, document.querySelector('#mq-grp .active').dataset.g,
+          MQdebug.S.gk, JSON.stringify(MQdebug.S.gon.pc), MQdebug.S.gma, MQdebug.S.gmp, MQdebug.S.gp, MQdebug.S.gidx, MQdebug.S.glog, document.querySelector('#mq-gk .active').dataset.gk, JSON.stringify(h.get().gon)];
+        h.set({ g: '<x>', on: { 'bad key': [1], dram: [123, 'dram:x'] }, per: 'zz', bm: 'q', bp: '7', bo: ['evil'], cp: 'x', cs: 'a b', cq: '99', gk: 'zz', gon: { ai: ['<b>', 'nvidia-zz-gone'], evil: ['x'] }, gma: 'q', gmp: 'q', gp: '9y', gi: 0, gl: 0 });
+        const b = [MQdebug.S.grp, JSON.stringify(MQdebug.S.on), MQdebug.S.per, MQdebug.S.bm, MQdebug.S.bp, Object.keys(MQdebug.S.boff).join(), MQdebug.S.cp, MQdebug.S.cs, MQdebug.S.cq,
+          MQdebug.S.gk, JSON.stringify(MQdebug.S.gon), MQdebug.S.gma, MQdebug.S.gmp, MQdebug.S.gp];
         h.set(h.def); return { a, b, back: JSON.stringify(h.get()) === JSON.stringify(h.def) }; }""")
     d3 = json.dumps({'dram': [x['id'] for x in G['dram']['items'][:3]]}, ensure_ascii=False, separators=(',', ':'))   # 없어진 항목만 있으면 기본 세 줄
-    if sx['a'] != ['wafer', '["wafer:256Gb TLC"]', '3m', 1, 'yoy', '5', 'nand', 'MU', 'wafer'] or sx['b'][0] != 'dram' or sx['b'][1] != d3 or sx['b'][2:] != ['all', 'idx', '10', '', 'dram', '000660.KS', '20'] or not sx['back']:
+    gd3 = json.dumps({'ai': [g for g in ('nvidia-h100', 'nvidia-h200', 'nvidia-b200') if any(x['id'] == g for x in GA)]}, separators=(',', ':'))   # 없어진 GPU 만 있으면 기본 줄
+    if sx['a'] != ['wafer', '["wafer:256Gb TLC"]', '3m', 1, 'yoy', '5', 'nand', 'MU', 'wafer', 'pc', '["nvidia-rtx-5080"]', 'spot', 'msrp', '6m', 1, 1, 'pc', '{"pc":["nvidia-rtx-5080"]}'] \
+            or sx['b'][0] != 'dram' or sx['b'][1] != d3 or sx['b'][2:9] != ['all', 'idx', '10', '', 'dram', '000660.KS', '20'] or sx['b'][9:] != ['ai', gd3, 'od', 'usd', 'all'] or not sx['back']:
         fail('semiprice', '공유 상태 되살리기·바로잡기 %s' % sx)
     # 휴대폰
     for w in (360, 390):
@@ -5937,6 +6036,11 @@ def semiprice_check(page, base, fail, errs, ignorable, local):
           return [document.documentElement.scrollWidth, innerWidth, over, tw, getComputedStyle(document.querySelector('#mq-kpis')).gridTemplateColumns.split(' ').length]; }""")
         if r[0] > r[1] + 1 or r[2] or r[3] or r[4] != 2:
             fail('semiprice', '휴대폰(%d) 가로 넘침·표 폭·카드 줄 %s' % (w, r))
+        page.click('#mq-gk [data-gk="pc"]'); page.wait_for_timeout(200)
+        r = page.evaluate("() => { const e = document.querySelector('#mq-gtbl').parentElement; return [e.scrollWidth, e.clientWidth, document.documentElement.scrollWidth, innerWidth]; }")
+        if r[0] > r[1] + 1 or r[2] > r[3] + 1:
+            fail('semiprice', '휴대폰(%d) 그래픽카드 표 폭 %s' % (w, r))
+        page.click('#mq-gk [data-gk="ai"]'); page.wait_for_timeout(100)
     page.set_viewport_size({'width': 1440, 'height': 900})
     for t in [t for t, u_ in errs if not ignorable(t, u_)][:3]:
         fail('semiprice', '콘솔 오류: ' + t[:200])
@@ -5951,6 +6055,11 @@ def semiprice_check(page, base, fail, errs, ignorable, local):
         lag = (today - _dt.date.fromisoformat(D['bok']['asof'] + '-01')).days
         if lag > 100:
             fail('semiprice', '한국은행 수출물가 %s — %d일 동안 갱신되지 않음' % (D['bok']['asof'], lag))
+        g_ = D.get('gpu') or {}
+        if (today - _dt.date.fromisoformat((g_.get('ai') or {}).get('asof') or '2000-01-01')).days > 15:
+            fail('semiprice', 'GPU 대여가 %s 주 — 15일 넘게 갱신되지 않음' % (g_.get('ai') or {}).get('asof'))
+        if (today - _dt.date.fromisoformat((g_.get('pc') or {}).get('asof') or '2000-01-01')).days > 6:
+            fail('semiprice', '그래픽카드 최저가 %s — 6일 넘게 갱신되지 않음' % (g_.get('pc') or {}).get('asof'))
 
 
 def semis_check(page, base, fail, errs, ignorable):
