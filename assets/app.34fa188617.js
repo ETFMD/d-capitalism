@@ -8599,10 +8599,12 @@ var TAX = (function () {
        변화 = 쌓인 기록이 둘 이상이면 직전 기록 대비 · 하나뿐이면 출처가 적은 직전 대비(%)
    · 한국은행 수출물가(품목별 · 2020 = 100 · 달러): DRAM · 플래시메모리 · 시스템반도체 · 실리콘웨이퍼 — 지수 / 전년 대비 % · 5·10·20년·전체
    · 메모리 가격과 주가: 수출물가 전년 대비 % vs 종목 월말 수정종가 전년 대비 % · 상관계수 · 주가를 ±12개월 밀어 가며 상관이 가장 큰 시차 · 종목 표(하루·1·3개월·1년)
+   · GPU 가격(2026-12-10 추가): AI 학습용 = 클라우드 대여가(GetDeploying 주간 중앙값 · CC BY 4.0 — 온디맨드·스팟·1년 약정) · 일반 PC 용 = 미국 새 제품 최저가(videocardprices.com · 이 사이트가 날마다 쌓음)
+       표(누르면 그래프에 넣고 뺌) · 지난주/1년 전 대비 · 출시가 대비 · 현세대 평균(최저가 ÷ 출시가의 평균) · 원화 어림(오늘 원/달러)
    · 공유 링크·내 저장함: window.dcStateX['semiconductor-prices'] · 디버그 window.MQdebug(회귀 검사가 파이썬으로 같은 값을 따로 계산해 맞춰 봄)
 ════════════════════════════════════════ */
 (function () {
-  var COL = ['#3182f6', '#fe9800', '#2fb57c', '#e64980', '#9775fa', '#15aabf', '#868e96', '#f59f00'];
+  var COL = ['#3182f6', '#fe9800', '#2fb57c', '#e64980', '#9775fa', '#15aabf', '#868e96', '#f59f00', '#82c91e', '#be4bdb'];
   var GORD = ['dram', 'dramc', 'flash', 'wafer', 'flashc', 'module', 'gddr', 'ssdc'];
   var GLAB = { dram: 'D램 현물가', dramc: 'D램 고정거래가', flash: '낸드 현물가', wafer: '낸드 웨이퍼', flashc: '낸드 고정거래가', module: 'D램 모듈', gddr: '그래픽 D램', ssdc: 'SSD 고정거래가' };
   var GNOTE = {
@@ -8617,9 +8619,14 @@ var TAX = (function () {
   };
   var KPI = [{ g: 'dram', m: /^DDR5 16Gb \(2Gx8\) 4800/, n: 'DDR5 16Gb 현물가' }, { g: 'dram', m: /^DDR4 16Gb \(2Gx8\) 3200/, n: 'DDR4 16Gb 현물가' },
              { g: 'wafer', m: /^512Gb TLC/, n: '낸드 웨이퍼 512Gb TLC' }, { g: 'dramc', m: /^DDR4 8Gb 1Gx8/, n: 'D램 고정거래가 DDR4 8Gb' },
-             { b: 'dram', n: 'D램 수출물가(한국은행)' }, { s: '000660.KS', n: 'SK하이닉스 주가' }];
+             { b: 'dram', n: 'D램 수출물가(한국은행)' }, { s: '000660.KS', n: 'SK하이닉스 주가' },
+             { ai: 'nvidia-h100', n: 'H100 대여가 (1시간)' }, { pc: 'nvidia-rtx-5090', n: 'RTX 5090 최저가' }];
+  var GAI_DEF = ['nvidia-h100', 'nvidia-h200', 'nvidia-b200'];   /* AI 학습용 처음 그래프 = H100 · H200 · B200 */
+  var GPER = { '3m': 92, '6m': 183, '1y': 366 };
+  var GMA = [['od', '온디맨드'], ['spot', '스팟'], ['r12', '1년 약정']], GMP = [['usd', '가격(달러)'], ['msrp', '출시가 = 100']], GCOL = { od: 1, spot: 2, r12: 3 };
+  var GKIND = { dc: '데이터센터 — AI 학습·추론', ws: '워크스테이션', pc: '일반 PC용 카드 — AI 추론용으로 빌려 씀' }, GGEN = { current: '현세대 — RTX 50 · RX 9000', previous: '지난 세대 — RTX 40 · RX 7000' };
   var PERD = { '1m': 31, '3m': 92, '6m': 183, '1y': 366 };
-  var S = { d: null, grp: 'dram', on: {}, per: 'all', idx: 0, lg: 0, bm: 'idx', bp: '10', blog: 0, boff: { sys: 1, wafer: 1 }, cp: 'dram', cs: '000660.KS', cq: '20', timer: null, loading: null, geo: {}, hov: {}, rz: 0 };
+  var S = { d: null, grp: 'dram', on: {}, per: 'all', idx: 0, lg: 0, bm: 'idx', bp: '10', blog: 0, boff: { sys: 1, wafer: 1 }, cp: 'dram', cs: '000660.KS', cq: '20', gk: 'ai', gon: {}, gma: 'od', gmp: 'usd', gp: 'all', gidx: 0, glog: 0, timer: null, loading: null, geo: {}, hov: {}, rz: 0 };
 
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -8746,7 +8753,7 @@ var TAX = (function () {
     var at = all.reduce(function (m, v) { return Math.abs(v - x) < Math.abs(m - x) ? v : m; }, all[0]);
     S.hov[key] = at; redraw();
     var rows = G.ser.map(function (s) { var p = near(s.pts, at); if (!p || Math.abs(p[0] - at) > (G.o.mo ? 20 : 4)) return ''; return '<div><i style="--c:' + s.col + '"></i>' + esc(s.name) + ' <b>' + G.o.tv(p[1], s) + '</b>' + (p[0] !== at ? ' <span class="mq-tm">' + kd(ds(p[0])) + '</span>' : '') + '</div>'; }).join('');
-    var tp = $('mq-tip-' + key); tp.innerHTML = '<div class="mq-tm">' + (G.o.mo ? kd(ds(at)).slice(0, 7) : kd(ds(at))) + '</div>' + rows; tp.style.display = 'block';
+    var tp = $('mq-tip-' + key); tp.innerHTML = '<div class="mq-tm">' + (G.o.mo ? kd(ds(at)).slice(0, 7) : G.o.wk ? kd(ds(at)) + ' 주' : kd(ds(at))) + '</div>' + rows; tp.style.display = 'block';
     var bw = $('mq-box-' + key).clientWidth, tw = tp.offsetWidth, left = mx + 14; if (left + tw > bw - 4) left = Math.max(4, mx - tw - 14);
     tp.style.left = left + 'px'; tp.style.top = '8px';
   }
@@ -8767,6 +8774,14 @@ var TAX = (function () {
         var s = bokS(k.b); if (!s || s.d.length < 13) return '';
         var n = s.d.length, v = s.d[n - 1][1], mo = (v / s.d[n - 2][1] - 1) * 100, yy = yoy(s.d.slice(-13)).pop();
         return '<div class="card mq-kpi"><span class="mq-kpi-n">' + esc(k.n) + '</span><span class="mq-kpi-v">' + fx(v, 1) + '</span><span class="mq-kpi-s">전월 <span class="' + cls(mo) + '">' + pct(mo) + '</span> · 전년 <span class="' + cls(yy && yy[1]) + '">' + pct(yy && yy[1]) + '</span> · ' + s.d[n - 1][0].replace('-', '.') + '</span></div>';
+      }
+      if (k.ai) {
+        var ga = gaiItem(k.ai), ra = ga && gaiRow(ga); if (!ra) return '';
+        return '<div class="card mq-kpi"><span class="mq-kpi-n">' + esc(k.n) + '</span><span class="mq-kpi-v">' + usd(ra.L[1]) + '</span><span class="mq-kpi-s">지난주 <span class="' + cls(ra.wk) + '">' + pct(ra.wk) + '</span> · 1년 <span class="' + cls(ra.y1) + '">' + pct(ra.y1) + '</span> · ' + kd(ra.L[0]) + ' 주</span></div>';
+      }
+      if (k.pc) {
+        var gp = gpcItem(k.pc), rp = gp && gpcRow(gp); if (!rp) return '';
+        return '<div class="card mq-kpi"><span class="mq-kpi-n">' + esc(k.n) + '</span><span class="mq-kpi-v">' + money(rp.L[1], 'USD') + '</span><span class="mq-kpi-s">출시가의 <span class="' + cls(rp.over) + '">' + fx(rp.ratio, 0) + '%</span> · ' + kd(rp.L[0]) + '</span></div>';
       }
       var t = stk(k.s); if (!t) return '';
       return '<div class="card mq-kpi"><span class="mq-kpi-n">' + esc(k.n) + '</span><span class="mq-kpi-v">' + money(t.last.c, t.cur) + '</span><span class="mq-kpi-s"><span class="' + cls(t.last.chg) + '">' + pct(t.last.chg, 2) + '</span> · ' + kd(t.last.d) + '</span></div>';
@@ -8880,13 +8895,121 @@ var TAX = (function () {
     }).join('');
   }
 
+  /* ── GPU 가격 ── AI 학습용(주간 대여가) · 일반 PC 용(날마다 쌓는 최저가) */
+  function gpuD() { return (S.d && S.d.gpu) || {}; }
+  function gaiItems() { return ((gpuD().ai || {}).items || []).filter(function (it) { return it.h && it.h.length; }); }
+  function gpcItems() { return ((gpuD().pc || {}).items || []).filter(function (it) { return it.h && it.h.length && it.msrp > 0; }); }
+  function gaiItem(id) { return gaiItems().filter(function (it) { return it.id === id; })[0]; }
+  function gpcItem(id) { return gpcItems().filter(function (it) { return it.id === id; })[0]; }
+  function gfx() { var f = gpuD().fx; return f && f.v > 0 ? f.v : null; }
+  /* 달러 → 원화 어림(오늘 원/달러) — 10만 원 이상은 만 원 단위 */
+  function krw(v) { var f = gfx(); if (!f || v == null || !isFinite(v)) return ''; var w = v * f; return '≈' + (w >= 1e5 ? Math.round(w / 1e4).toLocaleString('ko-KR') + '만 원' : Math.round(w).toLocaleString('ko-KR') + '원'); }
+  /* AI 학습용 한 줄: 마지막 주 L = [주, 온디맨드, 스팟, 1년 약정, 공급사] · 지난주 대비(직전 기록) · 1년 전 대비(정확히 52주 전 주) — 온디맨드 */
+  function gaiRow(it) {
+    var h = it.h, n = h.length; if (!n) return null;
+    var L = h[n - 1], P = n > 1 ? h[n - 2] : null, Y = null, t = ds(dn(L[0]) - 364);
+    for (var i = n - 1; i >= 0; i--) if (h[i][0] === t) { Y = h[i]; break; }
+    return { L: L, wk: P && P[1] && L[1] ? (L[1] / P[1] - 1) * 100 : null, y1: Y && Y[1] && L[1] ? (L[1] / Y[1] - 1) * 100 : null, Y: Y };
+  }
+  /* 일반 PC 용 한 줄: L = [날, 최저가, 판매처] · 출시가 대비 · 직전 기록 대비 */
+  function gpcRow(it) {
+    var h = it.h, n = h.length; if (!n || !(it.msrp > 0)) return null;
+    var L = h[n - 1], P = n > 1 ? h[n - 2] : null;
+    return { L: L, ratio: L[1] / it.msrp * 100, over: (L[1] / it.msrp - 1) * 100, chg: P ? (L[1] / P[1] - 1) * 100 : null };
+  }
+  /* 현세대 평균 = 그날 값이 있는 현세대 카드마다 최저가 ÷ 출시가 × 100 의 평균 · 카드 3장 미만인 날은 없음 */
+  function gIdx(d) {
+    var a = []; gpcItems().forEach(function (it) { if (it.gen !== 'current') return; for (var i = it.h.length - 1; i >= 0; i--) if (it.h[i][0] === d) { a.push(it.h[i][1] / it.msrp * 100); break; } });
+    if (a.length < 3) return null;
+    var sm = 0; a.forEach(function (x) { sm += x; }); return { v: sm / a.length, n: a.length };
+  }
+  function gDates() { var m = {}; gpcItems().forEach(function (it) { it.h.forEach(function (p) { m[p[0]] = 1; }); }); return Object.keys(m).sort(); }
+  function gSince() { var d = gDates(); return d.length ? d[0] : null; }
+  function gDefOn(k) { var its = k === 'ai' ? gaiItems() : gpcItems(), ids = its.map(function (x) { return x.id; }); if (k === 'ai') { var d = GAI_DEF.filter(function (x) { return ids.indexOf(x) >= 0; }); if (d.length) return d; } return ids.slice(0, 3); }
+  function gOnSet(k) {
+    var its = k === 'ai' ? gaiItems() : gpcItems(), had = S.gon[k];
+    if (!had) S.gon[k] = gDefOn(k);
+    S.gon[k] = S.gon[k].filter(function (id) { return its.some(function (x) { return x.id === id; }); });
+    if (had && had.length && !S.gon[k].length) S.gon[k] = gDefOn(k);
+    return S.gon[k];
+  }
+  function gColOf(k, id) { var its = k === 'ai' ? gaiItems() : gpcItems(); return COL[its.map(function (x) { return x.id; }).indexOf(id) % COL.length]; }
+  function gpuSeries() {
+    var k = S.gk, on = gOnSet(k), out = [], last = 0;
+    var its = (k === 'ai' ? gaiItems() : gpcItems()).filter(function (it) { return on.indexOf(it.id) >= 0; });
+    (k === 'ai' ? gaiItems() : gpcItems()).forEach(function (it) { last = Math.max(last, dn(it.h[it.h.length - 1][0])); });
+    var from = S.gp === 'all' ? -Infinity : last - GPER[S.gp];
+    function norm(pts) { if (S.gidx && pts.length) { var b0 = pts[0][1]; return pts.map(function (p) { return [p[0], p[1] / b0 * 100]; }); } return pts; }
+    its.forEach(function (it) {
+      var pts = [];
+      if (k === 'ai') it.h.forEach(function (p) { var v = p[GCOL[S.gma]]; if (v != null && v > 0 && dn(p[0]) >= from) pts.push([dn(p[0]), v]); });
+      else it.h.forEach(function (p) { if (dn(p[0]) >= from) pts.push([dn(p[0]), S.gmp === 'msrp' ? p[1] / it.msrp * 100 : p[1]]); });
+      out.push({ id: it.id, name: it.name, col: gColOf(k, it.id), pts: norm(pts) });
+    });
+    if (k === 'pc' && S.gmp === 'msrp') {
+      var ip = []; gDates().forEach(function (d) { var x = gIdx(d); if (x && dn(d) >= from) ip.push([dn(d), x.v]); });
+      if (ip.length) out.push({ id: 'avg', name: '현세대 평균', col: css('--text2') || '#888', dash: [5, 4], w: 2, pts: norm(ip) });
+    }
+    return out;
+  }
+  function gpu() {
+    var k = S.gk, ai = gaiItems(), pc = gpcItems();
+    if (!ai.length && !pc.length) return;
+    if (k === 'ai' && !ai.length) k = S.gk = 'pc'; else if (k === 'pc' && !pc.length) k = S.gk = 'ai';
+    document.querySelectorAll('#mq-gk [data-gk]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-gk') === k); });
+    $('mq-g-src-ai').hidden = k !== 'ai'; $('mq-g-src-pc').hidden = k !== 'pc';
+    var on = gOnSet(k), fxv = gfx(), G = gpuD();
+    if (k === 'ai') {
+      $('mq-g-asof').textContent = '주간 · ' + kd(G.ai.asof) + ' 주' + (fxv ? ' · 원/달러 ' + fxv.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '');
+      $('mq-g-note').textContent = 'GPU 1개를 1시간 빌리는 값(달러) — 데이터센터 GPU 는 사는 값이 공개되지 않아 대여가가 시장 가격의 기준입니다. 대여가가 오르면 GPU 가 모자라다는 뜻이라 HBM 수요로 이어집니다.';
+      var st = ['nvidia-h100', 'nvidia-b200'].map(function (id) { var it = gaiItem(id), r = it && gaiRow(it); if (!r) return ''; return '<span><b>' + esc(it.name.replace(/^NVIDIA /, '')) + '</b> 온디맨드 ' + usd(r.L[1]) + '/시간 <small>' + krw(r.L[1]) + '</small> — 1년 전' + (r.Y ? ' ' + usd(r.Y[1]) : '') + '보다 <b class="' + cls(r.y1) + '">' + pct(r.y1) + '</b></span>'; }).join('');
+      $('mq-gstat').innerHTML = st;
+      var head = '<tr><th>GPU</th><th>온디맨드</th><th>스팟</th><th class="mq-hm">1년 약정</th><th title="지난주 대비(온디맨드)">지난주</th><th title="1년(52주) 전 대비(온디맨드)">1년 전</th><th class="mq-hm" title="온디맨드 값을 내건 공급사 수">공급사</th></tr>', kd0 = null, body = '';
+      ai.forEach(function (it) {
+        if (it.kind !== kd0) { kd0 = it.kind; body += '<tr class="mq-sec"><td colspan="7">' + esc(GKIND[it.kind] || it.kind) + '</td></tr>'; }
+        var r = gaiRow(it), sel = on.indexOf(it.id) >= 0;
+        body += '<tr class="mq-row' + (sel ? ' on' : '') + '" data-id="' + esc(it.id) + '" tabindex="0" aria-pressed="' + sel + '"><td><span class="mq-sw" style="--c:' + gColOf('ai', it.id) + '"></span>' + esc(it.name) + '<small>' + esc(it.desc || '') + '</small></td><td>' + usd(r.L[1]) + '<small class="mq-krw">' + krw(r.L[1]) + '</small></td><td>' + usd(r.L[2]) + '</td><td class="mq-hm">' + usd(r.L[3]) + '</td><td class="' + cls(r.wk) + '">' + pct(r.wk) + '</td><td class="' + cls(r.y1) + '">' + pct(r.y1) + '</td><td class="mq-hm">' + (r.L[4] || '—') + '</td></tr>';
+      });
+      $('mq-gtbl').innerHTML = head + body;
+      $('mq-gm').innerHTML = GMA.map(function (m) { return '<button class="chart-tab' + (m[0] === S.gma ? ' active' : '') + '" data-gm="' + m[0] + '">' + m[1] + '</button>'; }).join('');
+    } else {
+      var dl = gDates(), dlast = dl[dl.length - 1], ix = dlast ? gIdx(dlast) : null;
+      $('mq-g-asof').textContent = '매일 · ' + kd(G.pc.asof) + (fxv ? ' · 원/달러 ' + fxv.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '');
+      $('mq-g-note').textContent = '미국에서 파는 새 그래픽카드 가운데 가장 싼 값(달러)과 출시가(MSRP) — GDDR 메모리 값이 오르면 카드 값도 따라 오릅니다.';
+      $('mq-gstat').innerHTML = ix ? '<span>현세대 ' + ix.n + '종 평균: 출시가의 <b class="' + cls(ix.v - 100) + '">' + fx(ix.v, 1) + '%</b> <small>(' + kd(dlast) + ')</small></span>' : '';
+      var head2 = '<tr><th>그래픽카드</th><th>최저가</th><th class="mq-hm">출시가</th><th>출시가 대비</th><th class="mq-hm">판매처</th><th>직전 대비</th><th class="mq-hm">기준일</th></tr>', g0 = null, body2 = '';
+      pc.forEach(function (it) {
+        if (it.gen !== g0) { g0 = it.gen; body2 += '<tr class="mq-sec"><td colspan="7">' + esc(GGEN[it.gen] || it.gen) + '</td></tr>'; }
+        var r = gpcRow(it), sel = on.indexOf(it.id) >= 0;
+        body2 += '<tr class="mq-row' + (sel ? ' on' : '') + '" data-id="' + esc(it.id) + '" tabindex="0" aria-pressed="' + sel + '"><td><span class="mq-sw" style="--c:' + gColOf('pc', it.id) + '"></span>' + esc(it.name) + '<small>' + esc(it.maker || '') + '</small></td><td>' + money(r.L[1], 'USD') + '<small class="mq-krw">' + krw(r.L[1]) + '</small></td><td class="mq-hm">' + money(it.msrp, 'USD') + '</td><td class="' + cls(r.over) + '">' + pct(r.over) + '</td><td class="mq-hm">' + esc(r.L[2] || '—') + '</td><td class="' + cls(r.chg) + '">' + pct(r.chg) + '</td><td class="mq-hm' + (r.L[0] < dlast ? ' mq-old' : '') + '">' + kd(r.L[0]) + '</td></tr>';
+      });
+      $('mq-gtbl').innerHTML = head2 + body2;
+      $('mq-gm').innerHTML = GMP.map(function (m) { return '<button class="chart-tab' + (m[0] === S.gmp ? ' active' : '') + '" data-gm="' + m[0] + '">' + m[1] + '</button>'; }).join('');
+      var sn = gSince(), se = $('mq-g-since'); if (se && sn) se.textContent = sn;
+    }
+    document.querySelectorAll('#mq-gper [data-gp]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-gp') === S.gp); });
+    $('mq-gidx').checked = !!S.gidx; $('mq-glog').checked = !!S.glog;
+    chartGpu();
+  }
+  function chartGpu() {
+    if (!gaiItems().length && !gpcItems().length) return;
+    var ser = gpuSeries(), n = ser.reduce(function (m, x) { return Math.max(m, x.pts.length); }, 0), w = $('mq-gwait');
+    if (w) {
+      var wt = !ser.length ? '표에서 GPU 를 눌러 그래프에 넣어 보세요.' : n < 2 ? '기록이 쌓이는 중 — 이 사이트가 ' + (gSince() || '') + '부터 날마다 모으고 있어요(지금 ' + gDates().length + '번 기록). 두 번 이상 쌓이면 선으로 이어집니다.' : '';
+      w.classList.toggle('on', !!wt); w.innerHTML = wt ? '<span>' + esc(wt) + '</span>' : '';
+    }
+    var pctMode = !S.gidx && S.gk === 'pc' && S.gmp === 'msrp';
+    draw('gpu', ser, { lg: S.glog, wk: S.gk === 'ai', ax: S.gidx || pctMode ? axNum : axUsd, tv: function (v) { return S.gidx ? fx(v, 1) : pctMode ? fx(v, 1) + '%' : S.gk === 'ai' ? usd(v) : money(v, 'USD'); } });
+    $('mq-leg-gpu').innerHTML = ser.map(function (x) { return '<span><i style="--c:' + x.col + ';display:inline-block;width:16px;height:3px;border-radius:2px;background:' + (x.dash ? 'repeating-linear-gradient(90deg,' + x.col + ' 0 5px,transparent 5px 9px)' : x.col) + ';vertical-align:3px;margin-right:5px"></i>' + esc(x.name) + '</span>'; }).join('');
+  }
+
   function render() {
     if (!S.d) return;
-    kpis(); board(); bok(); cmp();
+    kpis(); board(); gpu(); bok(); cmp();
     document.querySelectorAll('#mq-per [data-per]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-per') === S.per); });
     $('mq-idx').checked = !!S.idx; $('mq-log').checked = !!S.lg;
   }
-  function redrawAll() { if (!S.d || !active()) return; chartPx(); chartBok(); cmp(); }
+  function redrawAll() { if (!S.d || !active()) return; chartPx(); chartGpu(); chartBok(); cmp(); }
   async function load() {
     var d = await window.mdLoad('semiprice.json').catch(function () { return null; });
     if (d && d.dx && d.bok && d.stk) {
@@ -8918,7 +9041,15 @@ var TAX = (function () {
     $('mq-cmp-p').addEventListener('click', function (e) { var b = e.target.closest('[data-cp]'); if (!b) return; S.cp = b.getAttribute('data-cp'); cmp(); });
     $('mq-cmp-s').addEventListener('click', function (e) { var b = e.target.closest('[data-cs]'); if (!b) return; S.cs = b.getAttribute('data-cs'); cmp(); });
     $('mq-cper').addEventListener('click', function (e) { var b = e.target.closest('[data-cq]'); if (!b) return; S.cq = b.getAttribute('data-cq'); cmp(); });
-    [['px', chartPx], ['bok', chartBok], ['cmp', function () { cmp(); }]].forEach(function (z) {
+    $('mq-gk').addEventListener('click', function (e) { var b = e.target.closest('[data-gk]'); if (!b) return; S.gk = b.getAttribute('data-gk'); gpu(); });
+    function gToggle(tr) { var on = gOnSet(S.gk), id = tr.getAttribute('data-id'), i = on.indexOf(id); if (i >= 0) on.splice(i, 1); else on.push(id); gpu(); }
+    $('mq-gtbl').addEventListener('click', function (e) { var tr = e.target.closest('tr.mq-row'); if (tr) gToggle(tr); });
+    $('mq-gtbl').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.mq-row')) { e.preventDefault(); gToggle(e.target); } });
+    $('mq-gm').addEventListener('click', function (e) { var b = e.target.closest('[data-gm]'); if (!b) return; if (S.gk === 'ai') S.gma = b.getAttribute('data-gm'); else S.gmp = b.getAttribute('data-gm'); gpu(); });
+    $('mq-gper').addEventListener('click', function (e) { var b = e.target.closest('[data-gp]'); if (!b) return; S.gp = b.getAttribute('data-gp'); gpu(); });
+    $('mq-gidx').addEventListener('change', function () { S.gidx = this.checked ? 1 : 0; chartGpu(); });
+    $('mq-glog').addEventListener('change', function () { S.glog = this.checked ? 1 : 0; chartGpu(); });
+    [['px', chartPx], ['gpu', chartGpu], ['bok', chartBok], ['cmp', function () { cmp(); }]].forEach(function (z) {
       var cv = $('mq-c-' + z[0]); if (!cv) return;
       var mv = function (e) { tip(z[0], e, z[1]); }, out = function () { untip(z[0], z[1]); };
       cv.addEventListener('mousemove', mv); cv.addEventListener('mouseleave', out);
@@ -8934,7 +9065,9 @@ var TAX = (function () {
     get: function () {
       var on = {};   /* 기본(위 세 줄)과 다른 종류만 — 기본 화면이면 def 와 같아 공유 주소가 짧음 */
       Object.keys(S.on).forEach(function (k) { var g = grp(k); if (!g || JSON.stringify(S.on[k]) !== JSON.stringify(defOn(g))) on[k] = S.on[k]; });
-      return { g: S.grp, on: on, per: S.per, ix: S.idx, lg: S.lg, bm: S.bm, bp: S.bp, bl: S.blog, bo: Object.keys(S.boff).sort(), cp: S.cp, cs: S.cs, cq: S.cq };
+      var gon = {};   /* GPU 도 기본 줄과 다를 때만 */
+      Object.keys(S.gon).forEach(function (k) { var its = k === 'ai' ? gaiItems() : gpcItems(); if (!its.length || JSON.stringify(S.gon[k]) !== JSON.stringify(gDefOn(k))) gon[k] = S.gon[k]; });
+      return { g: S.grp, on: on, per: S.per, ix: S.idx, lg: S.lg, bm: S.bm, bp: S.bp, bl: S.blog, bo: Object.keys(S.boff).sort(), cp: S.cp, cs: S.cs, cq: S.cq, gk: S.gk, gon: gon, gma: S.gma, gmp: S.gmp, gp: S.gp, gi: S.gidx, gl: S.glog };
     },
     set: function (v) {
       if (!v) return;
@@ -8944,11 +9077,14 @@ var TAX = (function () {
       S.bm = v.bm === 'yoy' ? 'yoy' : 'idx'; S.bp = /^(5|10|20|all)$/.test(v.bp) ? v.bp : '10'; S.blog = v.bl ? 1 : 0;
       S.boff = {}; (Array.isArray(v.bo) ? v.bo : ['sys', 'wafer']).forEach(function (k) { if (/^(dram|nand|sys|wafer)$/.test(k)) S.boff[k] = 1; });
       S.cp = v.cp === 'nand' ? 'nand' : 'dram'; S.cs = typeof v.cs === 'string' && /^[\^A-Z0-9.]{1,12}$/.test(v.cs) ? v.cs : '000660.KS'; S.cq = /^(10|20|all)$/.test(v.cq) ? v.cq : '20';
+      S.gk = v.gk === 'pc' ? 'pc' : 'ai';
+      S.gon = {}; if (v.gon && typeof v.gon === 'object') ['ai', 'pc'].forEach(function (k) { if (Array.isArray(v.gon[k])) S.gon[k] = v.gon[k].filter(function (x) { return typeof x === 'string' && /^[a-z0-9-]{3,60}$/.test(x); }).slice(0, 12); });
+      S.gma = /^(od|spot|r12)$/.test(v.gma) ? v.gma : 'od'; S.gmp = v.gmp === 'msrp' ? 'msrp' : 'usd'; S.gp = GPER[v.gp] || v.gp === 'all' ? v.gp : 'all'; S.gidx = v.gi ? 1 : 0; S.glog = v.gl ? 1 : 0;
       if (S.d) render();
     },
-    def: { g: 'dram', on: {}, per: 'all', ix: 0, lg: 0, bm: 'idx', bp: '10', bl: 0, bo: ['sys', 'wafer'], cp: 'dram', cs: '000660.KS', cq: '20' }
+    def: { g: 'dram', on: {}, per: 'all', ix: 0, lg: 0, bm: 'idx', bp: '10', bl: 0, bo: ['sys', 'wafer'], cp: 'dram', cs: '000660.KS', cq: '20', gk: 'ai', gon: {}, gma: 'od', gmp: 'usd', gp: 'all', gi: 0, gl: 0 }
   };
-  window.MQdebug = { S: S, chgOf: chgOf, yoy: yoy, corr: corr, lead: lead, ymAdd: ymAdd, backRet: backRet, cmpData: cmpData, pxSeries: pxSeries, bokSeries: bokSeries, since: since, render: render, load: load };
+  window.MQdebug = { S: S, chgOf: chgOf, yoy: yoy, corr: corr, lead: lead, ymAdd: ymAdd, backRet: backRet, cmpData: cmpData, pxSeries: pxSeries, bokSeries: bokSeries, since: since, render: render, load: load, gaiRow: gaiRow, gpcRow: gpcRow, gIdx: gIdx, gDates: gDates, gpuSeries: gpuSeries, gDefOn: gDefOn, krw: krw, gpu: gpu };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.mqRender); else window.mqRender();
 })();
 

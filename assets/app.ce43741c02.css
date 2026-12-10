@@ -2053,7 +2053,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   }
   @media (max-width:380px) { .ld-seg-f { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .ld-kpi-v { font-size:15px; } }
   /* [SEMIPRICE] 반도체 가격현황 (D램·낸드 현물가·고정거래가격 · 한국은행 반도체 수출물가 · 메모리 기업 주가) */
-  .mq-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .mq-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:16px; }   /* 카드 8개 = 4 × 2 줄 */
   .mq-kpi { padding:12px 14px 11px; display:flex; flex-direction:column; gap:2px; min-width:0; }
   .mq-kpi-n { font-size:11.5px; font-weight:600; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .mq-kpi-v { font-family:var(--mono); font-size:20px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -2090,6 +2090,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .mq-tbl td { font-family:var(--mono); min-width:0; }   /* 공통 tbody td 최소 90px 를 풂 */
   .mq-tbl td:first-child { font-family:var(--font); white-space:normal; word-break:keep-all; min-width:150px; }
   .mq-tbl td:first-child small { display:block; color:var(--text3); font-size:11px; }
+  .mq-tbl td small.mq-krw { display:block; color:var(--text3); font-size:10.5px; font-family:var(--font); }   /* GPU 표 원화 어림 */
   .mq-tbl tr.mq-row { cursor:pointer; }
   .mq-tbl tr.mq-row:hover td { background:rgba(var(--fg-rgb),.03); }
   .mq-tbl tr.mq-row .mq-sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:-1px; border:1.5px solid var(--c); background:transparent; }
@@ -2099,7 +2100,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .mq-src a { color:var(--text2); }
   .mq-stat { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:12.5px; color:var(--text2); margin:4px 0 10px; }
   .mq-stat b { font-family:var(--mono); color:var(--text); font-size:14px; }
-  @media (max-width: 1100px) { .mq-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .mq-tbl tr.mq-sec td { background:rgba(var(--fg-rgb),.04); color:var(--text3); font-family:var(--font); font-size:11.5px; font-weight:700; padding-top:6px; padding-bottom:6px; }   /* GPU 표 갈래 줄(데이터센터 · 현세대 …) */
   @media (max-width: 640px) {
     .mq-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .mq-kpi-v { font-size:17px; }
