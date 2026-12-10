@@ -331,6 +331,14 @@
       "desc": "SOXX·SOXQ 30개 반도체 기업의 분기·연간 실적·PER과 2013년부터 매일 계산한 SOX·NYSE 반도체 지수 PER 추이를 봅니다."
     },
     {
+      "path": "semiconductor-prices",
+      "tab": "semiprice",
+      "group": "invest",
+      "title": "반도체 가격현황 — D램·낸드 현물가·고정거래가격(계약가) 추이, 한국은행 반도체 수출물가, 메모리 기업 주가",
+      "short": "반도체 가격현황",
+      "desc": "D램·낸드 현물가·고정거래가격을 매일 모아 그래프로 보고, 한국은행 반도체 수출물가(1990~)와 메모리 기업 주가를 견줍니다."
+    },
+    {
       "path": "nasdaq100-sp500-index",
       "tab": "usidx",
       "group": "invest",

@@ -1290,7 +1290,7 @@ def t72_public_check(page, base, fail, routes):
 
 ADS_TAG = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8051182229751523'
 STATIC_PAGES = ('about/', 'terms/', 'privacy/', 'disclaimer/')
-AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx', 'fedind': 'fedind', 'crash': 'crash', 'levdecay': 'levdecay'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
+AUTOSUM_OF = {'mcap': 'mcap', 'fx': 'fx', 'aptrank': 'apt', 'earn': 'earn', 'rates': 'rates', 'semis': 'semis', 'usidx': 'usidx', 'fedind': 'fedind', 'crash': 'crash', 'levdecay': 'levdecay', 'semiprice': 'semiprice'}   # 탭 → [AUTOSUM:키] (자료 화면 자동 요약 · scripts/data_facts.py)
 HUB_GUIDE = ('me', 'pay', 'realty', 'capital')                              # 단계 해설 [HUB-GUIDE] 을 넣은 허브(영역)
 
 
@@ -5730,6 +5730,229 @@ def levdecay_check(page, base, fail, errs, ignorable, local):
             fail('levdecay', 'EFFR 마지막 %s — %d일 동안 갱신되지 않음' % (d['rate']['last'][0], lag))
 
 
+def semiprice_check(page, base, fail, errs, ignorable, local):
+    """[SEMIPRICE] 반도체 가격현황 (/semiconductor-prices/) — 화면이 받은 자료(MQdebug.S.d) = 저장소 자료(로컬) · 위 카드·가격 표·한국은행 표·종목 표 글자 = 파이썬으로 따로 계산
+    · 종류 8개 탭·줄 넣고 빼기·기간·처음 = 100 · 한국은행 지수/전년 대비·기간·선 끄기 · 가격과 주가 상관·시차 = 따로 계산(3조합) · 손가락 값 · 출처 표시(DRAMeXchange 약관 6.3)
+    · 공유 상태(잘못된 값 바로잡기) · 차트 그림 · 휴대폰(360·390) 넘침·표 폭 · 콘솔 · 배포 신선도"""
+    import datetime as _dt
+    from decimal import Decimal as _D, ROUND_HALF_UP as _HU
+    errs.clear()
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(base + 'semiconductor-prices/', wait_until='load')
+    try:
+        page.wait_for_function("() => window.MQdebug && MQdebug.S.d && document.querySelectorAll('#mq-tbl tr.mq-row').length", timeout=30000)
+    except Exception:
+        fail('semiprice', '자료를 불러오지 못함(MQdebug.S.d 없음 · 표 비어 있음)'); return
+    page.wait_for_timeout(300)
+    D = page.evaluate("() => MQdebug.S.d")
+    if local:
+        F = json.load(open(os.path.join(ROOT, 'data', 'semiprice.json'), encoding='utf-8'))
+        if F != D:
+            fail('semiprice', '화면이 받은 자료 ≠ data/semiprice.json (updated %s / %s)' % (D.get('updated'), F.get('updated')))
+
+    def fx(v, n=1):   # JS toFixed(n)
+        return str(abs(_D(v)).quantize(_D(1).scaleb(-n), rounding=_HU))
+
+    def pct(v, n=1):
+        if v is None:
+            return '—'
+        t = fx(v, n)
+        return ('−' if v < 0 and float(t) != 0 else '+' if v > 0 and float(t) != 0 else '') + t + '%'
+
+    def loc(v, lo, hi):   # JS toLocaleString('en-US', { minimumFractionDigits: lo, maximumFractionDigits: hi }) — 가장 짧은 십진 표기 기준 · 가운데면 절댓값이 큰 쪽
+        q = _D(repr(float(v))).quantize(_D(1).scaleb(-hi), rounding=_HU)
+        t = f'{abs(q):,.{hi}f}'
+        while hi > lo and t.endswith('0'):
+            t, hi = t[:-1], hi - 1
+        t = t.rstrip('.')
+        return ('-' if q < 0 else '') + t
+
+    def usd(v):
+        return '$' + loc(v, 2, 3)
+
+    def money(v, cur):
+        if cur == 'KRW':
+            return f'{int(_D(repr(float(v))).quantize(_D(1), rounding=_HU)):,}원'
+        if cur == 'JPY':
+            return '¥' + loc(v, 0, 0)
+        if cur == 'TWD':
+            return 'NT$' + loc(v, 0, 1)
+        if cur == 'IDX':
+            return loc(v, 2, 2)
+        return ('$' if cur == 'USD' else '') + loc(v, 2, 2)
+
+    def chg(it):
+        h = it['h']
+        return ((h[-1][3] / h[-2][3] - 1) * 100, 'h') if len(h) >= 2 else (it.get('chg'), 'src')
+
+    def yoy(d):
+        m = dict((p[0], p[1]) for p in d)
+        return [[p[0], (p[1] / m[str(int(p[0][:4]) - 1) + p[0][4:]] - 1) * 100] for p in d if (m.get(str(int(p[0][:4]) - 1) + p[0][4:]) or 0) > 0]
+
+    def ymadd(ym, k):
+        y, mm = int(ym[:4]), int(ym[5:7]) - 1 + k
+        y += mm // 12; mm %= 12
+        return '%d-%02d' % (y, mm + 1)
+
+    def corr(a, b):
+        n = len(a)
+        if n < 3:
+            return None
+        ma, mb = sum(a) / n, sum(b) / n
+        sab = sum((x - ma) * (y - mb) for x, y in zip(a, b)); saa = sum((x - ma) ** 2 for x in a); sbb = sum((y - mb) ** 2 for y in b)
+        return sab / (saa * sbb) ** 0.5 if saa > 0 and sbb > 0 else None
+
+    def lead(sy, py, frm):
+        pm = dict((x[0], x[1]) for x in py); res, best = [], None
+        for k in range(-12, 13):
+            pr = [(x[1], pm[ymadd(x[0], k)]) for x in sy if x[0] >= frm and ymadd(x[0], k) in pm]
+            r = corr([a for a, _ in pr], [b for _, b in pr]) if len(pr) >= 24 else None
+            res.append((k, r, len(pr)))
+            if r is not None and (best is None or r > best[1] + 1e-12):
+                best = (k, r, len(pr))
+        return res[12], best
+
+    def back(d, months):
+        if not d or len(d) < 2:
+            return None
+        y, mm, dd = int(d[-1][0][:4]), int(d[-1][0][5:7]) - 1 - months, int(d[-1][0][8:10])
+        y += mm // 12; mm %= 12
+        t = (_dt.date(y, mm + 1, 1) + _dt.timedelta(days=dd - 1)).isoformat()
+        if d[0][0] > t:
+            return None
+        return (d[-1][1] / [p for p in d if p[0] <= t][-1][1] - 1) * 100
+
+    G = dict((g['k'], g) for g in D['dx']['g']); B = dict((x['k'], x) for x in D['bok']['s']); K = dict((x['sym'], x) for x in D['stk']['s'])
+    if not {'dram', 'dramc', 'wafer'} <= set(G) or list(B) != ['dram', 'nand', 'sys', 'wafer'] or '000660.KS' not in K:
+        fail('semiprice', '자료 묶음 이상: DRAMeXchange %s · 한국은행 %s · 주가 %s' % (sorted(G), list(B), list(K))); return
+    # 위 카드 6개 = 자료
+    kp = page.evaluate("() => [...document.querySelectorAll('#mq-kpis .mq-kpi')].map(e => [e.querySelector('.mq-kpi-n').textContent, e.querySelector('.mq-kpi-v').textContent, e.querySelector('.mq-kpi-s').textContent])")
+    want = []
+    for g, pat, nm in (('dram', r'^DDR5 16Gb \(2Gx8\) 4800', 'DDR5 16Gb 현물가'), ('dram', r'^DDR4 16Gb \(2Gx8\) 3200', 'DDR4 16Gb 현물가'), ('wafer', r'^512Gb TLC', '낸드 웨이퍼 512Gb TLC'), ('dramc', r'^DDR4 8Gb 1Gx8', 'D램 고정거래가 DDR4 8Gb')):
+        it = [x for x in G[g]['items'] if re.match(pat, x['name'])]
+        if it:
+            want.append([nm, usd(it[0]['h'][-1][3]), pct(chg(it[0])[0], 2)])
+    bd = B['dram']['d']
+    want.append(['D램 수출물가(한국은행)', fx(bd[-1][1], 1), pct((bd[-1][1] / bd[-2][1] - 1) * 100)])
+    hx = K['000660.KS']
+    want.append(['SK하이닉스 주가', money(hx['last']['c'], hx['cur']), pct(hx['last']['chg'], 2)])
+    got = [[k[0], k[1], k[2]] for k in kp]
+    if len(got) != len(want) or any(g_[0] != w_[0] or g_[1] != w_[1] or w_[2] not in g_[2] for g_, w_ in zip(got, want)):
+        fail('semiprice', '위 카드 ≠ 자료: %s / 기대 %s' % (got, want))
+    # 가격 표: 종류마다 줄 수·평균가·변화·고가·저가 = 자료 · 기준 글자
+    order = ['dram', 'dramc', 'flash', 'wafer', 'flashc', 'module', 'gddr', 'ssdc']
+    tabs = page.evaluate("() => [...document.querySelectorAll('#mq-grp [data-g]')].map(b => b.dataset.g)")
+    if tabs != [k for k in order if k in G and G[k]['items']] + [k for k in G if k not in order and G[k]['items']]:
+        fail('semiprice', '가격 종류 탭 차례 %s' % tabs)
+    for k in tabs:
+        page.click('#mq-grp [data-g="%s"]' % k); page.wait_for_timeout(120)
+        rows = page.evaluate("() => [...document.querySelectorAll('#mq-tbl tr.mq-row')].map(r => [r.dataset.id, ...[...r.cells].map(c => c.textContent)])")
+        g = G[k]
+        exp = [[it['id'], usd(it['h'][-1][3]), pct(chg(it)[0], 2) + ('*' if chg(it)[1] == 'src' else ''), usd(it['h'][-1][1]), usd(it['h'][-1][2]), it['h'][-1][0].replace('-', '.')] for it in g['items']]
+        gotr = [[r[0], r[2], r[3], r[4], r[5], r[6]] for r in rows]
+        if gotr != exp:
+            fail('semiprice', '%s 표 ≠ 자료: %s / 기대 %s' % (k, gotr[:2], exp[:2]))
+        if any(not r[1].startswith(it['name']) for r, it in zip(rows, g['items'])):
+            fail('semiprice', '%s 표 이름 칸 %s' % (k, [r[1] for r in rows][:3]))
+        asof = page.evaluate("() => document.getElementById('mq-asof').textContent")
+        if g['asof'].replace('-', '.')[:10] not in asof:
+            fail('semiprice', '%s 기준 글자 %s ∌ %s' % (k, asof, g['asof']))
+    page.click('#mq-grp [data-g="dram"]'); page.wait_for_timeout(120)
+    # 줄 넣고 빼기 → 그래프 선 · 처음 = 100 · 기간
+    o = page.evaluate("""() => { const S = MQdebug.S, n0 = S.on.dram.length, r0 = document.querySelector('#mq-tbl tr.mq-row:not(.on)'); if (!r0) return null; const id = r0.dataset.id, row = () => [...document.querySelectorAll('#mq-tbl tr.mq-row')].find(x => x.dataset.id === id);
+        row().click(); const n1 = S.on.dram.length, ser1 = MQdebug.pxSeries().length, on1 = row().classList.contains('on');   /* 누르면 표를 다시 그림 → 줄을 다시 찾음 */
+        row().click(); const n2 = S.on.dram.length; document.getElementById('mq-idx').click(); const ix = MQdebug.pxSeries().map(s => s.pts.length ? s.pts[0][1] : null); document.getElementById('mq-idx').click();
+        const w = document.getElementById('mq-wait'); return { n0, n1, ser1, on1, n2, ix, wait: w.classList.contains('on'), wt: w.textContent, maxPts: Math.max(...MQdebug.pxSeries().map(s => s.pts.length)) }; }""")
+    if not o or o['n1'] != o['n0'] + 1 or o['ser1'] != o['n1'] or not o['on1'] or o['n2'] != o['n0'] or any(abs(v - 100) > 1e-9 for v in o['ix'] if v is not None):
+        fail('semiprice', '표 줄 넣고 빼기·처음 = 100 이상 %s' % o)
+    elif (o['maxPts'] < 2) != o['wait'] or (o['wait'] and (D['dx'].get('since') or '') not in o['wt']):
+        fail('semiprice', '기록 쌓이는 중 안내 %s (점 %d개)' % (o['wt'][:80], o['maxPts']))
+    # 한국은행 표 = 자료 (지수 · 전월 · 전년 · 5년 최고 대비 · 가중치)
+    bt = page.evaluate("() => [...document.querySelectorAll('#mq-btbl tr')].slice(1).map(r => [...r.cells].map(c => c.textContent))")
+    expb = []
+    for k, x in B.items():
+        d = x['d']; L = d[-1]; yy = yoy(d[-13:]); w5 = max(p[1] for p in d[-60:])
+        expb.append([x['name'] + (x.get('desc') or ''), L[0].replace('-', '.'), fx(L[1], 2), pct((L[1] / d[-2][1] - 1) * 100), pct(yy[-1][1] if yy else None), pct((L[1] / w5 - 1) * 100), fx(x['w'], 1) if x.get('w') is not None else '—'])
+    if bt != expb:
+        fail('semiprice', '한국은행 표 ≠ 자료: %s / 기대 %s' % (bt[:1], expb[:1]))
+    # 한국은행 차트: 지수/전년 대비 · 기간 · 선 끄기
+    o = page.evaluate("""() => { const q = s => document.querySelector(s), r = {}; q('#mq-bmode [data-bm="yoy"]').click(); q('#mq-bper [data-bp="20"]').click();
+        const s = MQdebug.bokSeries(); r.yoyFirst = s.map(x => x.pts.length ? x.pts[x.pts.length - 1][1] : null); r.span = s[0].pts.length ? (s[0].pts[s[0].pts.length - 1][0] - s[0].pts[0][0]) / 365.25 : 0;
+        r.logHidden = q('#mq-blog-l').hidden; q('#mq-leg-bok [data-bk="dram"]').click(); r.off = Object.keys(MQdebug.S.boff).sort(); q('#mq-leg-bok [data-bk="dram"]').click();
+        q('#mq-bmode [data-bm="idx"]').click(); q('#mq-bper [data-bp="all"]').click(); r.logAll = MQdebug.S.blog; r.first = MQdebug.bokSeries()[0].pts[0]; q('#mq-bper [data-bp="10"]').click();
+        return r; }""")
+    wy = [yoy(x['d'])[-1][1] for x in B.values()]
+    if any(abs(a_ - b_) > 1e-9 for a_, b_ in zip(o['yoyFirst'], wy)) or not (19 < o['span'] <= 20.01) or not o['logHidden'] or 'dram' not in o['off'] or o['logAll'] != 1:
+        fail('semiprice', '한국은행 차트 보기·기간·선 끄기 %s (기대 전년 대비 %s)' % (o, wy))
+    # 메모리 가격과 주가: 상관계수·가장 잘 맞는 시차 = 따로 계산 (기본 · 마이크론+낸드+전체 · 삼성전자+D램+10년)
+    for cs, cp, cq in (('000660.KS', 'dram', '20'), ('MU', 'nand', 'all'), ('005930.KS', 'dram', '10')):
+        page.click('#mq-cmp-s [data-cs="%s"]' % cs); page.click('#mq-cmp-p [data-cp="%s"]' % cp); page.click('#mq-cper [data-cq="%s"]' % cq); page.wait_for_timeout(120)
+        j = page.evaluate("() => { const C = MQdebug.cmpData(); return { from: C.from, same: C.L.same, best: C.L.best, stat: document.getElementById('mq-cstat').textContent }; }")
+        py, sy = yoy(B[cp]['d']), yoy(K[cs]['m'])
+        frm = max(py[0][0], sy[0][0]) if cq == 'all' else ymadd(py[-1][0], -12 * int(cq))
+        same, best = lead(sy, py, frm)
+        okk = j['from'] == frm and j['same']['n'] == same[2] and (same[1] is None) == (j['same']['r'] is None) and (same[1] is None or abs(same[1] - j['same']['r']) < 1e-9) \
+            and (best is None) == (j['best'] is None) and (best is None or (best[0] == j['best']['k'] and abs(best[1] - j['best']['r']) < 1e-9))
+        if not okk:
+            fail('semiprice', '%s·%s·%s 상관·시차 ≠ 따로 계산: 화면 %s / 기대 from %s 같은 달 %s 최고 %s' % (cs, cp, cq, j, frm, same, best))
+        elif best and (fx(same[1], 2) not in j['stat'] or ('%d개월 먼저' % best[0] if best[0] > 0 else '%d개월 늦게' % -best[0] if best[0] < 0 else '같은 달') not in j['stat']):
+            fail('semiprice', '%s 상관 글자 %s' % (cs, j['stat']))
+    # 종목 표 = 자료 (종가 · 하루 · 1·3개월 · 1년 · 기준일)
+    st = page.evaluate("() => [...document.querySelectorAll('#mq-stbl tr')].slice(1).map(r => [...r.cells].map(c => c.textContent))")
+    exps = [[x['name'] + (x.get('desc') or ''), money(x['last']['c'], x['cur']), pct(x['last']['chg'], 2), pct(back(x['d'], 1)), pct(back(x['d'], 3)), pct(back(x['d'], 12)), x['last']['d'].replace('-', '.')] for x in K.values()]
+    if st != exps:
+        fail('semiprice', '종목 표 ≠ 자료: %s / 기대 %s' % ([r for r, e in zip(st, exps) if r != e][:2], [e for r, e in zip(st, exps) if r != e][:2]))
+    # 차트 그림 · 손가락 값
+    ink = page.evaluate("""() => ['px', 'bok', 'cmp'].map(k => { const c = document.getElementById('mq-c-' + k), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) n++; return n; })""")
+    if min(ink) < 50:
+        fail('semiprice', '차트가 그려지지 않음 (점 수 %s)' % ink)
+    page.locator('#mq-c-bok').scroll_into_view_if_needed(); page.wait_for_timeout(150)
+    b = page.locator('#mq-c-bok').bounding_box()
+    page.mouse.move(b['x'] + b['width'] * 0.5 - 30, b['y'] + b['height'] * 0.5)
+    page.mouse.move(b['x'] + b['width'] * 0.5, b['y'] + b['height'] * 0.5); page.wait_for_timeout(150)
+    tp = page.evaluate("() => { const t = document.getElementById('mq-tip-bok'); return [getComputedStyle(t).display, t.innerText]; }")
+    if tp[0] == 'none' or not re.search(r'\d{4}\.\d{2}', tp[1]) or 'DRAM' not in tp[1]:
+        fail('semiprice', '한국은행 차트 손가락 값 %s' % tp)
+    page.mouse.move(5, 5)
+    # 출처 표시 (DRAMeXchange 약관 6.3 — 사이트 이름·주소) · 저작권 문구
+    src = page.evaluate("""() => { const pg = document.getElementById('page-semiprice'), a = [...pg.querySelectorAll('a[href^="https://www.dramexchange.com"]')].filter(x => x.offsetParent);
+        return [a.length, a.length ? a[0].textContent : '', [...pg.querySelectorAll('.cr-gnote')].map(x => x.textContent).join(' ')]; }""")
+    if src[0] < 1 or 'www.dramexchange.com' not in src[1] or 'TrendForce' not in src[2] or 'DRAMeXchange' not in src[2]:
+        fail('semiprice', 'DRAMeXchange 출처(이름·주소)·저작권 표시 없음 %s' % src)
+    # 공유 상태: 되살리기 · 잘못된 값 바로잡기
+    sx = page.evaluate("""() => { const h = dcStateX['semiconductor-prices'], g0 = JSON.stringify(h.get());
+        h.set({ g: 'wafer', on: { wafer: ['wafer:256Gb TLC'] }, per: '3m', ix: 1, lg: 0, bm: 'yoy', bp: '5', bl: 0, bo: ['nand'], cp: 'nand', cs: 'MU', cq: '10' });
+        const a = [MQdebug.S.grp, JSON.stringify(MQdebug.S.on.wafer), MQdebug.S.per, MQdebug.S.idx, MQdebug.S.bm, MQdebug.S.bp, Object.keys(MQdebug.S.boff).join(), MQdebug.S.cs, document.querySelector('#mq-grp .active').dataset.g];
+        h.set({ g: '<x>', on: { 'bad key': [1], dram: [123, 'dram:x'] }, per: 'zz', bm: 'q', bp: '7', bo: ['evil'], cp: 'x', cs: 'a b', cq: '99' });
+        const b = [MQdebug.S.grp, JSON.stringify(MQdebug.S.on), MQdebug.S.per, MQdebug.S.bm, MQdebug.S.bp, Object.keys(MQdebug.S.boff).join(), MQdebug.S.cp, MQdebug.S.cs, MQdebug.S.cq];
+        h.set(h.def); return { a, b, back: JSON.stringify(h.get()) === JSON.stringify(h.def) }; }""")
+    d3 = json.dumps({'dram': [x['id'] for x in G['dram']['items'][:3]]}, ensure_ascii=False, separators=(',', ':'))   # 없어진 항목만 있으면 기본 세 줄
+    if sx['a'] != ['wafer', '["wafer:256Gb TLC"]', '3m', 1, 'yoy', '5', 'nand', 'MU', 'wafer'] or sx['b'][0] != 'dram' or sx['b'][1] != d3 or sx['b'][2:] != ['all', 'idx', '10', '', 'dram', '000660.KS', '20'] or not sx['back']:
+        fail('semiprice', '공유 상태 되살리기·바로잡기 %s' % sx)
+    # 휴대폰
+    for w in (360, 390):
+        page.set_viewport_size({'width': w, 'height': 800}); page.wait_for_timeout(400)
+        r = page.evaluate("""() => { const pg = document.getElementById('page-semiprice'), over = [...pg.querySelectorAll('.card, table, canvas, .mq-tabs, .mq-kpi')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > innerWidth + 1 || b.left < -1) && !e.closest('.table-scroll'); }).map(e => e.id || e.className).slice(0, 4);
+          const tw = [...pg.querySelectorAll('.mq-tblwrap')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.firstElementChild.id);
+          return [document.documentElement.scrollWidth, innerWidth, over, tw, getComputedStyle(document.querySelector('#mq-kpis')).gridTemplateColumns.split(' ').length]; }""")
+        if r[0] > r[1] + 1 or r[2] or r[3] or r[4] != 2:
+            fail('semiprice', '휴대폰(%d) 가로 넘침·표 폭·카드 줄 %s' % (w, r))
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    for t in [t for t, u_ in errs if not ignorable(t, u_)][:3]:
+        fail('semiprice', '콘솔 오류: ' + t[:200])
+    if not local:   # 자료 신선도 (tests/semiprice_test.py --fresh 와 같은 기준)
+        today = _dt.date.today()
+        lag = (today - _dt.date.fromisoformat(G['dram']['asof'][:10])).days
+        if lag > 12:
+            fail('semiprice', 'D램 현물가 기준 %s — %d일 동안 갱신되지 않음 (update-semiprice 워크플로 확인)' % (G['dram']['asof'], lag))
+        lag = (today - _dt.date.fromisoformat(D['stk']['asof'])).days
+        if lag > 6:
+            fail('semiprice', '주가 기준 %s — %d일 동안 갱신되지 않음' % (D['stk']['asof'], lag))
+        lag = (today - _dt.date.fromisoformat(D['bok']['asof'] + '-01')).days
+        if lag > 100:
+            fail('semiprice', '한국은행 수출물가 %s — %d일 동안 갱신되지 않음' % (D['bok']['asof'], lag))
+
+
 def semis_check(page, base, fail, errs, ignorable):
     """[SEMIS] SOX와 NYSE 반도체 지수 분석 (/semiconductor-index/) — 화면 흐름 SEMIS_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류 · 자료 갱신 멈춤"""
     errs.clear()
@@ -6129,6 +6352,13 @@ def main():
         if _r.returncode != 0:
             fail('levdecay', '레버리지 ETF 변동성 잠식 자료 검사 실패: ' + (' | '.join(l.strip() for l in _r.stdout.splitlines() if l.strip().startswith('실패')) or _r.stderr.strip())[:400])
 
+    # [SEMIPRICE] 반도체 가격현황: 출처 화면 읽기(DRAMeXchange 첫 화면·고정거래가 JSON) · 합치기(같은 날 덮기·늦은 날 끼우기·이상 값 거부) · 출처 흉내 끝에서 끝까지 · data/semiprice.json 형식 — 네트워크 없이
+    if not a.etf_audit:
+        _r = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'semiprice_test.py')], capture_output=True, text=True, timeout=180)
+        print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'semiprice_test: 출력 없음', flush=True)
+        if _r.returncode != 0:
+            fail('semiprice', '반도체 가격현황 자료 검사 실패: ' + (' | '.join(l.strip() for l in _r.stdout.splitlines() if l.strip().startswith('✗')) or _r.stderr.strip())[:400])
+
     # [SEMIS] 반도체 지수 분석: data/semis/*.json 형식·기준일까지 = 파이프라인 게시본·기준일 뒤 PER = 가격 변화·기업 표·시가총액 단위 — 네트워크 없이
     if not a.etf_audit:
         _r = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'semis_test.py')], capture_output=True, text=True, timeout=120)
@@ -6275,6 +6505,37 @@ def main():
         want_ss = ['drop-stratsim', 'drop-muhan', 'drop-muhanbt', 'drop-vr', 'drop-vrbt', 'drop-t72', 'drop-t72bt', 'drop-ssintra', 'drop-ss9fit', 'drop-sssmafit']
         if not ss or ss['sub'] != want_ss or set(want_ss) & set(ss['top']):
             fail('', "투자 메뉴 '투자전략 자료실' 항목이 다름: %s (기대 %s · 메뉴 바로 아래에는 없어야 함)" % (ss, want_ss))
+        # 투자 메뉴 묶음 (2026-12-10 사용자 결정): '투자 계산기'(calc) = 계산기 다섯 · '지수 성장률'(idx) = 나라별 하위 메뉴 6개(그 안에 지수) — 둘 다 메뉴 바로 아래에는 없음 ·
+        #   예전 소제목(.drop-label '지수 성장률') 없음 · 마우스를 올리면 오른쪽으로 펼침(지수 성장률 → 미국 → S&P 500 까지 보이고 누르면 이동)
+        nv = page.evaluate("""() => { const d = document.getElementById('grp-invest-drop'), q = (s) => d.querySelector(s);
+            const kids = (sel) => [...d.querySelectorAll(sel)].map(b => b.id || b.closest('.drop-parent').dataset.sub);
+            return { calc: q('.drop-parent[data-sub="calc"]') ? [...q('.drop-parent[data-sub="calc"] > .drop-sub > .drop-sub-in').children].map(b => b.id) : null,
+              idx: q('.drop-parent[data-sub="idx"]') ? [...q('.drop-parent[data-sub="idx"] > .drop-sub > .drop-sub-in').children].map(b => b.dataset.sub) : null,
+              top: [...d.children].map(b => b.id || (b.dataset && b.dataset.sub) || b.className), label: [...d.querySelectorAll('.drop-label')].map(x => x.textContent),
+              names: [...d.querySelectorAll('.drop-parent > .drop-parent-btn .drop-parent-label')].map(x => x.textContent) }; }""")
+        want_calc = ['drop-compound', 'drop-avgdown', 'drop-stocktax', 'drop-fx', 'drop-cagr']
+        if nv['calc'] != want_calc or nv['idx'] != ['us', 'kr', 'jp', 'cn', 'hk', 'tw'] or nv['label'] or set(want_calc) & set(nv['top']) \
+                or [x for x in nv['top'] if x in ('us', 'kr', 'jp', 'cn', 'hk', 'tw')] or nv['top'][:2] != ['drop-hubinvest', 'calc'] or nv['top'][-2:] != ['ssres', 'idx'] \
+                or nv['names'][:2] != ['투자 계산기', '투자전략 자료실'] or nv['names'][2] != '지수 성장률' \
+                or 'drop-semis' not in nv['top'] or nv['top'][nv['top'].index('drop-semis') + 1] != 'drop-semiprice':   # [SEMIPRICE] 반도체 가격현황 = 메뉴 바로 아래 · SOX와 NYSE 반도체 지수 분석 바로 다음
+            fail('', "투자 메뉴 묶음(투자 계산기·지수 성장률)이 다름: %s" % nv)
+        try:
+            page.click('#grp-invest-btn'); page.wait_for_timeout(200)
+            page.hover('#grp-invest-drop .drop-parent[data-sub="idx"] > .drop-parent-btn'); page.wait_for_timeout(200)
+            page.hover('#grp-invest-drop .drop-parent[data-sub="us"] > .drop-parent-btn'); page.wait_for_timeout(200)
+            fl = page.evaluate("""() => { const r = (id) => { const e = document.getElementById(id); const b = e.getBoundingClientRect(); return !!e.offsetParent && b.width > 0 && b.right <= innerWidth && b.bottom <= innerHeight; };
+                return { sp: r('drop-sp500'), kospi: !!document.getElementById('drop-kospi').offsetParent, calc: !!document.getElementById('drop-cagr').offsetParent }; }""")
+            if not fl['sp'] or fl['kospi'] or fl['calc']:
+                fail('', '투자 메뉴 지수 성장률 → 미국 펼침 이상(S&P 500 보임·화면 안 %s · 한국 지수 숨김 %s · 계산기 숨김 %s)' % (fl['sp'], not fl['kospi'], not fl['calc']))
+            page.hover('#grp-invest-drop .drop-parent[data-sub="calc"] > .drop-parent-btn'); page.wait_for_timeout(200)
+            if not page.evaluate("() => !!document.getElementById('drop-cagr').offsetParent && !document.getElementById('drop-sp500').offsetParent"):
+                fail('', '투자 메뉴 투자 계산기 펼침 이상(CAGR 계산기가 안 보이거나 지수 메뉴가 남음)')
+            page.click('#drop-cagr'); page.wait_for_timeout(500)
+            if not page.url.rstrip('/').endswith('/cagr') and not page.evaluate("() => document.getElementById('page-cagr').classList.contains('active')"):
+                fail('', '투자 계산기 → CAGR 계산기 누르기 이상: %s' % page.url)
+            page.goto(base, wait_until='load'); page.wait_for_timeout(500)
+        except Exception as e:
+            fail('', '투자 메뉴 펼침 검사 실패: %s' % str(e)[:200])
         for q, want in [('연봉', '연봉'), ('무한', '무한매수법'), ('취득세', '취득세'), ('배당', '배당')]:
             res = page.evaluate("""async q => { const i = document.getElementById('ss-input'); i.focus(); i.value = q;
                 i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 300));
@@ -7211,6 +7472,10 @@ def main():
         if 'leveraged-etf-decay/' in paths:
             print('[5b-1c] 레버리지 ETF 변동성 잠식', flush=True)
             levdecay_check(page, base, fail, errs, ignorable, local)
+        # [SEMIPRICE] 반도체 가격현황 — 위 카드·가격 표(종류 8개)·한국은행 표·종목 표 = 따로 계산 · 줄 넣고 빼기·처음 = 100 · 한국은행 보기·기간·선 끄기 · 상관·시차 = 따로 계산 · 손가락 값 · 출처 표시 · 공유 상태 · 휴대폰
+        if 'semiconductor-prices/' in paths:
+            print('[5b-1d] 반도체 가격현황', flush=True)
+            semiprice_check(page, base, fail, errs, ignorable, local)
         # [SEMIS] SOX와 NYSE 반도체 지수 분석 — 카드 = summary · 구성 종목 표(정렬·찾기·분야)·기업 상세(타일·14차트·기간 표·분기/연간)·PER 추이(요약 = summary·기간·선 끄기·설명창·기준일 뒤 표시)·SOXQ 상장선·공유 상태·주소 #·휴대폰 넘침
         if 'semiconductor-index/' in paths:
             print('[5b-2] 반도체 지수 분석', flush=True)

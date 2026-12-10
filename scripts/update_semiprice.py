@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""
+[SEMIPRICE] 반도체 가격현황 → data/semiprice.json (화면 /semiconductor-prices/)
+GitHub Actions '반도체 가격현황 자료 갱신' · 표준 라이브러리만
+
+하는 일 (못 받은 출처는 보관본 그대로 두고 errs 에 적음 — 한 출처가 막혀도 나머지는 갱신)
+  1. DRAMeXchange(TrendForce) 첫 화면 — 메모리 현물가(대만 시간 GMT+8 · 거래일마다 오전·오후 세션)
+       D램 현물가(칩 · 매일) · 낸드 플래시 현물가(칩 · 매일) · 낸드 웨이퍼 현물가(매주) · D램 모듈 현물가(매주) · 그래픽 D램 현물가(매주)
+     표마다 'Last Update' 날짜(대만 날짜)의 값으로 기록 — 같은 날을 다시 받으면 그날 값을 새 세션 값으로 덮어씀 · 휴장이면 날짜가 그대로라 새 줄 없음
+     · 과거 값(그래프 내려받기)은 유료 회원 전용이라 받지 않음 → 이 사이트가 2026-12-10 부터 날마다 모아 쌓음
+     · 고정거래가격(계약가 · 월/분기) — 같은 사이트 첫 화면 표가 쓰는 JSON(/Home/HomePrice?Source=…): D램(칩·모듈) · 낸드(MLC 칩) · PC 용 SSD
+       항목 번호(show_listid)마다 발표일(show_day) 값으로 기록
+     · 사용자 결정(2026-12-10): 사이트 약관 6.2(사전 서면 동의 없는 게시 금지)를 알고 표시하기로 함 — 화면에 출처(이름·주소)를 늘 적음(약관 6.3)
+       요청은 실행마다 첫 화면 1번 + JSON 3번뿐
+  2. 한국은행 경제통계시스템(ECOS) 402Y016 수출물가지수(품목별 · 2020 = 100 · 달러 기준 'D') — DRAM · 플래시메모리 · 시스템반도체 · 실리콘웨이퍼 (월 · 1990/2000 ~)
+     · 인증키: 환경 변수 ECOS_API_KEY(GitHub Secrets) · 없으면 공개 'sample' 키로 10개월씩 나눠 받음(느리지만 같은 값)
+  3. 메모리 기업 주가(야후 파이낸스 차트) — 삼성전자 · SK하이닉스 · 마이크론 · 샌디스크 · 키옥시아 · 난야테크놀로지 + 필라델피아 반도체 지수(SOX)
+     월말 수정종가(상장 이후 · period1=0) · 최근 400일 일별 종가 · 마지막 종가
+  · 내용이 같으면(updated 빼고) 파일을 다시 쓰지 않음 · 값 검사(양수 · 날짜 차례 · 하루 사이 4배 넘는 변화 거부)는 이 스크립트와 tests/semiprice_test.py
+
+  python3 scripts/update_semiprice.py              # 전체
+  python3 scripts/update_semiprice.py --only dx    # dx | bok | stk 하나만(나머지는 보관본)
+"""
+import datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+OUT = os.path.join(ROOT, 'data', 'semiprice.json')
+UA = 'Mozilla/5.0'
+DX = 'https://www.dramexchange.com/'
+LOG, ERRS = [], []
+
+# 첫 화면 표 제목 → (키, 이름, 주기) — 차례 = 화면 차례
+SPOT = [('DRAM Spot Price', 'dram', 'D램 현물가', '일'),
+        ('Flash Spot Price', 'flash', '낸드 플래시 현물가', '일'),
+        ('Wafer Spot Price', 'wafer', '낸드 웨이퍼 현물가', '주'),
+        ('Module Spot Price', 'module', 'D램 모듈 현물가', '주'),
+        ('GDDR Spot Price', 'gddr', '그래픽 D램 현물가', '주')]
+CONTRACT = [('NationalDramContract', 'dramc', 'D램 고정거래가격', '월'),
+            ('NationalFlashContract', 'flashc', '낸드 고정거래가격', '월'),
+            ('PCC', 'ssdc', 'PC용 SSD 고정거래가격', '분기')]
+MON = {m: i + 1 for i, m in enumerate(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'])}
+
+# 한국은행 수출물가지수(품목별) — 가중치는 2020 년 기준 수출물가 1000 중 몫
+BOK_STAT = '402Y016'
+BOK = [('dram', '30911201AA', 'DRAM', 'D램(DRAM) — 메모리 반도체 중 가장 큰 품목'),
+       ('nand', '30911202AA', '플래시메모리', '낸드 플래시 등 — SSD·스마트폰 저장장치'),
+       ('sys', '30911203AA', '시스템반도체', 'CPU·AP·이미지센서 등 비메모리'),
+       ('wafer', '30911104AA', '실리콘웨이퍼', '반도체를 만드는 원판')]
+
+STOCKS = [('005930.KS', '삼성전자', 'KRW', 'D램·낸드 세계 1위 · 파운드리'),
+          ('000660.KS', 'SK하이닉스', 'KRW', 'D램 2위 · HBM 1위 · 낸드(솔리다임)'),
+          ('MU', '마이크론', 'USD', '미국 D램·낸드 · HBM'),
+          ('SNDK', '샌디스크', 'USD', '낸드 플래시 · SSD (2025-02 웨스턴디지털에서 분리 상장)'),
+          ('285A.T', '키옥시아', 'JPY', '낸드 플래시 (2024-12 도쿄 상장)'),
+          ('2408.TW', '난야테크놀로지', 'TWD', '대만 D램 — 현물가에 가장 민감한 편'),
+          ('^SOX', '필라델피아 반도체 지수', 'IDX', '미국 상장 반도체 30종목 (지수 · 포인트)')]   # cur IDX = 지수(화폐 기호 없이 포인트)
+
+
+def utcnow():
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
+def utc(t):
+    return datetime.datetime.fromtimestamp(t, datetime.timezone.utc).replace(tzinfo=None)
+
+
+def log(*a):
+    s = ' '.join(str(x) for x in a)
+    LOG.append(s)
+    print(s, flush=True)
+
+
+def err(where, e):
+    s = f'{where}: {e}'
+    ERRS.append(s)
+    log('  ※', s)
+
+
+def get(url, timeout=40, tries=3, headers=None):
+    last = None
+    for k in range(tries):
+        try:
+            h = {'User-Agent': UA, 'Accept': '*/*'}
+            h.update(headers or {})
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+                return r.read().decode('utf-8', 'replace')
+        except Exception as e:   # noqa: BLE001 — 네트워크 오류는 다시 시도
+            last = e
+            time.sleep(2 + 3 * k)
+    raise RuntimeError(f'{url} — {last}')
+
+
+def num(s):
+    """'1,234.5' · '-0.60 %' → float · 숫자가 아니면 None"""
+    m = re.search(r'-?\d[\d,]*(?:\.\d+)?', s or '')
+    if not m:
+        return None
+    try:
+        return float(m.group(0).replace(',', ''))
+    except ValueError:
+        return None
+
+
+def plain(h):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', h or ''))).strip()
+
+
+def parse_stamp(s):
+    """'Dec.10 2026    11:00 (GMT+8)' → ('2026-12-10', '11:00') · 못 읽으면 None"""
+    m = re.search(r'([A-Za-z]{3})[a-z]*\.?\s*(\d{1,2}),?\s+(\d{4})[,\s]+(\d{1,2}):(\d{2})', s or '')
+    if not m or m.group(1).lower() not in MON:
+        return None
+    try:
+        d = datetime.date(int(m.group(3)), MON[m.group(1).lower()], int(m.group(2)))
+    except ValueError:
+        return None
+    return d.isoformat(), '%02d:%s' % (int(m.group(4)), m.group(5))
+
+
+def parse_spot(page):
+    """첫 화면 → {키: {'d': 날짜, 't': 시각, 'rows': [{name, maker, hi, lo, avg, chg}]}} — 표 제목(title_left) 다음 'Last Update' 다음 표 몸통(tbody)"""
+    out = {}
+    for m in re.finditer(r'class="title_left"[^>]*>(.*?)</td>', page, re.S):
+        title = plain(m.group(1))
+        hit = next((x for x in SPOT if title == x[0]), None)
+        if not hit or hit[1] in out:
+            continue
+        rest = page[m.end():m.end() + 60000]
+        st = re.search(r'Last\s*Update\s*:?\s*([^<(]+)', rest)
+        stamp = parse_stamp(st.group(1)) if st else None
+        tb = re.search(r'<tbody[^>]*>(.*?)</tbody>', rest[st.end():] if st else '', re.S)
+        nxt = re.search(r'class="title_left"', rest)
+        if not stamp or not tb or (nxt and st.end() + tb.start() > nxt.start()):
+            continue
+        rows = []
+        for tr in re.findall(r'<tr[^>]*>(.*?)</tr>', tb.group(1), re.S):
+            tds = re.findall(r'<td([^>]*)>(.*?)</td>', tr, re.S)
+            if len(tds) < 7 or 'tab_title' in tds[0][0]:
+                continue
+            name = plain(tds[0][1])
+            mk = re.search(r'original-title="([^"]*)"', tds[0][1])
+            vals = [num(plain(x[1])) for x in tds[1:7]]
+            if not name or any(v is None for v in vals[:5]):
+                continue
+            rows.append({'name': name, 'maker': html.unescape(mk.group(1)).replace('、', ' · ') if mk else '',
+                         'hi': vals[0], 'lo': vals[1], 'avg': vals[4], 'chg': vals[5]})
+        if rows:
+            out[hit[1]] = {'d': stamp[0], 't': stamp[1], 'rows': rows}
+    return out
+
+
+def parse_contract(src, txt):
+    """/Home/HomePrice JSON → [{id, name, d, hi, lo, avg, chg}] (화면 표와 같은 이름 바꾸기 — 낸드 'Speedns' → 'MLC')"""
+    out = []
+    for x in json.loads(txt):
+        name = (x.get('show_name') or x.get('Name') or '').strip()
+        if src == 'NationalFlashContract' and x.get('Apptype') == 'M':
+            name = name.replace('Speedns', 'MLC')
+        name = re.sub(r'\s+', ' ', name)
+        d = str(x.get('show_day') or '')[:10]
+        try:
+            datetime.date.fromisoformat(d)
+        except ValueError:
+            continue
+        av = x.get('show_avg')
+        if not name or not isinstance(av, (int, float)) or av <= 0:
+            continue
+        out.append({'id': str(x.get('show_listid')), 'name': name, 'd': d, 'hi': float(x.get('show_hi') or av), 'lo': float(x.get('show_lo') or av),
+                    'avg': float(av), 'chg': float(x.get('show_avg_change') or 0)})
+    return out
+
+
+def r4(x):
+    return None if x is None else float('%.4g' % x) if abs(x) < 1 else round(x, 4)
+
+
+def sane(prev, v):
+    """새 값 검사 — 양수 · 직전 값의 1/4 ~ 4배 (메모리 값이 몇 주에 두 배가 되는 때도 있어 넉넉히 · 그 밖이면 표 모양이 바뀐 것)"""
+    return v is not None and v > 0 and v < 1e7 and (prev is None or prev / 4 <= v <= prev * 4)
+
+
+def merge_items(group, rows, key_of, today):
+    """보관본 항목(group['items'])에 새 값 합치기 — 같은 날짜면 덮어쓰기 · 새 날짜면 뒤에 붙임 · 미래 날짜·이상한 값은 버림"""
+    items = {it['id']: it for it in group.get('items', [])}
+    order = [it['id'] for it in group.get('items', [])]
+    seen = []
+    for r in rows:
+        k = key_of(r)
+        it = items.get(k)
+        if it is None:
+            it = items[k] = {'id': k, 'name': r['name'], 'h': []}
+            order.append(k)
+        it['name'] = r['name']
+        if r.get('maker'):
+            it['maker'] = r['maker']
+        d = r['d']
+        if d > today:
+            err(f'{group["k"]} {r["name"]}', f'미래 날짜 {d} — 버림')
+            continue
+        h = it['h']
+        prev = next((p[3] for p in reversed(h) if p[0] < d), None)
+        if not sane(prev, r['avg']):
+            err(f'{group["k"]} {r["name"]}', f'이상한 값 {r["avg"]} (직전 {prev}) — 버림')
+            continue
+        row = [d, r4(r['hi']), r4(r['lo']), r4(r['avg'])]
+        if h and h[-1][0] == d:
+            h[-1] = row
+        elif h and h[-1][0] > d:   # 늦게 온 옛 날짜 — 그 자리에 끼우기(같은 날짜면 덮어씀)
+            j = next(i for i, p in enumerate(h) if p[0] >= d)
+            if h[j][0] == d:
+                h[j] = row
+            else:
+                h.insert(j, row)
+        else:
+            h.append(row)
+        it['chg'] = r4(r['chg'])        # 출처가 적은 직전 대비 변화(%) — 화면은 쌓인 기록이 둘 이상이면 기록으로 계산
+        it['chgd'] = d
+        seen.append(k)
+    group['items'] = [items[k] for k in order]
+    return seen
+
+
+def update_dx(old):
+    """DRAMeXchange — 보관본(old['dx'])에 오늘 값을 합침"""
+    dx = old.get('dx') or {}
+    groups = {g['k']: g for g in dx.get('g', [])}
+    today = (utcnow() + datetime.timedelta(hours=8)).date().isoformat()   # 대만 날짜
+    try:
+        page = get(DX)
+        spot = parse_spot(page)
+        if 'dram' not in spot:
+            raise RuntimeError('첫 화면에서 D램 현물가 표를 찾지 못함(화면 구조가 바뀐 듯)')
+        for title, k, name, freq in SPOT:
+            g = groups.setdefault(k, {'k': k, 'name': name, 'freq': freq, 'kind': 'spot', 'items': []})
+            g.update({'name': name, 'freq': freq, 'kind': 'spot'})
+            s = spot.get(k)
+            if not s:
+                err('DRAMeXchange', f'{title} 표 없음 — 보관본 그대로')
+                continue
+            rows = [dict(r, d=s['d']) for r in s['rows']]
+            merge_items(g, rows, lambda r, k=k: k + ':' + r['name'], today)
+            g['asof'] = s['d'] + ' ' + s['t']
+            log(f'  DRAMeXchange {name}: {len(rows)}개 · {g["asof"]} (GMT+8)')
+        dx.setdefault('since', today)   # 이 사이트가 현물가를 모으기 시작한 대만 날짜(과거 그래프는 회원 전용 → 이날부터 쌓음) · 한 번 정하면 그대로
+    except Exception as e:   # noqa: BLE001
+        err('DRAMeXchange 현물가', e)
+    for src, k, name, freq in CONTRACT:
+        g = groups.setdefault(k, {'k': k, 'name': name, 'freq': freq, 'kind': 'contract', 'items': []})
+        g.update({'name': name, 'freq': freq, 'kind': 'contract'})
+        try:
+            rows = parse_contract(src, get(DX + 'Home/HomePrice?Source=' + src, headers={'X-Requested-With': 'XMLHttpRequest'}))
+            if not rows:
+                raise RuntimeError('항목 없음')
+            merge_items(g, rows, lambda r, k=k: k + ':' + r['id'], today)
+            g['asof'] = max(r['d'] for r in rows)
+            log(f'  DRAMeXchange {name}: {len(rows)}개 · {g["asof"]}')
+        except Exception as e:   # noqa: BLE001
+            err(f'DRAMeXchange {name}', e)
+    order = [x[1] for x in SPOT] + [x[1] for x in CONTRACT]
+    dx['g'] = [groups[k] for k in order if k in groups and groups[k].get('items')] + [g for k, g in groups.items() if k not in order]
+    dx['src'] = ['DRAMeXchange (TrendForce)', DX]
+    dx['tz'] = 'GMT+8'
+    return dx
+
+
+def ecos_rows(key, item, t0, t1):
+    url = 'https://ecos.bok.or.kr/api/StatisticSearch/%s/json/kr/%d/%d/%s/M/%s/%s/%s/D' % (urllib.parse.quote(key), 1, 2000 if key != 'sample' else 10, BOK_STAT, t0, t1, item)
+    d = json.loads(get(url))
+    if 'StatisticSearch' not in d:
+        res = d.get('RESULT') or {}
+        if res.get('CODE') == 'INFO-200':   # 자료 없음
+            return []
+        raise RuntimeError(f'ECOS {item}: {res}')
+    return d['StatisticSearch'].get('row') or []
+
+
+def ym_add(ym, n):
+    y, m = int(ym[:4]), int(ym[4:])
+    m += n
+    y += (m - 1) // 12
+    m = (m - 1) % 12 + 1
+    return '%04d%02d' % (y, m)
+
+
+def update_bok(old):
+    bok = old.get('bok') or {}
+    have = {s['k']: s for s in bok.get('s', [])}
+    key = os.environ.get('ECOS_API_KEY') or 'sample'
+    now = datetime.date.today().strftime('%Y%m')
+    out = []
+    for k, item, name, desc in BOK:
+        prev = have.get(k)
+        try:
+            if key != 'sample':
+                rows = ecos_rows(key, item, '199001', now)
+            else:   # 공개 키는 한 번에 10개까지 — 보관본이 있으면 마지막 몇 달만, 없으면 10개월씩 처음부터
+                start = ym_add(prev['d'][-1][0].replace('-', ''), -12) if prev and prev.get('d') else '199001'
+                rows, t = [], start
+                while t <= now:
+                    rows += ecos_rows(key, item, t, ym_add(t, 9))
+                    t = ym_add(t, 10)
+                    time.sleep(0.6)
+            pts = {}
+            for r in rows:
+                v = num(r.get('DATA_VALUE'))
+                if v is not None and v > 0 and re.fullmatch(r'\d{6}', r.get('TIME', '')):
+                    pts[r['TIME'][:4] + '-' + r['TIME'][4:]] = round(v, 2)
+            if prev and prev.get('d'):
+                merged = {a: b for a, b in prev['d']}
+                merged.update(pts)
+                pts = merged
+            if len(pts) < 24:
+                raise RuntimeError(f'값이 {len(pts)}개뿐')
+            wgt = num((rows[-1] if rows else {}).get('WGT')) if rows else (prev or {}).get('w')
+            out.append({'k': k, 'code': item, 'name': name, 'desc': desc, 'w': wgt, 'd': [[a, pts[a]] for a in sorted(pts)]})
+            log(f'  한국은행 수출물가 {name}: {len(pts)}개월 · {min(pts)} ~ {max(pts)} · 마지막 {pts[max(pts)]}')
+        except Exception as e:   # noqa: BLE001
+            err(f'한국은행 수출물가 {name}', e)
+            if prev:
+                out.append(prev)
+    if out:
+        bok['s'] = out
+        bok['asof'] = max(s['d'][-1][0] for s in out)
+    bok['src'] = ['한국은행 경제통계시스템(ECOS) — 수출물가지수(품목별 · 2020 = 100 · 달러 기준)', 'https://ecos.bok.or.kr/']
+    return bok
+
+
+def yahoo(sym, interval, rng):
+    """rng = 'max' 는 period1=0 으로(야후는 range=max + 1mo 를 종목에 따라 3개월 막대로 줌 — 마이크론 2026-12-10 확인)"""
+    q = urllib.parse.quote(sym)
+    span = f'period1=0&period2={int(time.time()) + 86400}' if rng == 'max' else f'range={rng}'
+    last = None
+    for host in ('query1', 'query2'):
+        try:
+            d = json.loads(get(f'https://{host}.finance.yahoo.com/v8/finance/chart/{q}?interval={interval}&{span}&includeAdjustedClose=true', tries=2))
+            res = d['chart']['result'][0]
+            return res
+        except Exception as e:   # noqa: BLE001
+            last = e
+    raise RuntimeError(f'야후 {sym} {interval}: {last}')
+
+
+def update_stk(old):
+    stk = old.get('stk') or {}
+    have = {s['sym']: s for s in stk.get('s', [])}
+    out = []
+    for sym, name, cur, desc in STOCKS:
+        try:
+            m = yahoo(sym, '1mo', 'max')
+            ts = m.get('timestamp') or []
+            q = m['indicators']['quote'][0]['close']
+            adj = ((m['indicators'].get('adjclose') or [{}])[0] or {}).get('adjclose') or q
+            mon = {}
+            for t, c in zip(ts, adj):
+                if c and c > 0:
+                    dt = utc(t + 9 * 3600)
+                    mon[dt.strftime('%Y-%m')] = r4(c)   # 같은 달이 둘이면(상장 달·지금 달) 뒤 값
+            dd = yahoo(sym, '1d', '2y')
+            meta = dd.get('meta') or {}
+            off = meta.get('gmtoffset') or 0
+            reg = (meta.get('currentTradingPeriod') or {}).get('regular') or {}
+            open_from = reg['start'] if reg.get('start') and reg.get('end') and reg['start'] <= time.time() < reg['end'] + 1800 else None   # 장중(아시아 종목은 대만 11:47 갱신 때)이거나 마감 30분 안(야후 한국 시세는 약 20분 늦음 — 마감 직후엔 마감 전 값)이면 오늘 막대는 종가가 아니라 빼고 직전 종가까지만
+            day = {}
+            for t, c in zip(dd.get('timestamp') or [], dd['indicators']['quote'][0]['close']):
+                if open_from is not None and t >= open_from:
+                    continue
+                if c and c > 0:
+                    day[utc(t + off).strftime('%Y-%m-%d')] = r4(c)
+            if len(day) < 20:
+                raise RuntimeError(f'일별 값이 {len(day)}개뿐')
+            ks = sorted(day)[-400:]   # 최근 400일(약 13개월 · 1년 수익률·현물가와 나란히 보기) — 파일 크기
+            out.append({'sym': sym, 'name': name, 'cur': cur, 'desc': desc, 'm': [[a, mon[a]] for a in sorted(mon)], 'd': [[a, day[a]] for a in ks],
+                        'last': {'d': ks[-1], 'c': day[ks[-1]], 'chg': r4((day[ks[-1]] / day[ks[-2]] - 1) * 100) if len(ks) > 1 else None}})
+            log(f'  주가 {name}({sym}): 월 {len(mon)}개 · 일 {len(day)}개 · {ks[-1]} {day[ks[-1]]}')
+        except Exception as e:   # noqa: BLE001
+            err(f'주가 {name}({sym})', e)
+            if sym in have:
+                out.append(have[sym])
+    if out:
+        stk['s'] = out
+        stk['asof'] = max(s['last']['d'] for s in out)
+    stk['src'] = ['야후 파이낸스(Yahoo Finance) — 월말 수정종가 · 일별 종가', 'https://finance.yahoo.com/']
+    return stk
+
+
+def sig(o):
+    return json.dumps({k: v for k, v in o.items() if k not in ('updated', 'errs')}, ensure_ascii=False, sort_keys=True)
+
+
+def main():
+    only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+    old = {}
+    if os.path.exists(OUT):
+        with open(OUT, encoding='utf-8') as f:
+            old = json.load(f)
+    new = json.loads(json.dumps(old))   # 깊은 사본 — 아래 갱신 함수들이 보관본 안의 목록을 그 자리에서 고치므로, 비교용 old 는 따로 둠(2026-12-10 · 얕은 사본이면 '변경 없음'으로 저장을 건너뜀)
+    new['v'] = 1
+    if only in (None, 'dx'):
+        log('DRAMeXchange')
+        new['dx'] = update_dx(new)
+    if only in (None, 'bok'):
+        log('한국은행 수출물가')
+        new['bok'] = update_bok(new)
+    if only in (None, 'stk'):
+        log('메모리 기업 주가')
+        new['stk'] = update_stk(new)
+    new['errs'] = ERRS
+    if old and sig(old) == sig(new):
+        log('변경 없음')
+        return 0
+    new['updated'] = utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    tmp = OUT + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(new, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, OUT)
+    log(f'저장 {OUT} ({os.path.getsize(OUT):,} 바이트) · 오류 {len(ERRS)}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

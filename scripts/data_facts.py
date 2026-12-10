@@ -1032,7 +1032,119 @@ def autosum_levdecay():
                 '해마다 차이 = 그해를 빼고 맞춘 값으로 그해를 맞힌 로그 수익률 차이의 평균 · 1년 구간 = 날마다 시작한 1년 보유 구간 차이의 95% 값. 위 모의 계산은 페이지를 열 때 최신 자료로 다시 합니다.')
 
 
-AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind, 'crash': autosum_crash, 'levdecay': autosum_levdecay}
+def _sp_usd(v):
+    """화면 usd() 와 같음 — 소수 셋째 자리까지 · 적어도 둘째 자리 (가운데면 절댓값이 큰 쪽)"""
+    from decimal import Decimal, ROUND_HALF_UP
+    t = f"{Decimal(repr(float(v))).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP):,.3f}"   # toLocaleString 처럼 가장 짧은 십진 표기 기준
+    return '$' + (t[:-1] if t.endswith('0') else t)
+
+
+def _sp_pc(v, d=1):
+    """화면 pct() 와 같음 — +1.23% · −0.60% · 0.00%"""
+    from decimal import Decimal, ROUND_HALF_UP
+    if v is None or not math.isfinite(v):
+        return '—'
+    q = Decimal(v).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+    t = f'{abs(q):.{d}f}'
+    return ('−' + t if q < 0 else '+' + t if q > 0 else t) + '%'
+
+
+def _sp_chg(it):
+    """화면 chgOf() 와 같음 — 기록이 둘 이상이면 직전 기록 대비(%) · 하나면 출처가 적은 직전 대비"""
+    h = it['h']
+    if len(h) >= 2:
+        return (h[-1][3] / h[-2][3] - 1) * 100
+    return it.get('chg')
+
+
+def _sp_yoy(d):
+    m = dict((p[0], p[1]) for p in d)
+    return [(p[0], (p[1] / m[f'{int(p[0][:4]) - 1}{p[0][4:]}'] - 1) * 100) for p in d if m.get(f'{int(p[0][:4]) - 1}{p[0][4:]}', 0) > 0]
+
+
+def _sp_back(d, months):
+    """화면 backRet() 와 같음 — 마지막 날 기준 n개월 전(그날이나 그 앞 마지막 값) 대비(%)"""
+    if not d or len(d) < 2:
+        return None
+    y, m, dd = int(d[-1][0][:4]), int(d[-1][0][5:7]) - 1 - months, int(d[-1][0][8:10])
+    y += m // 12; m %= 12
+    t = (datetime.date(y, m + 1, 1) + datetime.timedelta(days=dd - 1)).isoformat()   # JS Date.UTC 처럼 넘치는 날은 다음 달로
+    if d[0][0] > t:
+        return None
+    b = [p for p in d if p[0] <= t][-1]
+    return (d[-1][1] / b[1] - 1) * 100
+
+
+def autosum_semiprice():
+    """[SEMIPRICE] 반도체 가격현황 — 대표 D램·낸드 현물가·고정거래가격 · 한국은행 반도체 수출물가 · 메모리 기업 주가 · 현물가 대 고정거래가격"""
+    r = _load('semiprice.json')
+    G = dict((g['k'], g) for g in (r.get('dx') or {}).get('g') or [])
+    B = dict((x['k'], x) for x in (r.get('bok') or {}).get('s') or [])
+    K = dict((x['sym'], x) for x in (r.get('stk') or {}).get('s') or [])
+    if not G.get('dram') or not B.get('dram') or not K.get('000660.KS'):
+        raise ValueError('semiprice.json D램 현물가·한국은행 DRAM·SK하이닉스 부족')
+
+    def item(g, pat):
+        for it in (G.get(g) or {}).get('items') or []:
+            if re.match(pat, it['name']) and it['h']:
+                return it
+        return None
+    rows, li = [], []
+    PICK = [('dram', r'DDR5 16Gb \(2Gx8\) 4800', 'D램 현물가'), ('dram', r'DDR4 16Gb \(2Gx8\) 3200', 'D램 현물가'), ('dram', r'DDR4 8Gb \(1Gx8\) 3200', 'D램 현물가'),
+            ('wafer', r'512Gb TLC', '낸드 웨이퍼'), ('dramc', r'DDR4 8Gb 1Gx8', 'D램 고정거래가'), ('dramc', r'DDR5 ', 'D램 고정거래가'), ('flashc', r'NAND 128Gb', '낸드 고정거래가')]
+    for g, pat, lab in PICK:
+        it = item(g, pat)
+        if it:
+            L = it['h'][-1]
+            rows.append([lab, esc(it['name']), (_sp_usd(L[3]), 'n'), (_sp_pc(_sp_chg(it), 2), 'n'), (ymd_dot(L[0]), 'n')])
+    for k in ('dram', 'nand'):
+        x = B.get(k)
+        if x and len(x['d']) >= 2:
+            L, P = x['d'][-1], x['d'][-2]
+            rows.append(['한국은행 수출물가', esc(x['name']) + ' (2020 = 100)', (f'{L[1]:.2f}', 'n'), (_sp_pc((L[1] / P[1] - 1) * 100), 'n'), (f"{L[0][:4]}.{int(L[0][5:7])}", 'n')])
+    for sym in ('005930.KS', '000660.KS', 'MU'):
+        x = K.get(sym)
+        if x:
+            c = x['last']['c']
+            v = f'{round(c):,}원' if x['cur'] == 'KRW' else '$' + f'{c:,.2f}'
+            rows.append(['주가', esc(x['name']), (v, 'n'), (_sp_pc(x['last']['chg'], 2), 'n'), (ymd_dot(x['last']['d']), 'n')])
+    d5, d4 = item('dram', r'DDR5 16Gb \(2Gx8\) 4800'), item('dram', r'DDR4 16Gb \(2Gx8\) 3200')
+    if d5 and d4:
+        a5, a4 = d5['h'][-1][3], d4['h'][-1][3]
+        li.append(f"D램 현물가({ymd_ko(G['dram']['asof'])} {esc(G['dram']['asof'][11:16])} 대만 시간): DDR5 16Gb 평균 {_sp_usd(a5)}, 구형 DDR4 16Gb 평균 {_sp_usd(a4)} — "
+                  + (f'DDR4 가 DDR5 보다 {_sp_pc((a4 / a5 - 1) * 100)[1:]} 비쌉니다.' if a4 > a5 else f'DDR5 가 DDR4 보다 {_sp_pc((a5 / a4 - 1) * 100)[1:]} 비쌉니다.'))
+    sp, ct = item('dram', r'DDR4 8Gb \(1Gx8\) 3200'), item('dramc', r'DDR4 8Gb 1Gx8')
+    if sp and ct:
+        a, b = sp['h'][-1][3], ct['h'][-1][3]
+        g = (a / b - 1) * 100
+        li.append(f"DDR4 8Gb 현물가 {_sp_usd(a)}({ymd_dot(sp['h'][-1][0])})는 고정거래가격 {_sp_usd(b)}({ymd_dot(ct['h'][-1][0])})보다 {_sp_pc(abs(g))[1:]} {'높습니다' if g > 0 else '낮습니다'}"
+                  + (' — 현물가가 높으면 다음 계약 때 고정거래가격이 오를 수 있다는 신호로 봅니다.' if g > 0 else ' — 현물가가 낮으면 다음 계약 때 고정거래가격이 내릴 수 있다는 신호로 봅니다.'))
+    for k, nm in (('dram', 'DRAM'), ('nand', '플래시메모리')):
+        x = B.get(k)
+        if not x or len(x['d']) < 13:
+            continue
+        L, yy = x['d'][-1], _sp_yoy(x['d'][-13:])
+        hi = max(x['d'][-60:], key=lambda p: p[1])   # 최근 5년 — 1990년대 지수는 지금의 수천 배라(칩 하나 값이 비트당 값으로 계속 내려옴) 전체 최고는 뜻이 없음 · 화면 표 '5년 최고 대비'와 같음
+        li.append(f"한국은행 {nm} 수출물가지수는 {L[0][:4]}년 {int(L[0][5:7])}월 {L[1]:.2f}로 전년 같은 달보다 {_sp_pc(yy[-1][1]) if yy else '—'}"
+                  + (", 최근 5년 중 가장 높습니다." if hi[0] == L[0] else f", 최근 5년 최고({hi[0][:4]}년 {int(hi[0][5:7])}월 {hi[1]:.2f})보다 {_sp_pc((L[1] / hi[1] - 1) * 100)[1:]} 낮습니다."))
+    y1 = []
+    for sym in ('000660.KS', '005930.KS', 'MU', '^SOX'):
+        x = K.get(sym)
+        v = _sp_back(x['d'], 12) if x else None
+        if v is not None:
+            y1.append(f"{esc(x['name'])} {_sp_pc(v)}")
+    if y1:
+        li.append('최근 1년 주가 변화: ' + ', '.join(y1) + '.')
+    sn = (r.get('dx') or {}).get('since')   # 현물가를 모으기 시작한 날(scripts/update_semiprice.py)
+    if sn:
+        li.append(f'DRAMeXchange 의 과거 가격 그래프는 유료 회원 전용이라, 이 사이트가 {ymd_ko(sn)}부터 공개된 값을 날마다 모아 그래프를 쌓고 있습니다.')
+    inner = _tbl(['구분', '항목', ('최근 값', 'n'), ('직전 대비', 'n'), ('기준', 'n')], rows) + _ul(li)
+    return _sec('semiprice', '반도체 가격현황 요약 — D램·낸드 가격, 수출물가, 메모리 주가', f'주요 가격 <small>{_when(r["updated"])} 갱신 · 자동 갱신</small>', inner,
+                '자료: DRAMeXchange(TrendForce, www.dramexchange.com — 현물가·고정거래가격의 저작권은 TrendForce 에 있음), 한국은행 경제통계시스템(ECOS) 수출물가지수(품목별·달러 기준), '
+                '야후 파이낸스 (data/semiprice.json). 직전 대비 = 현물가·고정거래가격은 직전 기록(첫 기록은 출처가 적은 값), 수출물가는 전월, 주가는 전 거래일. 위 표·차트는 페이지를 열 때 최신 자료로 다시 그려집니다.')
+
+
+AUTOSUM = {'mcap': autosum_mcap, 'fx': autosum_fx, 'apt': autosum_apt, 'earn': autosum_earn, 'rates': autosum_rates, 'semis': autosum_semis, 'usidx': autosum_usidx, 'fedind': autosum_fedind, 'crash': autosum_crash, 'levdecay': autosum_levdecay, 'semiprice': autosum_semiprice}
 
 
 def autosum(key, src_text=None):

@@ -83,7 +83,7 @@ def plain(h):
 def load_nav_labels(src):
     for m in re.finditer(r'<button class="drop-item[^"]*"\s+id="drop-([a-z0-9]+)"[^>]*>(.*?)</button>', src, re.S):
         body = re.sub(r'<span class="drop-all">.*?</span>', '', m.group(2))   # 허브 버튼의 '전체' 표시는 이름이 아님
-        NAV_LABEL[m.group(1)] = plain(body)
+        NAV_LABEL[m.group(1)] = plain(re.sub(r'<svg\b.*?</svg>', '', body, flags=re.S))   # 아이콘(SVG) 안 글자(<text>)는 이름이 아님 — 2026-12-10 레버리지 잠식 아이콘의 '3x'가 '3x레버리지 …'로 탭 제목·사이트맵에 들어갔던 것
         ic = re.search(r'<svg\b.*?</svg>', body, re.S)
         if ic:
             NAV_ICON[m.group(1)] = ic.group(0)
@@ -243,8 +243,43 @@ def activate(src, r):
 # ───────────── 도구별 페이지 분리 ─────────────
 AREA = {'me': '내 위치', 'pay': '노동자', 'invest': '투자', 'realty': '부동산', 'capital': '자본가', 'passive': '불로소득', 'community': '커뮤니티'}   # 노동자→자본가 여정 순서 + 커뮤니티(건의 게시판) (상단 메뉴와 같음)
 HUB = {r['group']: r for r in ROUTES if r.get('hub')}   # 영역 → 허브 페이지 route (routes.json 의 "hub": true)
-HUB_TOP = {'me': '진단 도구', 'pay': '노동자 계산기', 'invest': '투자 계산기·도구', 'realty': '부동산 계산기', 'capital': '자본가 계산기', 'passive': '불로소득 도구', 'community': '커뮤니티'}
+# HUB_TOP: 영역 드롭다운에서 하위 메뉴 밖 도구 묶음의 이름(허브 소제목 · 하단 사이트맵) — 2026-12-10 투자: 계산기 다섯이 '투자 계산기' 하위 메뉴로 가서 '투자 계산기·도구' → '투자 지표·분석'
+HUB_TOP = {'me': '진단 도구', 'pay': '노동자 계산기', 'invest': '투자 지표·분석', 'realty': '부동산 계산기', 'capital': '자본가 계산기', 'passive': '불로소득 도구', 'community': '커뮤니티'}
 DROP = {}   # 영역 → [(소제목, [탭…]), …] — 상단 메뉴 드롭다운 구조 그대로 (메뉴를 바꾸면 허브도 따라 바뀜)
+
+
+def drop_sections(body, by_tab, top_name, hub_tab):
+    """드롭다운 한 개 → [(소제목, [탭…]), …] — 메뉴에 보이는 차례 그대로
+    · 하위 메뉴(.drop-parent) 안의 버튼은 가장 안쪽 하위 메뉴 이름으로 묶음 — 하위 메뉴 안에 하위 메뉴가 있어도 됨
+      (2026-12-10 투자 메뉴: '지수 성장률' 묶음 안에 나라별 묶음 6개 → 섹션은 나라별 '미국 지수 성장률' … 그대로 · 바깥 '지수 성장률'은 버튼이 없어 섹션 없음)
+    · 하위 메뉴 밖 버튼은 top_name 섹션 하나(첫 버튼이 나온 자리)"""
+    tok = re.compile(r'<div class="drop-parent"[^>]*>|<div\b[^>]*>|</div>|<button class="drop-item[^"]*"\s+id="drop-([a-z0-9]+)"')
+    stack, order, secs = [], [], {}
+    for m in tok.finditer(body):
+        t = m.group(0)
+        if t.startswith('<div class="drop-parent"'):
+            lab = re.search(r'<button[^>]*drop-parent-btn[^>]*>(.*?)</button>', body[m.end():], re.S)
+            if not lab:
+                sys.exit('하위 메뉴(.drop-parent) 이름 버튼이 없습니다')
+            stack.append(plain(lab.group(1)).replace('▼', '').strip())
+        elif t.startswith('<div'):
+            stack.append(None)
+        elif t == '</div>':
+            if not stack:
+                sys.exit('메뉴 드롭다운의 </div> 짝이 맞지 않습니다')
+            stack.pop()
+        else:
+            tab = m.group(1)
+            if tab not in by_tab or tab == hub_tab:
+                continue
+            name = next((x for x in reversed(stack) if x), None) or top_name
+            if name not in secs:
+                secs[name] = []
+                order.append(name)
+            secs[name].append(tab)
+    if stack:
+        sys.exit('메뉴 드롭다운의 <div> 짝이 맞지 않습니다')
+    return [(n, secs[n]) for n in order]
 
 
 def load_drop_tree(src):
@@ -259,22 +294,7 @@ def load_drop_tree(src):
             if depth == 0:
                 body = src[i:i + t.start()]
                 break
-        secs, top = [], []
-        parents = list(re.finditer(r'<div class="drop-parent"[^>]*>(.*?)</div></div>\s*</div>', body, re.S))
-        rest = body
-        for pm in parents:
-            rest = rest.replace(pm.group(0), '')
-        for t in re.findall(r'<button class="drop-item[^"]*"\s+id="drop-([a-z0-9]+)"', rest):
-            if t in by_tab and not HUB.get(g, {}).get('tab') == t:
-                top.append(t)
-        if top:
-            secs.append((HUB_TOP[g], top))
-        for pm in parents:
-            name = plain(re.search(r'<button[^>]*drop-parent-btn[^>]*>(.*?)</button>', pm.group(1), re.S).group(1)).replace('▼', '').strip()
-            items = [t for t in re.findall(r'id="drop-([a-z0-9]+)"', pm.group(1)) if t in by_tab]
-            if items:
-                secs.append((name, items))
-        DROP[g] = secs
+        DROP[g] = drop_sections(body, by_tab, HUB_TOP[g], HUB.get(g, {}).get('tab'))
     # '투자 공부' 드롭다운([LEARN-DROP])의 도구 버튼(drop-… · 지금은 없음 — 디코딩 뉴스는 2026-12-01 삭제) — 글 모음·서재는 링크(lk-)라 빼고 도구만 · 허브 없음(영역 열 대신 하단 '투자 공부' 열·소개 페이지에)
     m = re.search(r'<div class="tab-dropdown" id="grp-learn-drop">(.*?)</div>', src, re.S)
     DROP['learn'] = [('투자 공부', [t for t in re.findall(r'<button class="drop-item[^"]*"\s+id="drop-([a-z0-9]+)"', m.group(1)) if t in by_tab])] if m else []
@@ -395,7 +415,7 @@ def footmap(en=False):
                 lab = sec.replace(' 지수 성장률', '')
                 band.append(f'<span class="sf-grp"><b>{esc(T(lab))}</b>' + ''.join(link(r, T(NAV_LABEL[r["tab"]]).replace(' 성장률', '').replace(' growth', '').replace(' Growth', '')) for r in rs) + '</span>')
                 continue
-            if i:
+            if sec != HUB_TOP.get(g):   # 하위 메뉴 묶음(투자 계산기·투자전략 자료실 …)은 소제목 · 메뉴 바로 아래 도구는 열 머리 아래 그대로 (2026-12-10 — 예전 '첫 묶음만 소제목 없음')
                 parts.append(f'<span class="sf-sub">{esc(T(sec))}</span>')
             parts.extend(link(r) for r in rs)
         cols.append(f'<div class="sf-col"><p class="sf-h">{head}</p>{"".join(parts)}</div>')

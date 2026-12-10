@@ -1,0 +1,57 @@
+name: 반도체 가격현황 자료 갱신
+
+# [SEMIPRICE] 반도체 가격현황 (data/semiprice.json) — scripts/update_semiprice.py · 화면 /semiconductor-prices/
+#  · DRAMeXchange 현물가는 대만 시간(GMT+8) 거래일 오전·오후 세션마다 바뀜 → 대만 11:47 · 15:17 · 18:37 에 받음(UTC 03:47 · 07:17 · 10:37 · 같은 날이면 그날 값을 덮어씀)
+#    · UTC 10:37 은 한국 장 마감 뒤라 삼성전자·SK하이닉스 종가도 · UTC 22:13 은 미국 장 마감 뒤(마이크론·샌디스크·SOX)
+#    · 토요일 한 번 더(주간 표 — 웨이퍼·모듈·그래픽 D램 · 빠진 실행 보충)
+#  · 한국은행 수출물가(DRAM·플래시메모리·시스템반도체·실리콘웨이퍼)는 매달 중순 전월 값 — 같은 실행에서(ECOS_API_KEY)
+#  · 커밋 전 tests/semiprice_test.py(값 검사) — 하나라도 틀리면 커밋하지 않음(직전 자료 유지)
+#  · 커밋 뒤 --fresh: D램 현물가 12일 · 주가 6일 · 한국은행 100일보다 늦으면 이 실행을 실패로 표시(알림) — 자료는 이미 커밋됨
+on:
+  schedule:
+    - cron: '47 3 * * 1-5'
+    - cron: '17 7 * * 1-5'
+    - cron: '37 10 * * 1-5'
+    - cron: '13 22 * * 1-5'
+    - cron: '23 1 * * 6'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/update_semiprice.py', 'tests/semiprice_test.py', '.github/workflows/update-semiprice.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: semiprice
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}   # 앞 실행을 기다린 실행도 시작 시점 main 최신본에서(쌓아 온 기록을 이어 씀)
+      - name: 현물가·고정거래가 · 한국은행 수출물가 · 메모리 기업 주가
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+        run: python3 scripts/update_semiprice.py
+      - name: 자료 검사
+        run: python3 tests/semiprice_test.py
+      - name: 변경된 경우에만 커밋
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
+          git add data/semiprice.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "chore: 반도체 가격현황 자료 갱신"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          exit 1
+      - name: 늦은 자료 알림
+        run: python3 tests/semiprice_test.py --fresh
