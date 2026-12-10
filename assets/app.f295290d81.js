@@ -35,8 +35,8 @@ var SITE_EN = (document.documentElement.getAttribute('lang') || '').indexOf('en'
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
   }
   /* 파일별 갱신 주기(신선도)와 다운로드 제한 시간 — 큰 파일을 불필요하게 두 번 받지 않도록 */
-  var FRESH_MS = { 'fedind.json': 3 * 3600e3, 'crash.json': 3 * 86400e3, 'levdecay.json': 3 * 86400e3, 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) */
-  var BIG = { 'apt_rank.json': 1, 'dxy.json': 1, 'etfcagr.json': 1, 'history.json': 1, 'compare.json': 1, 'muhan.json': 1, 'whatif.json': 1, 'etf_list.json': 1, 'usdkrw.json': 1, 'earnings_kr.json': 1, 'earnings_us.json': 1, 'rates.json': 1, 'semis/soxx_fin.json': 1, 'semis/soxq_fin.json': 1, 'semis/soxx_pe.json': 1, 'semis/soxq_pe.json': 1, 'usidx/ndx_fin.json': 1, 'usidx/spx_fin.json': 1, 'usidx/ndx_pe.json': 1, 'usidx/spx_pe.json': 1, 'crash/dji.json': 1, 'crash/spx.json': 1, 'crash/ixic.json': 1, 'crash/kospi.json': 1, 'crash/sox.json': 1 };
+  var FRESH_MS = { 'fedind.json': 3 * 3600e3, 'crash.json': 3 * 86400e3, 'levdecay.json': 3 * 86400e3, 'apt_rank.json': 4 * 3600e3, 'salary_rank.json': 7 * 86400e3, 'asset_rank.json': 7 * 86400e3, 'mcap.json': 26 * 3600e3, 'etfcagr.json': 7 * 3600e3, 'history.json': 22 * 3600e3, 'dxy.json': 7 * 3600e3, 'home.json': 7 * 3600e3, 'whatif.json': 20 * 3600e3, 'muhan_bt.json': 26 * 3600e3, 'apt_area.json': 26 * 3600e3, 'realty.json': 7 * 86400e3, 'etf_list.json': 7 * 86400e3, 'usdkrw.json': 7 * 86400e3, 'earnings.json': 150 * 60e3, 'earnings_kr.json': 150 * 60e3, 'earnings_us.json': 150 * 60e3, 'rates.json': 12 * 3600e3, 'semiprice.json': 26 * 3600e3 };   /* 기본 40분 · rates.json: 하루 6번 갱신(바뀐 게 없으면 그대로라 최대 반나절) · semiprice.json(반도체 가격현황): 값이 바뀐 때만 updated 가 바뀜 — 주말·휴장일 내내 같으므로 26시간 */
+  var BIG = { 'apt_rank.json': 1, 'dxy.json': 1, 'etfcagr.json': 1, 'history.json': 1, 'compare.json': 1, 'muhan.json': 1, 'whatif.json': 1, 'etf_list.json': 1, 'usdkrw.json': 1, 'earnings_kr.json': 1, 'earnings_us.json': 1, 'rates.json': 1, 'semis/soxx_fin.json': 1, 'semis/soxq_fin.json': 1, 'semis/soxx_pe.json': 1, 'semis/soxq_pe.json': 1, 'usidx/ndx_fin.json': 1, 'usidx/spx_fin.json': 1, 'usidx/ndx_pe.json': 1, 'usidx/spx_pe.json': 1, 'crash/dji.json': 1, 'crash/spx.json': 1, 'crash/ixic.json': 1, 'crash/kospi.json': 1, 'crash/sox.json': 1, 'semiprice.json': 1 };
   function getJSON(url, ms) {
     return timeout(nativeFetch(url, { cache: 'no-cache' }), ms || 6000)
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -8593,6 +8593,366 @@ var TAX = (function () {
 })();
 
 /* ════════════════════════════════════════
+   [SEMIPRICE] 반도체 가격현황 — data/semiprice.json (scripts/update_semiprice.py · Actions '반도체 가격현황 자료 갱신' 대만 거래일 세션마다 + 미국 장 마감 뒤)
+   · 위 카드: DDR5·DDR4 16Gb 현물가 · 낸드 웨이퍼 · D램 고정거래가(DDR4 8Gb) · 한국은행 DRAM 수출물가 · SK하이닉스 주가
+   · 현물가·고정거래가격(DRAMeXchange 첫 화면 공개 값 — 과거 그래프는 회원 전용이라 이 사이트가 2026-12-10 부터 날마다 쌓음): 종류 고르기 → 표(누르면 그래프에 넣고 뺌) + 평균가 추이
+       변화 = 쌓인 기록이 둘 이상이면 직전 기록 대비 · 하나뿐이면 출처가 적은 직전 대비(%)
+   · 한국은행 수출물가(품목별 · 2020 = 100 · 달러): DRAM · 플래시메모리 · 시스템반도체 · 실리콘웨이퍼 — 지수 / 전년 대비 % · 5·10·20년·전체
+   · 메모리 가격과 주가: 수출물가 전년 대비 % vs 종목 월말 수정종가 전년 대비 % · 상관계수 · 주가를 ±12개월 밀어 가며 상관이 가장 큰 시차 · 종목 표(하루·1·3개월·1년)
+   · 공유 링크·내 저장함: window.dcStateX['semiconductor-prices'] · 디버그 window.MQdebug(회귀 검사가 파이썬으로 같은 값을 따로 계산해 맞춰 봄)
+════════════════════════════════════════ */
+(function () {
+  var COL = ['#3182f6', '#fe9800', '#2fb57c', '#e64980', '#9775fa', '#15aabf', '#868e96', '#f59f00'];
+  var GORD = ['dram', 'dramc', 'flash', 'wafer', 'flashc', 'module', 'gddr', 'ssdc'];
+  var GLAB = { dram: 'D램 현물가', dramc: 'D램 고정거래가', flash: '낸드 현물가', wafer: '낸드 웨이퍼', flashc: '낸드 고정거래가', module: 'D램 모듈', gddr: '그래픽 D램', ssdc: 'SSD 고정거래가' };
+  var GNOTE = {
+    dram: 'D램 칩 하나의 현물가(달러) — 대만 시간 거래일 오전·오후 세션마다 바뀌는, 메모리 경기의 가장 빠른 신호입니다.',
+    dramc: 'PC·모바일용 D램 칩과 모듈의 고정거래가격(월간 계약) — 메모리 회사 매출에 바로 반영되는 값입니다.',
+    flash: '낸드 플래시 칩 현물가(SLC·MLC) — 메모리 카드·USB·소형 기기용입니다.',
+    wafer: '자르기 전 낸드 웨이퍼 한 장 값(매주) — SSD·스마트폰 저장장치 쪽 낸드 시장 분위기를 빨리 보여 줍니다.',
+    flashc: 'MLC 낸드 칩의 고정거래가격(월간 계약)입니다.',
+    module: 'PC·서버용 D램 모듈(완제품) 현물가(매주)입니다.',
+    gddr: '그래픽카드용 D램 칩 현물가(매주)입니다.',
+    ssdc: 'PC 제조사가 사는 SSD 의 고정거래가격(분기 계약)입니다.'
+  };
+  var KPI = [{ g: 'dram', m: /^DDR5 16Gb \(2Gx8\) 4800/, n: 'DDR5 16Gb 현물가' }, { g: 'dram', m: /^DDR4 16Gb \(2Gx8\) 3200/, n: 'DDR4 16Gb 현물가' },
+             { g: 'wafer', m: /^512Gb TLC/, n: '낸드 웨이퍼 512Gb TLC' }, { g: 'dramc', m: /^DDR4 8Gb 1Gx8/, n: 'D램 고정거래가 DDR4 8Gb' },
+             { b: 'dram', n: 'D램 수출물가(한국은행)' }, { s: '000660.KS', n: 'SK하이닉스 주가' }];
+  var PERD = { '1m': 31, '3m': 92, '6m': 183, '1y': 366 };
+  var S = { d: null, grp: 'dram', on: {}, per: 'all', idx: 0, lg: 0, bm: 'idx', bp: '10', blog: 0, boff: { sys: 1, wafer: 1 }, cp: 'dram', cs: '000660.KS', cq: '20', timer: null, loading: null, geo: {}, hov: {}, rz: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dn(s) { var a = String(s).split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +(a[2] || 1)) / 864e5); }
+  function ds(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function kd(s) { return s ? String(s).replace(/-/g, '.') : ''; }
+  function minus(s) { return String(s).replace(/^-/, '−').replace(/ -/g, ' −'); }
+  function fx(v, d) { var x = (+v).toFixed(d == null ? 1 : d); if (+x === 0) x = (0).toFixed(d == null ? 1 : d); return x; }
+  function pct(v, d) { if (v == null || !isFinite(v)) return '—'; var x = fx(v, d); return minus((+x > 0 ? '+' : '') + x) + '%'; }
+  function cls(v) { return v == null || !isFinite(v) ? '' : v > 0.0005 ? 'mq-up' : v < -0.0005 ? 'mq-dn' : ''; }
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function active() { var pg = $('page-semiprice'); return !!(pg && pg.classList.contains('active')); }
+  function usd(v) { if (v == null || !isFinite(v)) return '—'; return '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 }); }   /* 출처(DRAMeXchange)처럼 소수 셋째 자리까지 · 적어도 둘째 자리 */
+  function money(v, cur) {
+    if (v == null || !isFinite(v)) return '—';
+    if (cur === 'KRW') return Math.round(v).toLocaleString('ko-KR') + '원';
+    if (cur === 'JPY') return '¥' + Math.round(v).toLocaleString('en-US');
+    if (cur === 'TWD') return 'NT$' + (+v).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    if (cur === 'IDX') return (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });   /* 지수(필라델피아 반도체) — 포인트 */
+    return (cur === 'USD' ? '$' : '') + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function grp(k) { return S.d && (S.d.dx.g || []).filter(function (g) { return g.k === k; })[0]; }
+  function bokS(k) { return S.d && (S.d.bok.s || []).filter(function (s) { return s.k === k; })[0]; }
+  function stk(sym) { return S.d && (S.d.stk.s || []).filter(function (s) { return s.sym === sym; })[0]; }
+
+  /* ── 계산 (DOM 없음 · 회귀 검사가 파이썬으로 같은 값을 따로 계산) ── */
+  /* 항목 변화: 기록이 둘 이상이면 직전 기록 대비(%) · 하나면 출처가 적은 값 */
+  function chgOf(it) {
+    var h = it.h || [];
+    if (h.length >= 2) return { v: (h[h.length - 1][3] / h[h.length - 2][3] - 1) * 100, base: 'h', d: h[h.length - 2][0] };
+    return { v: it.chg != null ? +it.chg : null, base: 'src', d: null };
+  }
+  /* 월 값 [[YYYY-MM, v]] → 전년 같은 달 대비(%) [[YYYY-MM, %]] */
+  function yoy(d) {
+    var m = {}, out = []; d.forEach(function (p) { m[p[0]] = p[1]; });
+    d.forEach(function (p) { var y = +p[0].slice(0, 4) - 1, k = y + p[0].slice(4), b = m[k]; if (b > 0) out.push([p[0], (p[1] / b - 1) * 100]); });
+    return out;
+  }
+  function corr(a, b) {
+    var n = a.length; if (n < 3) return null;
+    var ma = 0, mb = 0, i; for (i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+    var sab = 0, saa = 0, sbb = 0; for (i = 0; i < n; i++) { var x = a[i] - ma, y = b[i] - mb; sab += x * y; saa += x * x; sbb += y * y; }
+    return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : null;
+  }
+  function ymAdd(ym, k) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + ('0' + (m + 1)).slice(-2); }
+  /* 주가 변화율 s · 가격 변화율 p (둘 다 [[YYYY-MM, %]]) · 기간 시작 달 from → 같은 달 상관 · 시차 k(주가 t 와 가격 t + k — k > 0 이면 주가가 먼저)별 상관 · 가장 큰 k */
+  function lead(s, p, from) {
+    var pm = {}; p.forEach(function (x) { pm[x[0]] = x[1]; });
+    var res = [], best = null;
+    for (var k = -12; k <= 12; k++) {
+      var a = [], b = [];
+      s.forEach(function (x) { if (x[0] < from) return; var q = pm[ymAdd(x[0], k)]; if (q != null) { a.push(x[1]); b.push(q); } });
+      var r = a.length >= 24 ? corr(a, b) : null; res.push({ k: k, r: r, n: a.length });
+      if (r != null && (!best || r > best.r + 1e-12)) best = { k: k, r: r, n: a.length };
+    }
+    return { same: res[12], best: best, all: res };
+  }
+  /* 일별 종가 [[YYYY-MM-DD, c]] 에서 마지막 날 기준 n개월 전(그날이나 그 앞 마지막 값) 대비(%) */
+  function backRet(d, months) {
+    if (!d || d.length < 2) return null;
+    var last = d[d.length - 1], t = new Date(Date.UTC(+last[0].slice(0, 4), +last[0].slice(5, 7) - 1 - months, +last[0].slice(8, 10))).toISOString().slice(0, 10);
+    if (d[0][0] > t) return null;
+    var lo = 0, hi = d.length - 1; while (hi - lo > 1) { var md = (lo + hi) >> 1; if (d[md][0] <= t) lo = md; else hi = md; }
+    var b = d[hi][0] <= t ? d[hi] : d[lo];
+    return (last[1] / b[1] - 1) * 100;
+  }
+
+  /* ── 차트(선 · 날짜 축) ── ser: [{ name, col, pts: [[날 수, 값]], dash, w }] · o: { lg 로그, pc 0 선(%) , ax 축 글자, tv 툴팁 값, mo 월 자료 } */
+  function niceLin(a, b, n) { var span = b - a, st = Math.pow(10, Math.floor(Math.log10(span / n))), e = span / n / st; st *= e >= 5 ? 10 : e >= 2 ? 5 : e >= 1 ? 2 : 1; var out = []; for (var v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+  function niceLog(a, b) { var out = [], e0 = Math.floor(Math.log10(a)), e1 = Math.ceil(Math.log10(b)), steps = e1 - e0 > 3 ? [1] : e1 - e0 > 1 ? [1, 3] : [1, 2, 5]; for (var e = e0; e <= e1; e++) steps.forEach(function (m) { var v = m * Math.pow(10, e); if (v >= a && v <= b) out.push(v); }); return out.length >= 2 ? out : niceLin(a, b, 4); }
+  function draw(key, ser, o) {
+    var cv = $('mq-c-' + key), box = $('mq-box-' + key); if (!cv || !box) return;
+    var W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1; if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var live = ser.filter(function (s) { return s.pts.length; }); S.geo[key] = null; if (!live.length) return;
+    var x0 = Infinity, x1 = -Infinity, lo = Infinity, hi = -Infinity;
+    live.forEach(function (s) { s.pts.forEach(function (p) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (o.lg && !(p[1] > 0)) return; if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }); });
+    if (x1 === x0) { x0 -= 3; x1 += 3; }
+    if (o.pc) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (!isFinite(lo)) { lo = 1; hi = 10; }
+    if (hi <= lo) { var c = Math.abs(lo) || 1; lo -= c * 0.05; hi += c * 0.05; }
+    var lg = !!o.lg && lo > 0, a = lg ? Math.log10(lo) : lo, b = lg ? Math.log10(hi) : hi, pad = (b - a) * 0.07; a -= pad; b += pad; if (!lg && !o.pc && lo >= 0 && a < 0) a = 0;
+    var txt = css('--text3') || '#888', grid = 'rgba(127,127,127,.16)', font = '11px ' + (css('--font') || 'sans-serif'), mob = W < 560;
+    var Lm = mob ? 44 : 54, Rm = 12, Tm = 10, Bm = 22, ph = H - Tm - Bm;
+    function Y(v) { var x = lg ? Math.log10(Math.max(v, 1e-9)) : v; return Tm + ph - (x - a) / (b - a) * ph; }
+    function X(d) { return Lm + (d - x0) / (x1 - x0) * (W - Lm - Rm); }
+    g.font = font; g.textBaseline = 'middle'; g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = txt; g.textAlign = 'right';
+    var tk = lg ? niceLog(Math.pow(10, a), Math.pow(10, b)) : niceLin(a, b, ph > 220 ? 5 : 4);
+    tk.forEach(function (v) { var y = Y(v); if (y < Tm - 1 || y > Tm + ph + 1) return; g.beginPath(); g.moveTo(Lm, Math.round(y) + .5); g.lineTo(W - Rm, Math.round(y) + .5); g.stroke(); g.fillText(o.ax(v), Lm - 5, y); });
+    if (o.pc && !lg) { var y0 = Y(0); g.strokeStyle = 'rgba(127,127,127,.5)'; g.beginPath(); g.moveTo(Lm, Math.round(y0) + .5); g.lineTo(W - Rm, Math.round(y0) + .5); g.stroke(); }
+    /* 날짜 눈금 */
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = txt;
+    var span = (x1 - x0) / 365.25, yb = H - Bm + 5, lastR = -1e9;
+    function xl(t, x) { var w = g.measureText(t).width, c = Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)); if (c - w / 2 < lastR + 6) return; g.fillText(t, c, yb); lastR = c + w / 2; }   /* 날짜 글자: 캔버스 밖으로 안 나가게 · 겹치면 건너뜀 */
+    if (span < 1.6) {
+      var d0 = new Date(x0 * 864e5), stp = span > .8 ? 2 : 1, md = span < .12;
+      if (md) { var sd = Math.max(1, Math.ceil((x1 - x0) / (mob ? 4 : 7))); for (var q = Math.ceil(x0); q <= x1; q += sd) xl(ds(q).slice(5).replace('-', '.'), X(q)); }
+      else for (var m = 0; m < 30; m++) { var dt = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + m, 1)), dd = Math.round(dt.getTime() / 864e5); if (dd > x1) break; if (dd < x0 || dt.getUTCMonth() % stp) continue; xl(String(dt.getUTCFullYear()).slice(2) + '.' + ('0' + (dt.getUTCMonth() + 1)).slice(-2), X(dd)); }
+    } else {
+      var ys = [1, 2, 5, 10].filter(function (s) { return span / s <= (mob ? 5 : 9); })[0] || 10, ya = new Date(x0 * 864e5).getUTCFullYear(), yz = new Date(x1 * 864e5).getUTCFullYear();
+      for (var yy = Math.ceil(ya / ys) * ys; yy <= yz; yy += ys) { var d1 = dn(yy + '-01-01'); if (d1 < x0) continue; xl(String(yy), X(d1)); }
+    }
+    g.save(); g.beginPath(); g.rect(Lm, Tm, W - Lm - Rm, ph); g.clip();
+    live.forEach(function (s) {
+      var pts = s.pts.filter(function (p) { return !lg || p[1] > 0; });
+      g.strokeStyle = s.col; g.fillStyle = s.col; g.lineWidth = s.w || 1.7; g.lineJoin = 'round'; if (s.dash) g.setLineDash(s.dash);
+      if (pts.length === 1) { g.beginPath(); g.arc(X(pts[0][0]), Y(pts[0][1]), 3.5, 0, 2 * Math.PI); g.fill(); }
+      else { g.beginPath(); pts.forEach(function (p, i) { var xx = X(p[0]), yv = Y(p[1]); if (i) g.lineTo(xx, yv); else g.moveTo(xx, yv); }); g.stroke(); if (pts.length <= 40) pts.forEach(function (p) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 2, 0, 2 * Math.PI); g.fill(); }); }
+      g.setLineDash([]);
+    });
+    g.restore();
+    S.geo[key] = { X: X, Y: Y, x0: x0, x1: x1, Lm: Lm, Rm: Rm, W: W, Tm: Tm, ph: ph, ser: live, o: o };
+    var hv = S.hov[key];
+    if (hv != null) { var xh = Math.round(X(hv)) + .5; g.strokeStyle = 'rgba(127,127,127,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(xh, Tm); g.lineTo(xh, Tm + ph); g.stroke(); }
+  }
+  function near(pts, x) { var lo = 0, hi = pts.length - 1; if (!pts.length) return null; if (x <= pts[0][0]) return pts[0]; if (x >= pts[hi][0]) return pts[hi]; while (hi - lo > 1) { var md = (lo + hi) >> 1; if (pts[md][0] <= x) lo = md; else hi = md; } return x - pts[lo][0] <= pts[hi][0] - x ? pts[lo] : pts[hi]; }
+  function tip(key, e, redraw) {
+    var G = S.geo[key]; if (!G) return;
+    var cv = $('mq-c-' + key), rc = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e, mx = t.clientX - rc.left;
+    var x = G.x0 + (mx - G.Lm) / (G.W - G.Lm - G.Rm) * (G.x1 - G.x0); x = Math.max(G.x0, Math.min(G.x1, x));
+    var all = []; G.ser.forEach(function (s) { var p = near(s.pts, x); if (p) all.push(p[0]); });
+    if (!all.length) return;
+    var at = all.reduce(function (m, v) { return Math.abs(v - x) < Math.abs(m - x) ? v : m; }, all[0]);
+    S.hov[key] = at; redraw();
+    var rows = G.ser.map(function (s) { var p = near(s.pts, at); if (!p || Math.abs(p[0] - at) > (G.o.mo ? 20 : 4)) return ''; return '<div><i style="--c:' + s.col + '"></i>' + esc(s.name) + ' <b>' + G.o.tv(p[1], s) + '</b>' + (p[0] !== at ? ' <span class="mq-tm">' + kd(ds(p[0])) + '</span>' : '') + '</div>'; }).join('');
+    var tp = $('mq-tip-' + key); tp.innerHTML = '<div class="mq-tm">' + (G.o.mo ? kd(ds(at)).slice(0, 7) : kd(ds(at))) + '</div>' + rows; tp.style.display = 'block';
+    var bw = $('mq-box-' + key).clientWidth, tw = tp.offsetWidth, left = mx + 14; if (left + tw > bw - 4) left = Math.max(4, mx - tw - 14);
+    tp.style.left = left + 'px'; tp.style.top = '8px';
+  }
+  function untip(key, redraw) { S.hov[key] = null; var tp = $('mq-tip-' + key); if (tp) tp.style.display = 'none'; redraw(); }
+  function axUsd(v) { var a = Math.abs(v); return '$' + (a >= 1000 ? Math.round(v).toLocaleString('en-US') : a >= 10 ? fx(v, 0) : a >= 1 ? fx(v, 1) : fx(v, 2)); }
+  function axNum(v) { var a = Math.abs(v); return a >= 10000 ? Math.round(v / 1000).toLocaleString('en-US') + 'k' : a >= 100 ? Math.round(v).toLocaleString('en-US') : a >= 1 ? fx(v, a >= 10 ? 0 : 1) : fx(v, 2); }
+  function axPct(v) { return minus(fx(v, Math.abs(v) >= 10 || v === 0 ? 0 : 1)) + '%'; }
+
+  /* ── 위 카드 ── */
+  function kpis() {
+    var out = KPI.map(function (k) {
+      if (k.g) {
+        var gg = grp(k.g), it = gg && gg.items.filter(function (x) { return k.m.test(x.name); })[0]; if (!it || !it.h.length) return '';
+        var L = it.h[it.h.length - 1], c = chgOf(it);
+        return '<div class="card mq-kpi"><span class="mq-kpi-n">' + esc(k.n) + '</span><span class="mq-kpi-v">' + usd(L[3]) + '</span><span class="mq-kpi-s"><span class="' + cls(c.v) + '">' + pct(c.v, 2) + '</span> · ' + kd(L[0]) + ' ' + esc(gg.freq === '일' ? '' : '(' + gg.freq + ')') + '</span></div>';
+      }
+      if (k.b) {
+        var s = bokS(k.b); if (!s || s.d.length < 13) return '';
+        var n = s.d.length, v = s.d[n - 1][1], mo = (v / s.d[n - 2][1] - 1) * 100, yy = yoy(s.d.slice(-13)).pop();
+        return '<div class="card mq-kpi"><span class="mq-kpi-n">' + esc(k.n) + '</span><span class="mq-kpi-v">' + fx(v, 1) + '</span><span class="mq-kpi-s">전월 <span class="' + cls(mo) + '">' + pct(mo) + '</span> · 전년 <span class="' + cls(yy && yy[1]) + '">' + pct(yy && yy[1]) + '</span> · ' + s.d[n - 1][0].replace('-', '.') + '</span></div>';
+      }
+      var t = stk(k.s); if (!t) return '';
+      return '<div class="card mq-kpi"><span class="mq-kpi-n">' + esc(k.n) + '</span><span class="mq-kpi-v">' + money(t.last.c, t.cur) + '</span><span class="mq-kpi-s"><span class="' + cls(t.last.chg) + '">' + pct(t.last.chg, 2) + '</span> · ' + kd(t.last.d) + '</span></div>';
+    }).join('');
+    $('mq-kpis').innerHTML = out || '<p class="mq-empty">자료가 아직 없습니다.</p>';
+  }
+
+  /* ── 현물가 · 고정거래가격 ── */
+  function groups() { return GORD.map(grp).filter(function (g) { return g && g.items && g.items.length; }).concat(((S.d && S.d.dx.g) || []).filter(function (g) { return GORD.indexOf(g.k) < 0 && g.items && g.items.length; })); }
+  function since() { if (S.d && S.d.dx.since) return S.d.dx.since; var m = null; ((S.d && S.d.dx.g) || []).forEach(function (g) { if (g.kind === 'spot') g.items.forEach(function (it) { if (it.h.length && (!m || it.h[0][0] > m)) m = it.h[0][0]; }); }); return m; }   /* 모으기 시작한 날(자료 dx.since) — 없으면 현물가 첫 기록 중 가장 늦은 날 */
+  function defOn(g) { return g.items.slice(0, Math.min(3, g.items.length)).map(function (x) { return x.id; }); }   /* 처음 그래프에 넣는 항목 = 위 세 줄 */
+  function onSet(g) {
+    var had = S.on[g.k];
+    if (!had) S.on[g.k] = defOn(g);
+    S.on[g.k] = S.on[g.k].filter(function (id) { return g.items.some(function (x) { return x.id === id; }); });
+    if (had && had.length && !S.on[g.k].length) S.on[g.k] = defOn(g);   /* 공유 링크·저장의 항목이 출처에서 없어졌으면 기본 세 줄 (사용자가 다 뺀 빈 목록은 그대로) */
+    return S.on[g.k];
+  }
+  function colOf(g, id) { var i = g.items.map(function (x) { return x.id; }).indexOf(id); return COL[i % COL.length]; }
+  function board() {
+    var gs = groups(); if (!gs.length) return;
+    if (!gs.some(function (g) { return g.k === S.grp; })) S.grp = gs[0].k;
+    $('mq-grp').innerHTML = gs.map(function (g) { return '<button class="chart-tab' + (g.k === S.grp ? ' active' : '') + '" data-g="' + esc(g.k) + '">' + esc(GLAB[g.k] || g.name) + '</button>'; }).join('');
+    var g = grp(S.grp), on = onSet(g), fq = g.freq === '일' ? '거래일마다' : g.freq === '주' ? '매주' : g.freq === '월' ? '매달' : '분기마다';
+    $('mq-asof').textContent = (g.kind === 'spot' ? '기준 ' + kd(g.asof) + ' (대만 시간)' : '발표 ' + kd(g.asof)) + ' · ' + fq;
+    $('mq-gnote').textContent = GNOTE[g.k] || '';
+    var head = '<tr><th>항목</th><th>평균가</th><th title="쌓인 기록이 둘 이상이면 직전 기록 대비 · 하나뿐이면 출처가 적은 직전 대비">변화</th><th class="mq-hm">' + (g.kind === 'spot' ? (g.freq === '주' ? '주간 고가' : '고가') : '고가') + '</th><th class="mq-hm">' + (g.kind === 'spot' ? (g.freq === '주' ? '주간 저가' : '저가') : '저가') + '</th><th class="mq-hm">기준일</th></tr>';
+    var newest = g.items.reduce(function (m, it) { var d = it.h.length ? it.h[it.h.length - 1][0] : ''; return d > m ? d : m; }, '');
+    $('mq-tbl').innerHTML = head + g.items.map(function (it) {
+      var L = it.h[it.h.length - 1] || [], c = chgOf(it), sel = on.indexOf(it.id) >= 0;
+      return '<tr class="mq-row' + (sel ? ' on' : '') + '" data-id="' + esc(it.id) + '" tabindex="0" aria-pressed="' + sel + '"><td><span class="mq-sw" style="--c:' + colOf(g, it.id) + '"></span>' + esc(it.name) + (it.maker ? '<small>' + esc(it.maker) + '</small>' : '') + '</td><td>' + usd(L[3]) + '</td><td class="' + cls(c.v) + '">' + pct(c.v, 2) + (c.base === 'src' ? '<sup title="출처가 적은 직전 대비">*</sup>' : '') + '</td><td class="mq-hm">' + usd(L[1]) + '</td><td class="mq-hm">' + usd(L[2]) + '</td><td class="mq-hm' + (L[0] && L[0] < newest ? ' mq-old' : '') + '">' + kd(L[0]) + '</td></tr>';
+    }).join('');
+    var sn = since(); ['mq-since', 'mq-faq-since'].forEach(function (id) { var e = $(id); if (e && sn) e.textContent = sn; });
+    chartPx();
+  }
+  function pxSeries() {
+    var g = grp(S.grp); if (!g) return [];
+    var on = onSet(g), last = 0;
+    g.items.forEach(function (it) { if (it.h.length) last = Math.max(last, dn(it.h[it.h.length - 1][0])); });
+    var from = S.per === 'all' ? -Infinity : last - PERD[S.per];
+    return g.items.filter(function (it) { return on.indexOf(it.id) >= 0; }).map(function (it) {
+      var pts = it.h.filter(function (p) { return dn(p[0]) >= from; }).map(function (p) { return [dn(p[0]), p[3]]; });
+      if (S.idx && pts.length) { var b0 = pts[0][1]; pts = pts.map(function (p) { return [p[0], p[1] / b0 * 100]; }); }
+      return { name: it.name, col: colOf(g, it.id), pts: pts };
+    });
+  }
+  function chartPx() {
+    var ser = pxSeries(), n = ser.reduce(function (m, s) { return Math.max(m, s.pts.length); }, 0), w = $('mq-wait'), sn = since();
+    var days = 0; if (sn && S.d) { var gg = grp(S.grp); days = gg ? gg.items.reduce(function (m, it) { return Math.max(m, it.h.length); }, 0) : 0; }
+    if (w) { w.classList.toggle('on', n < 2); var wt = !ser.length ? '표에서 항목을 눌러 그래프에 넣어 보세요.' : n < 2 ? '기록이 쌓이는 중 — 이 사이트가 ' + (sn || '') + '부터 날마다 모으고 있어요(이 종류는 지금 ' + days + '번 기록). 두 번 이상 쌓이면 선으로 이어집니다.' : ''; w.innerHTML = wt ? '<span>' + esc(wt) + '</span>' : ''; }
+    draw('px', ser, { lg: S.lg, ax: S.idx ? axNum : axUsd, tv: function (v) { return S.idx ? fx(v, 1) : usd(v); } });
+    $('mq-leg-px').innerHTML = ser.map(function (s) { return '<span><i style="--c:' + s.col + ';display:inline-block;width:16px;height:3px;border-radius:2px;background:' + s.col + ';vertical-align:3px;margin-right:5px"></i>' + esc(s.name) + '</span>'; }).join('');
+  }
+
+  /* ── 한국은행 수출물가 ── */
+  function bokSeries() {
+    var ss = (S.d && S.d.bok.s) || [], last = 0;
+    ss.forEach(function (s) { if (s.d.length) last = Math.max(last, dn(s.d[s.d.length - 1][0] + '-01')); });
+    var from = S.bp === 'all' ? -Infinity : last - (+S.bp) * 365.25 - 1;
+    return ss.map(function (s, i) {
+      var d = S.bm === 'yoy' ? yoy(s.d) : s.d;
+      return { k: s.k, name: s.name, col: COL[i], off: !!S.boff[s.k], pts: d.map(function (p) { return [dn(p[0] + '-01'), p[1]]; }).filter(function (p) { return p[0] >= from; }) };
+    });
+  }
+  function bok() {
+    var ss = (S.d && S.d.bok.s) || []; if (!ss.length) return;
+    $('mq-bok-asof').textContent = '최근 ' + S.d.bok.asof.replace('-', '.') + ' · 2020 = 100 · 달러 기준';
+    document.querySelectorAll('#mq-bmode [data-bm]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-bm') === S.bm); });
+    document.querySelectorAll('#mq-bper [data-bp]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-bp') === S.bp); });
+    $('mq-blog-l').hidden = S.bm === 'yoy'; $('mq-blog').checked = !!S.blog;
+    chartBok();
+    $('mq-leg-bok').innerHTML = bokSeries().map(function (s) { return '<button type="button" data-bk="' + s.k + '" class="' + (s.off ? 'off' : '') + '" aria-pressed="' + !s.off + '"><i style="--c:' + s.col + '"></i>' + esc(s.name) + '</button>'; }).join('');
+    var head = '<tr><th>품목</th><th class="mq-hm">최근 달</th><th>지수</th><th>전월 대비</th><th>전년 대비</th><th class="mq-hm">5년 최고 대비</th><th class="mq-hm">가중치</th></tr>';
+    $('mq-btbl').innerHTML = head + ss.map(function (s) {
+      var n = s.d.length, L = s.d[n - 1], mo = n > 1 ? (L[1] / s.d[n - 2][1] - 1) * 100 : null, yy = yoy(s.d.slice(-13)).pop(), w5 = s.d.slice(-60).reduce(function (m, p) { return Math.max(m, p[1]); }, 0);
+      return '<tr><td>' + esc(s.name) + '<small>' + esc(s.desc || '') + '</small></td><td class="mq-hm">' + L[0].replace('-', '.') + '</td><td>' + fx(L[1], 2) + '</td><td class="' + cls(mo) + '">' + pct(mo) + '</td><td class="' + cls(yy && yy[1]) + '">' + pct(yy && yy[1]) + '</td><td class="mq-hm ' + cls(L[1] / w5 - 1) + '">' + pct((L[1] / w5 - 1) * 100) + '</td><td class="mq-hm">' + (s.w != null ? fx(s.w, 1) : '—') + '</td></tr>';
+    }).join('');
+  }
+  function chartBok() {
+    var ser = bokSeries().filter(function (s) { return !s.off; });
+    draw('bok', ser, { lg: S.bm === 'idx' && S.blog, pc: S.bm === 'yoy', mo: 1, ax: S.bm === 'yoy' ? axPct : axNum, tv: function (v) { return S.bm === 'yoy' ? pct(v) : fx(v, 2); } });
+  }
+
+  /* ── 메모리 가격과 주가 ── */
+  function cmpData() {
+    var p = bokS(S.cp), s = stk(S.cs); if (!p || !s) return null;
+    var py = yoy(p.d), sy = yoy(s.m), lastM = (py.length ? py[py.length - 1][0] : '');
+    var from = S.cq === 'all' ? (py.length && sy.length ? (py[0][0] > sy[0][0] ? py[0][0] : sy[0][0]) : '0000-00') : ymAdd(lastM || s.m[s.m.length - 1][0], -12 * (+S.cq));   /* 전체 = 두 변화율이 함께 있는 첫 달부터 */
+    return { p: p, s: s, py: py, sy: sy, from: from, L: lead(sy, py, from) };
+  }
+  function cmp() {
+    var ss = (S.d && S.d.stk.s) || []; if (!ss.length) return;
+    if (!stk(S.cs)) S.cs = ss[0].sym;
+    $('mq-cmp-s').innerHTML = ss.map(function (s) { return '<button class="chart-tab' + (s.sym === S.cs ? ' active' : '') + '" data-cs="' + esc(s.sym) + '">' + esc(s.name.replace('필라델피아 반도체 지수', 'SOX 지수')) + '</button>'; }).join('');
+    document.querySelectorAll('#mq-cmp-p [data-cp]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-cp') === S.cp); });
+    document.querySelectorAll('#mq-cper [data-cq]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-cq') === S.cq); });
+    var C = cmpData(), st = $('mq-cstat');
+    if (!C) { st.innerHTML = ''; draw('cmp', [], {}); return; }
+    var sm = C.L.same, bs = C.L.best, pn = C.p.name === 'DRAM' ? 'D램 수출물가' : C.p.name + ' 수출물가';
+    st.innerHTML = !bs ? '<span>함께 비교할 기간이 짧습니다(겹치는 달 24개 미만).</span>'
+      : '<span>같은 달 상관계수 <b>' + (sm.r == null ? '—' : fx(sm.r, 2)) + '</b> <small>(' + sm.n + '개월)</small></span>'
+      + '<span>가장 잘 맞는 시차: <b>' + (bs.k > 0 ? '주가가 ' + bs.k + '개월 먼저' : bs.k < 0 ? '주가가 ' + (-bs.k) + '개월 늦게' : '같은 달') + '</b> <small>(상관 ' + fx(bs.r, 2) + ')</small></span>';
+    var ser = [{ name: pn + ' 전년 대비', col: COL[0], pts: C.py.filter(function (x) { return x[0] >= C.from; }).map(function (x) { return [dn(x[0] + '-01'), x[1]]; }) },
+               { name: C.s.name + ' 주가 전년 대비', col: COL[1], pts: C.sy.filter(function (x) { return x[0] >= C.from; }).map(function (x) { return [dn(x[0] + '-01'), x[1]]; }) }];
+    draw('cmp', ser, { pc: 1, mo: 1, ax: axPct, tv: function (v) { return pct(v); } });
+    $('mq-leg-cmp').innerHTML = ser.map(function (s) { return '<span><i style="--c:' + s.col + ';display:inline-block;width:16px;height:3px;border-radius:2px;background:' + s.col + ';vertical-align:3px;margin-right:5px"></i>' + esc(s.name) + '</span>'; }).join('');
+    var head = '<tr><th>종목</th><th>종가</th><th>하루</th><th class="mq-hm">1개월</th><th class="mq-hm">3개월</th><th>1년</th><th class="mq-hm">기준일</th></tr>';
+    $('mq-stbl').innerHTML = head + ss.map(function (s) {
+      var r1 = backRet(s.d, 1), r3 = backRet(s.d, 3), r12 = backRet(s.d, 12);
+      return '<tr><td>' + esc(s.name) + '<small>' + esc(s.desc || '') + '</small></td><td>' + money(s.last.c, s.cur) + '</td><td class="' + cls(s.last.chg) + '">' + pct(s.last.chg, 2) + '</td><td class="mq-hm ' + cls(r1) + '">' + pct(r1) + '</td><td class="mq-hm ' + cls(r3) + '">' + pct(r3) + '</td><td class="' + cls(r12) + '">' + pct(r12) + '</td><td class="mq-hm">' + kd(s.last.d) + '</td></tr>';
+    }).join('');
+  }
+
+  function render() {
+    if (!S.d) return;
+    kpis(); board(); bok(); cmp();
+    document.querySelectorAll('#mq-per [data-per]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-per') === S.per); });
+    $('mq-idx').checked = !!S.idx; $('mq-log').checked = !!S.lg;
+  }
+  function redrawAll() { if (!S.d || !active()) return; chartPx(); chartBok(); cmp(); }
+  async function load() {
+    var d = await window.mdLoad('semiprice.json').catch(function () { return null; });
+    if (d && d.dx && d.bok && d.stk) {
+      if (S.d && S.d.updated === d.updated) return;
+      S.d = d; render();
+    } else if (!S.d) $('mq-kpis').innerHTML = '<p class="mq-empty">자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>';
+  }
+  window.mqRender = function () {
+    if (!active()) { clearInterval(S.timer); S.timer = null; return; }
+    if (!S.loading) S.loading = load().finally(function () { setTimeout(function () { S.loading = null; }, 5 * 60 * 1000); });
+    if (S.d) redrawAll();
+    if (!S.timer) S.timer = setInterval(function () { if (!active()) { clearInterval(S.timer); S.timer = null; return; } if (!document.hidden) { S.loading = null; load(); } }, 60 * 60 * 1000);
+  };
+
+  /* ── 손으로 바꾸기 ── */
+  function wire() {
+    var pg = $('page-semiprice'); if (!pg || pg._mqw) return; pg._mqw = 1;
+    $('mq-grp').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; S.grp = b.getAttribute('data-g'); board(); });
+    function toggleRow(tr) { var g = grp(S.grp), on = onSet(g), id = tr.getAttribute('data-id'), i = on.indexOf(id); if (i >= 0) on.splice(i, 1); else on.push(id); board(); }
+    $('mq-tbl').addEventListener('click', function (e) { var tr = e.target.closest('tr.mq-row'); if (tr) toggleRow(tr); });
+    $('mq-tbl').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.mq-row')) { e.preventDefault(); toggleRow(e.target); } });
+    $('mq-per').addEventListener('click', function (e) { var b = e.target.closest('[data-per]'); if (!b) return; S.per = b.getAttribute('data-per'); document.querySelectorAll('#mq-per [data-per]').forEach(function (x) { x.classList.toggle('active', x === b); }); chartPx(); });
+    $('mq-idx').addEventListener('change', function () { S.idx = this.checked ? 1 : 0; chartPx(); });
+    $('mq-log').addEventListener('change', function () { S.lg = this.checked ? 1 : 0; chartPx(); });
+    $('mq-bmode').addEventListener('click', function (e) { var b = e.target.closest('[data-bm]'); if (!b) return; S.bm = b.getAttribute('data-bm'); bok(); });
+    $('mq-bper').addEventListener('click', function (e) { var b = e.target.closest('[data-bp]'); if (!b) return; S.bp = b.getAttribute('data-bp'); if (S.bp === 'all' && S.bm === 'idx') S.blog = 1; bok(); });   /* 전체(1990~)는 DRAM 이 수천 배 차이 → 로그 눈금 */
+    $('mq-blog').addEventListener('change', function () { S.blog = this.checked ? 1 : 0; chartBok(); });
+    $('mq-leg-bok').addEventListener('click', function (e) { var b = e.target.closest('[data-bk]'); if (!b) return; var k = b.getAttribute('data-bk'); if (S.boff[k]) delete S.boff[k]; else S.boff[k] = 1; bok(); });
+    $('mq-cmp-p').addEventListener('click', function (e) { var b = e.target.closest('[data-cp]'); if (!b) return; S.cp = b.getAttribute('data-cp'); cmp(); });
+    $('mq-cmp-s').addEventListener('click', function (e) { var b = e.target.closest('[data-cs]'); if (!b) return; S.cs = b.getAttribute('data-cs'); cmp(); });
+    $('mq-cper').addEventListener('click', function (e) { var b = e.target.closest('[data-cq]'); if (!b) return; S.cq = b.getAttribute('data-cq'); cmp(); });
+    [['px', chartPx], ['bok', chartBok], ['cmp', function () { cmp(); }]].forEach(function (z) {
+      var cv = $('mq-c-' + z[0]); if (!cv) return;
+      var mv = function (e) { tip(z[0], e, z[1]); }, out = function () { untip(z[0], z[1]); };
+      cv.addEventListener('mousemove', mv); cv.addEventListener('mouseleave', out);
+      cv.addEventListener('touchstart', mv, { passive: true }); cv.addEventListener('touchmove', mv, { passive: true }); cv.addEventListener('touchend', function () { setTimeout(out, 1500); });
+    });
+    window.addEventListener('resize', function () { clearTimeout(S.rz); S.rz = setTimeout(redrawAll, 150); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+
+  /* ── 공유 링크 · 내 저장함 ── */
+  window.dcStateX = window.dcStateX || {};
+  window.dcStateX['semiconductor-prices'] = {
+    get: function () {
+      var on = {};   /* 기본(위 세 줄)과 다른 종류만 — 기본 화면이면 def 와 같아 공유 주소가 짧음 */
+      Object.keys(S.on).forEach(function (k) { var g = grp(k); if (!g || JSON.stringify(S.on[k]) !== JSON.stringify(defOn(g))) on[k] = S.on[k]; });
+      return { g: S.grp, on: on, per: S.per, ix: S.idx, lg: S.lg, bm: S.bm, bp: S.bp, bl: S.blog, bo: Object.keys(S.boff).sort(), cp: S.cp, cs: S.cs, cq: S.cq };
+    },
+    set: function (v) {
+      if (!v) return;
+      S.grp = typeof v.g === 'string' && /^[a-z]{2,10}$/.test(v.g) ? v.g : 'dram';
+      S.on = {}; if (v.on && typeof v.on === 'object') Object.keys(v.on).forEach(function (k) { if (/^[a-z]{2,10}$/.test(k) && Array.isArray(v.on[k])) S.on[k] = v.on[k].filter(function (x) { return typeof x === 'string' && x.length < 120; }).slice(0, 12); });
+      S.per = PERD[v.per] || v.per === 'all' ? v.per : 'all'; S.idx = v.ix ? 1 : 0; S.lg = v.lg ? 1 : 0;
+      S.bm = v.bm === 'yoy' ? 'yoy' : 'idx'; S.bp = /^(5|10|20|all)$/.test(v.bp) ? v.bp : '10'; S.blog = v.bl ? 1 : 0;
+      S.boff = {}; (Array.isArray(v.bo) ? v.bo : ['sys', 'wafer']).forEach(function (k) { if (/^(dram|nand|sys|wafer)$/.test(k)) S.boff[k] = 1; });
+      S.cp = v.cp === 'nand' ? 'nand' : 'dram'; S.cs = typeof v.cs === 'string' && /^[\^A-Z0-9.]{1,12}$/.test(v.cs) ? v.cs : '000660.KS'; S.cq = /^(10|20|all)$/.test(v.cq) ? v.cq : '20';
+      if (S.d) render();
+    },
+    def: { g: 'dram', on: {}, per: 'all', ix: 0, lg: 0, bm: 'idx', bp: '10', bl: 0, bo: ['sys', 'wafer'], cp: 'dram', cs: '000660.KS', cq: '20' }
+  };
+  window.MQdebug = { S: S, chgOf: chgOf, yoy: yoy, corr: corr, lead: lead, ymAdd: ymAdd, backRet: backRet, cmpData: cmpData, pxSeries: pxSeries, bokSeries: bokSeries, since: since, render: render, load: load };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.mqRender); else window.mqRender();
+})();
+
+/* ════════════════════════════════════════
    [SEMIS] SOX와 NYSE 반도체 지수 분석 — data/semis/*.json (scripts/update_semis.py · Actions '반도체 지수 분석 갱신' 평일 2번·토요일)
    · 보기 4개 = 위 카드: SOXX·SOXQ 구성 종목 실적(fin) · SOXX·SOXQ PER 추이(pe) — 주소 #v=soxq-pe (구성 종목: &co=티커 &p=a · PER: &r=5)
    · 처음엔 summary.json(1KB)만 받아 카드를 채우고, 고른 보기의 파일만 받음(fin 280~310KB · pe 200~270KB · 참고 PER 26KB)
@@ -13671,6 +14031,7 @@ function switchSubTab(tab, grpId, btn) {
   if (window.crRender) window.crRender();   /* [CRASH] 미국과 한국 증시의 대폭락: 열리면 그리고, 다른 탭이면 자동 갱신·실시간 값 멈춤 */
   if (window.ldRender) window.ldRender();   /* [LEVDECAY] 레버리지 ETF 변동성 잠식: 열리면 그리고, 다른 탭이면 자동 갱신 멈춤 */
   if (window.smRender) window.smRender();   /* [SEMIS] 반도체 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
+  if (window.mqRender) window.mqRender();   /* [SEMIPRICE] 반도체 가격현황: 열리면 받아 그리고, 다른 탭이면 자동 갱신 중지 */
   if (window.uxRender) window.uxRender();   /* [USIDX] 나스닥 100·S&P 500 지수 분석: 열리면 받아 그리고, 다른 탭이면 차트를 지우고 자동 갱신 중지 */
   if (tab === 'aptrank' && window.apRender) window.apRender();
   if (window.dvRender) window.dvRender();   /* ETF 분배 달력: 열리면 그리고, 다른 탭이면 자동 갱신 중지 */

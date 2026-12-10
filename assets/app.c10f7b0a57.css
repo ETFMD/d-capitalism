@@ -2052,6 +2052,66 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
     .ld-heat td { padding:6px 2px; font-size:11px; }
   }
   @media (max-width:380px) { .ld-seg-f { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .ld-kpi-v { font-size:15px; } }
+  /* [SEMIPRICE] 반도체 가격현황 (D램·낸드 현물가·고정거래가격 · 한국은행 반도체 수출물가 · 메모리 기업 주가) */
+  .mq-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .mq-kpi { padding:12px 14px 11px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .mq-kpi-n { font-size:11.5px; font-weight:600; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mq-kpi-v { font-family:var(--mono); font-size:20px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mq-kpi-s { font-size:11px; color:var(--text3); line-height:1.45; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .mq-up { color:#f04452 !important; } .mq-dn { color:#3182f6 !important; }
+  .mq-empty { color:var(--text3); font-size:13px; padding:12px 4px; grid-column:1 / -1; }
+  .mq-card { padding:18px 20px; margin-bottom:16px; min-width:0; }
+  .mq-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .mq-top .acc-title small { font-weight:500; color:var(--text3); font-size:11.5px; margin-left:6px; }
+  .mq-tabs { flex-wrap:wrap; }
+  .mq-tabs .chart-tab { padding:6px 11px; white-space:nowrap; }
+  .mq-gnote { font-size:12px; color:var(--text2); margin:0 0 8px; line-height:1.55; }
+  .mq-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin:12px 0 8px; }
+  .mq-chk { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--text2); cursor:pointer; user-select:none; }
+  .mq-chk input { accent-color:var(--accent); }
+  .mq-chartbox { position:relative; height:340px; touch-action:pan-y; }
+  .mq-chartbox canvas { display:block; width:100%; height:100%; }
+  .mq-tip { position:absolute; display:none; pointer-events:none; z-index:3; background:var(--bg3); border:1px solid rgba(var(--fg-rgb),.14); border-radius:8px; padding:8px 10px; font-size:11.5px; line-height:1.55; color:var(--text); box-shadow:0 6px 20px rgba(0,0,0,.25); max-width:280px; }
+  .mq-tip b { font-family:var(--mono); }
+  .mq-tip .mq-tm { color:var(--text3); }
+  .mq-tip i { display:inline-block; width:10px; height:3px; border-radius:2px; vertical-align:3px; margin-right:5px; background:var(--c); }
+  .mq-wait { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:0 24px; margin:0; font-size:13px; line-height:1.6; color:var(--text2); pointer-events:none; }
+  .mq-wait.on { display:flex; }
+  .mq-wait span { background:var(--bg2); border:1px solid rgba(var(--fg-rgb),.1); border-radius:10px; padding:9px 14px; max-width:520px; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+  .mq-leg { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; color:var(--text2); margin-top:8px; }
+  .mq-leg button { font:inherit; font-size:11.5px; color:var(--text2); background:none; border:0; padding:2px 0; cursor:pointer; display:inline-flex; align-items:center; }
+  .mq-leg button.off { opacity:.4; text-decoration:line-through; }
+  .mq-leg i { display:inline-block; width:16px; height:3px; border-radius:2px; margin-right:5px; background:var(--c); }
+  .mq-tblwrap { margin-top:4px; -webkit-overflow-scrolling:touch; }
+  table.mq-tbl { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .mq-tbl th, .mq-tbl td { padding:7px 8px; border-bottom:1px solid rgba(var(--fg-rgb),.07); text-align:right; white-space:nowrap; }
+  .mq-tbl th { color:var(--text2); font-weight:600; font-size:11.5px; }
+  .mq-tbl th:first-child, .mq-tbl td:first-child { text-align:left; }
+  .mq-tbl td { font-family:var(--mono); min-width:0; }   /* 공통 tbody td 최소 90px 를 풂 */
+  .mq-tbl td:first-child { font-family:var(--font); white-space:normal; word-break:keep-all; min-width:150px; }
+  .mq-tbl td:first-child small { display:block; color:var(--text3); font-size:11px; }
+  .mq-tbl tr.mq-row { cursor:pointer; }
+  .mq-tbl tr.mq-row:hover td { background:rgba(var(--fg-rgb),.03); }
+  .mq-tbl tr.mq-row .mq-sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:-1px; border:1.5px solid var(--c); background:transparent; }
+  .mq-tbl tr.mq-row.on .mq-sw { background:var(--c); }
+  .mq-tbl td.mq-old { color:var(--text3); }
+  .mq-src { font-size:11.5px; color:var(--text3); line-height:1.6; margin:10px 0 0; }
+  .mq-src a { color:var(--text2); }
+  .mq-stat { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:12.5px; color:var(--text2); margin:4px 0 10px; }
+  .mq-stat b { font-family:var(--mono); color:var(--text); font-size:14px; }
+  @media (max-width: 1100px) { .mq-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width: 640px) {
+    .mq-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .mq-kpi-v { font-size:17px; }
+    .mq-card { padding:14px 12px; }
+    .mq-chartbox { height:280px; }
+    .mq-tbl th, .mq-tbl td { padding:6px 5px; font-size:11.5px; }
+    .mq-tbl td:first-child { min-width:72px; }
+    .mq-tbl .mq-hm { display:none; }   /* 휴대폰: 고가·저가·기준일·가중치 등 칸 숨김 (기준은 카드 제목 옆에) */
+    .mq-tbl td:first-child small { display:none; }   /* 휴대폰: 제조사·설명 줄 숨김 — 표가 화면 폭에 맞게 */
+    .mq-top .acc-title { display:block; } .mq-top .acc-title small { display:block; margin:3px 0 0 12px; }
+    table.mq-tbl { min-width:0; }   /* 휴대폰 공통 table 최소 420px 를 풂 — 칸을 줄여 화면 폭에 맞춤 */
+  }
   /* [SEMIS] SOX와 NYSE 반도체 지수 분석 (SOXX·SOXQ 구성 종목 실적 · 지수 PER 추이) */
   .sm-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:10px; }
   .sm-tab { padding:14px 16px 13px; display:flex; flex-direction:column; gap:3px; min-width:0; cursor:pointer; text-align:left; font:inherit; color:inherit; transition:border-color .15s, background .15s; }
