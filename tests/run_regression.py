@@ -3261,7 +3261,7 @@ SH_ETF_STATE = """() => { const S = ECXdebug.S, c = window.shareCard && shareCar
            notice: !!document.getElementById('dsh-notice'), spec: c && { key: c.key, chip: c.chip, title: c.title, label: c.label, big: c.big, sub: c.sub, rows: c.rows } }; }"""
 
 
-def share_ctx(br, base, local):
+def share_ctx(br, base, local, prov=None):
     """공유 검사용 브라우저 묶음: 카카오 SDK 대역(보낸 내용 기록) · 로컬이면 실제 도메인을 저장소 파일로 + 가짜 Worker(로그인·저장함·ETF 합성 일봉 · 나머지 Worker 길은 빈 답)
     돌려줌: (ctx, SITE, saves{번호: 저장}, gets[읽은 번호])"""
     SITE = 'https://d-capitalism.com/' if local else base
@@ -3294,7 +3294,7 @@ def share_ctx(br, base, local):
                 return route.fulfill(status=204, headers=hd, body='')
             body = {}
             if pu.path == '/auth/config':
-                body = {'providers': {'kakao': {'client_id': 'share-test'}}, 'kakao_js': 'share-test'}
+                body = {'providers': prov or {'kakao': {'client_id': 'share-test'}}, 'kakao_js': 'share-test'}
             elif pu.path == '/auth/me':
                 body = {'user': {'id': 1, 'nick': '검사'}}
             elif pu.path == '/saves' and q.method == 'POST':
@@ -3312,6 +3312,42 @@ def share_ctx(br, base, local):
         ctx.route(re.compile(r'.*/data/etfbt/.*\.json.*'), etf_bt_route)
         ctx.route(re.compile(r'.*allorigins\.win/.*'), lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, body=''))
     return ctx, SITE, saves, gets
+
+
+def login_prov_check(br, base, local, fail):
+    """[AUTH] 로그인 창 수단 — 네이버 로그인 잠정 숨김(2026-12-11 사용자 요청 · 서버 /auth/config 에 네이버가 켜져 있어도 화면엔 카카오·구글만)
+    로컬: 가짜 Worker 가 카카오·네이버·구글을 모두 알려 줌 · 배포: 실제 Worker 설정 그대로 · 건의 게시판 안내 글에도 '네이버' 로그인 없음"""
+    F = lambda m: fail('login-prov', m)
+    ctx, SITE, _, _ = share_ctx(br, base, local, prov={'kakao': {'client_id': 'share-test'}, 'naver': {'client_id': 'naver-test'}, 'google': {'client_id': 'google-test'}})
+    try:
+        pg = ctx.new_page(); perr = []
+        pg.on('pageerror', lambda e: perr.append(str(e)[:200]))
+        pg.goto(SITE + 'compound/', wait_until='load')
+        got = None
+        for _ in range(40):
+            got = pg.evaluate("() => { if (!window.dcAuth) return null; window.dcAuth.open(); const b = [...document.querySelectorAll('#dc-login [data-prov]')]; return b.length ? b.map(x => [x.dataset.prov, x.textContent.trim()]) : null; }")
+            if got:
+                break
+            pg.wait_for_timeout(250)
+        if not got:
+            F('로그인 창이 열리지 않음(수단 단추 없음)')
+        else:
+            ps = [g[0] for g in got]
+            if 'naver' in ps or any('네이버' in g[1] for g in got) or 'kakao' not in ps or (local and ps != ['kakao', 'google']):
+                F('로그인 창 수단 %s — 네이버는 숨기고 카카오·구글만이어야 함' % got)
+            vis = pg.evaluate("() => [...document.querySelectorAll('.dcl-naver')].filter(x => x.offsetParent).length")
+            if vis:
+                F('네이버 로그인 단추가 화면에 %d개 보임' % vis)
+        pg.goto(SITE + 'suggest/', wait_until='load')
+        h = pg.content()
+        if '카카오·네이버' in h or '네이버·구글' in h:
+            F('건의 게시판 안내 글에 네이버 로그인이 남아 있음')
+        if '카카오·구글 간편 로그인 회원만' not in h:
+            F('건의 게시판 FAQ 로그인 안내(카카오·구글)가 없음')
+        for e in perr[:2]:
+            F('페이지 오류: ' + e)
+    finally:
+        ctx.close()
 
 
 def share_hash_check(br, base, local, fail):
@@ -4430,7 +4466,8 @@ RATES_JS = """async () => {
   ok('더블클릭 → 고른 기간(20년)', Math.abs(S.chart.scales.x.max - S.chart.scales.x.min - span0) < 2 && $('#wr-zreset').hidden);
   /* 일정 · 최근 결정 */
   const nx = $$('#wr-next tr');
-  ok('다가오는 발표 줄 · 날짜 오름차순 · D-일', nx.length >= 5 && /D-\\d+|오늘/.test(nx[0].innerText), nx.slice(0, 3).map(r => r.innerText));
+  /* 첫 줄은 날짜가 정해진 발표(D-일·오늘) 또는 '○월 중 추정'(날짜 공개 안 한 곳 — 그달 15일 자리에 섬 · 12-11 처럼 대만 12월이 맨 앞일 수 있음) */
+  ok('다가오는 발표 줄 · 날짜 오름차순 · D-일', nx.length >= 5 && /D-\\d+|오늘|월 중\\s*추정/.test(nx[0].innerText) && nx.some(r => /D-\\d+|오늘/.test(r.innerText)), nx.slice(0, 3).map(r => r.innerText));
   $('#wr-upf [data-upf="all"]').click(); await W(60);
   ok('전체 나라 일정 ≥ 주요국 일정', $$('#wr-next tr').length >= nx.length, [$$('#wr-next tr').length, nx.length]);
   $('#wr-upf [data-upf="main"]').click(); await W(60);
@@ -6791,6 +6828,8 @@ def main():
         apt_range_check(page, base, fail)
         print('[2-6] 공유 링크·내 저장함 — 주소 # 의 화면 상태(ETF 차트 비교 등)', flush=True)
         share_hash_check(br, base, local, fail)
+        print('[2-6b] 로그인 창 — 네이버 로그인 잠정 숨김(카카오·구글만)', flush=True)
+        login_prov_check(br, base, local, fail)
         print('[2-7] 모든 화면 공유 — 설정값(버튼 묶음·화면별 상태·검색어)·결과 카드 · ETF 로그 눈금', flush=True)
         share_all_check(br, base, local, fail)
         print('[2-8] 워런 버핏 추모 팝업 — 기간(12-02~12-08)·모양·닫기·오늘 하루 보지 않기·영어판·투자 공부 글', flush=True)
