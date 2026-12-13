@@ -97,7 +97,17 @@ ok(C['US']['rng'] == [round(C['US']['cur'] - 0.25, 4), C['US']['cur']], '미국 
 for k, n in (('US', 250), ('XM', 300), ('JP', 350), ('KR', 280), ('CN', 80)):
     ok(sum(1 for e in C[k]['ev'] if e[3] == 'm') >= n, '%s 지난 회의(동결 포함) %d개 이상' % (k, n), sum(1 for e in C[k]['ev'] if e[3] == 'm'))
 for k in ('US', 'XM', 'JP', 'KR', 'CN'):
-    ok(len(C[k]['nx']) >= 1, '%s 다음 발표 일정 있음' % k)
+    if C[k]['nx']:
+        ok(True, '')
+        continue
+    # 다음 일정이 비어도 되는 경우: 갱신 스크립트가 '공식 목록에 아직 없음'을 errs 에 남겼고, 마지막 회의가 60일 안
+    # (연말에 중앙은행이 다음 해 일정을 아직 공식 목록에 올리지 않은 때 — 이것 하나로 51개 나라 갱신 전체를 막지 않게.
+    #  회의 간격은 길어도 7주 남짓이라 60일이 넘도록 비어 있으면 진짜 고장으로 실패)
+    held = [e[0] for e in C[k]['ev'] if e[3] in 'mp' and e[0] <= today]
+    gap = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(held[-1])).days if held else 9999
+    noted = any(x.startswith('%s 다음 회의 일정 없음' % k) for x in d.get('errs', []))
+    ok(noted and gap <= 60, '%s 다음 발표 일정 있음 (비었으면 errs 기록 + 마지막 회의 60일 안이어야 함)' % k, (noted, gap))
+ok(all(isinstance(x, list) and len(x) == 2 for x in d.get('krc', [])), '한국은행 기준금리 추이 보관 형식', d.get('krc', [])[:2])
 ok(C['TW']['nx'] and C['TW']['nx'][0].get('m') and C['TW']['nx'][0].get('e'), '대만 다음 이사회 = 달만(추정 표시)')
 # 알려진 결정 (공식 발표와 대조해 둔 고정 기준값 — 계산이 바뀌어도 이것은 그대로여야 함)
 KNOWN = [('US', '2024-09-18', 5.0, 5.5), ('US', '2008-12-16', 0.25, 1.0), ('KR', '2024-10-11', 3.25, 3.5), ('KR', '2025-05-29', 2.5, 2.75),

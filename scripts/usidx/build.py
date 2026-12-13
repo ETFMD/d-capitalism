@@ -337,9 +337,10 @@ def company(t, c, cmc, p, co, ns, S, hint=None, today=None):
             if ttm is not None and px_e:
                 o['per'] = px_e / ttm if ttm > 0 else None
     lq = qr[-1] if qr else {}
-    mc_now = None
+    mc_now = shq = None
     if lq.get('sh') and pr:
         sh_now = lq['sh'] * calc.sfac(p.s, lq['end'])                 # 그 뒤 분할 반영(오늘 주식 수 기준)
+        shq = sh_now / calc.ADR.get(t, 1.0) / calc.SHARE_MULT.get(t, 1.0)   # 상세 마지막 분기 주식 수(시가총액과 같은 기준) — 검사용
         mc_now = sh_now * pr / calc.ADR.get(t, 1.0) / calc.SHARE_MULT.get(t, 1.0)
     scr = (S.get(t) or (None, None, None))[2]
     if scr and (not mc_now or abs(mc_now / scr - 1) > 0.25):        # 나스닥 시가총액과 25% 넘게 다름
@@ -373,7 +374,7 @@ def company(t, c, cmc, p, co, ns, S, hint=None, today=None):
         if mi(y) > mi(lq['end']) + 1:                                 # 나스닥 분기 이름(끝 달)이 마지막 공시 분기보다 2달 넘게 뒤 = 다음 분기
             out['pend'] = rd                                            # 실적은 발표했지만 SEC 재무(10-Q) 아직 없음
     cols = PCOLS
-    out['_detail'] = {'sym': t, 'cur': out['cur'], 'q': {'c': cols, 'r': [rowv(r, cols) for r in qr]}, 'a': {'c': cols, 'r': [rowv(r, cols) for r in ar]}}
+    out['_detail'] = {'sym': t, 'cur': out['cur'], 'shq': R(shq, 0), 'q': {'c': cols, 'r': [rowv(r, cols) for r in qr]}, 'a': {'c': cols, 'r': [rowv(r, cols) for r in ar]}}
     return out
 
 

@@ -597,6 +597,12 @@ def main():
     mro = sorted(dict((mfr or []) + (mbr or [])).items()) if mfr and mbr else None
     gb = tryf('영국 최신', boe_rate)
     kr = tryf('한국 기준금리 추이', bok_changes)
+    krs = kr                                     # 한국 변경 목록: 못 받은 날(한국은행 사이트 장애 등)은 직전에 받은 목록으로
+    if not krs:                                  # — BIS 는 한국 변경을 며칠~몇 주 늦게 싣기 때문에, BIS 만 쓰면 최근 금통위 결정이 빠짐
+        krs = [tuple(x) for x in prev.get('krc') or []] or \
+              [tuple(x) for x in (pc.get('KR') or {}).get('s', []) if x[0] >= '1999-05-06']
+        if krs:
+            log('한국은행 기준금리 추이를 받지 못해 직전 목록 사용', krs[-1])
     lpr = tryf('LPR', lpr_history, prev.get('lpr'))
     if lpr is None:
         lpr = prev.get('lpr') or []
@@ -634,6 +640,8 @@ def main():
         if yy in kr_ok and yy < y - 1:
             continue
         r = tryf('한국은행 %d' % yy, bok_meetings, yy)
+        if r == [] and yy >= y:                   # 받았지만 빈 목록 — 한국은행이 그 해 일정을 아직 목록에 올리지 않음 (조용히 넘기지 않고 남김)
+            log('한국은행 %d 회의 목록이 비어 있음 (공식 목록에 아직 없음)' % yy)
         if r:
             kr_got = {d for d in kr_got if not d.startswith(str(yy)) or d <= t0} | set(r)
             kr_ok.add(yy)
@@ -695,9 +703,12 @@ def main():
             elif daily and code == 'CN' and lpr:   # 2019.8.20(LPR 개편)부터는 공시 원본(공시일·값) — BIS 는 날짜가 하루이틀 다를 때가 있음
                 daily = [x for x in daily if x[0] < '2019-08-20'] + [(r[0], r[1]) for r in lpr]
                 last_d = max(last_d or '', lpr[-1][0])
-            elif daily and code == 'KR' and kr:
-                daily = merge_tail(daily, [(d, x) for d, x in kr])
-                last_d = iso(TODAY)      # 한국은행 '기준금리 추이'는 오늘까지의 변경 전체 → 오늘까지 유효
+            elif daily and code == 'KR' and krs:
+                daily = merge_tail(daily, [(d, x) for d, x in krs])
+                if kr:
+                    last_d = iso(TODAY)  # 한국은행 '기준금리 추이'는 오늘까지의 변경 전체 → 오늘까지 유효
+                else:                    # 직전 목록으로 채운 날: 마지막으로 확인한 날까지만 유효 (오늘까지라고 하지 않음)
+                    last_d = max(last_d or '', old['last'] if old else '')
         if not daily:
             continue
         if code == 'TW':          # 변경 목록에는 다른 금리(담보·단기 융통)만 바뀐 날도 있음 → 재할인율이 같으면 뺌
@@ -730,6 +741,8 @@ def main():
         if not ended:
             if code in MEET:
                 nx = [{'d': d} for d in mt.get(MEET[code], []) if d >= iso(TODAY)][:12]
+                if not nx:               # 공식 일정 목록에 오늘 이후 회의가 아직 없음 (예: 연말에 다음 해 목록이 비어 있음) — 기록만 하고 갱신은 막지 않음
+                    errs.append('%s 다음 회의 일정 없음 (공식 일정 목록에 오늘 이후 날짜가 아직 없음)' % code); log('다음 회의 일정 없음', code)
             elif code == 'CN':
                 d = lpr_next(TODAY - datetime.timedelta(days=1))
                 if d:
@@ -756,7 +769,7 @@ def main():
         'updated': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'today': iso(TODAY),
         'src': 'BIS 중앙은행 정책금리 통계(WS_CBPOL) · ECB 데이터 포털 · 대만 중앙은행 공개자료 · 뉴욕연은 · 영란은행 · 한국은행 · chinamoney(LPR) · 각 중앙은행 회의 일정 · cbrates.com 회의 모음',
-        'countries': countries, 'mt': mt, 'mtv': MT_VER, 'mty': {k: sorted(v) for k, v in mty.items()}, 'meta': meta, 'lpr': lpr, 'cb': [list(x) for x in cbm], 'errs': errs,
+        'countries': countries, 'mt': mt, 'mtv': MT_VER, 'mty': {k: sorted(v) for k, v in mty.items()}, 'meta': meta, 'lpr': lpr, 'krc': [list(x) for x in krs or []], 'cb': [list(x) for x in cbm], 'errs': errs,
     }
     old = json.dumps({k: v for k, v in prev.items() if k not in ('updated', 'today')}, ensure_ascii=False, sort_keys=True)
     new = json.dumps({k: v for k, v in data.items() if k not in ('updated', 'today')}, ensure_ascii=False, sort_keys=True)
