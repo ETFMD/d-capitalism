@@ -929,6 +929,30 @@ def bot_etfcagr_check(fail):
     ops = M.open_session_start({'meta': {'currentTradingPeriod': {'regular': reg}}}, at(2026, 10, 12, 16, 14)), M.open_session_start({'meta': {'currentTradingPeriod': {'regular': reg}}}, at(2026, 10, 12, 16, 16)), M.open_session_start({}, at(2026, 10, 12, 11, 0))
     same('정규장 끝 + 15분 경계', ops == (reg['start'], None, None), ops)
 
+    # 장 마감 뒤 정상 저장한 일봉이 다음 수집 때 null 또는 짧은 응답으로 사라지는 경우
+    from unittest.mock import patch
+    def broken(sym, q):
+        data = chart(sym, q)
+        if sym == 'TQQQ':
+            data['indicators']['quote'][0]['close'][-1] = None
+        elif sym == 'SOXL':
+            data['timestamp'].pop()
+        elif sym == 'SPY':
+            data['indicators']['quote'][0]['close'][-3] = None
+        elif sym == 'QQQ' and calls.count(sym) == 1:
+            data['indicators']['quote'][0]['close'][-1] = None
+        return data
+    with patch.object(M, 'yahoo_chart', broken), patch.object(M.time, 'sleep'):
+        damaged = run((2026, 10, 13, 12, 0), close=153.0)
+    for k in ('TQQQ', 'SOXL', 'SPY'):
+        same(k + ' 누락 재시도 후 기존 일봉 보존', calls.count(k) == 2 and damaged['series'][k] == j['series'][k], calls)
+    same('재수집 성공 시 정정 반영', calls.count('QQQ') == 2 and damaged['series']['QQQ']['c'][-1] == 153.0, calls)
+    days.append(dt.date(2026, 10, 13))
+    partial = run((2026, 10, 13, 18, 30), down=('TQQQ',))
+    same('확인 종목 실패 시 직전값 보존', last(partial['series']['TQQQ']) == '2026-10-12', calls)
+    healed = run((2026, 10, 13, 18, 45))
+    same('확인 종목만 뒤처져도 6시간을 기다리지 않음', all(last(healed['series'][k]) == '2026-10-13' for k in M.ETF_CAGR), calls)
+
 
 # 배포 사이트: 모의 커버드콜(Z:)을 쓰는 ETF 백테스트 — 화면이 읽은 식(S.btS)과 받은 재료(S.dep)를 그대로 돌려줌
 BTZ_JS = """async (n) => {

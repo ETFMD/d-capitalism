@@ -12,6 +12,8 @@
 """
 import json, os, re, sys, time, gzip, datetime, urllib.request, urllib.parse
 from zoneinfo import ZoneInfo
+from itertools import accumulate
+from math import isfinite
 NY = ZoneInfo('America/New_York')
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
@@ -712,14 +714,17 @@ def etfcagr_series(sym):
     q = ((res.get('indicators') or {}).get('quote') or [{}])[0]
     nts = len(res.get('timestamp') or [])
     open0 = open_session_start(res)
+    settled = [t for t in res.get('timestamp') or [] if open0 is None or t < open0]
     for t, cl, hi, lo, op in zip(res.get('timestamp') or [], q.get('close') or [], q.get('high') or [None] * nts, q.get('low') or [None] * nts, q.get('open') or [None] * nts):
         if open0 is not None and t >= open0:
             continue                                   # 아직 끝나지 않은 오늘 일봉 (장중 값)
-        if cl is not None and cl > 0:
+        if cl is not None and isfinite(cl) and cl > 0:
             pts[ny(t)] = round(float(cl), 4)
             his[ny(t)] = round(max(float(hi), float(cl)), 4) if hi is not None and hi > 0 else round(float(cl), 4)
             los[ny(t)] = round(min(float(lo), float(cl)), 4) if lo is not None and lo > 0 else round(float(cl), 4)
             ops[ny(t)] = ok_open(op, hi, lo, cl)
+    if settled and ny(max(settled)) not in pts:
+        raise ValueError('마지막 확정 거래일 종가 누락')
     days = sorted(pts)
     if len(days) < 250:
         raise ValueError(f'일봉 부족 ({len(days)}개)')
@@ -734,6 +739,24 @@ def etfcagr_series(sym):
         out['l'] = [los[d] for d in days]   # 일별 저가 (저가 없는 날은 종가)
         out['o'] = [ops[d] for d in days]   # 일별 시가 (없거나 저가~고가 밖으로 0.5% 넘게 벗어나면 0 = 모름 · 증권사 주문 거부 계산의 '주문 시점 가격')
     return out
+
+
+def checked_etfcagr(sym, previous):
+    """일시적으로 비는 야후 일봉은 한 번 더 받는다. 분할 전후 가격이 섞이지 않게 종목 단위로 교체."""
+    for attempt in range(2):
+        try:
+            candidate = etfcagr_series(sym)
+            if previous:
+                known = set(accumulate(previous['dd'], initial=previous['d0']))
+                known.difference_update(accumulate(candidate['dd'], initial=candidate['d0']))
+                if known:
+                    raise ValueError(f'기존 거래일 누락 {datetime.date.fromordinal(719163 + max(known))} 등 {len(known)}일')
+            return candidate
+        except ValueError as e:
+            if attempt:
+                raise
+            print(f'  CAGR {sym} {e} — 재수집')
+            time.sleep(1)
 
 
 def build_etfcagr():
@@ -751,27 +774,32 @@ def build_etfcagr():
         series = {}                               # 이전 형식(월봉 섞임)은 버리고 새로 수집
     whole = set(ETF_CAGR) <= set(series) and all(series[t].get('h') and series[t].get('l') and series[t].get('o') for t in ETFCAGR_HIGH)
     force = '--etfcagr' in sys.argv or not whole
-    if not force and not etfcagr_due(age_h):
+    # 일부 종목만 갱신된 경우 파일 시각이 새로워도 다음 실행에서 뒤처진 종목을 다시 확인한다.
+    aligned = len({series[t]['d0'] + sum(series[t]['dd']) for t in ETF_CAGR if t in series}) == 1
+    if not force and aligned and not etfcagr_due(age_h):
         print(f'  etfcagr.json: 최근 갱신({age_h:.1f}시간 전) — 건너뜀')
         return
     fresh, probe = {}, ETFCAGR_HIGH[0]
     if not force:
         try:
-            fresh[probe] = etfcagr_series(probe)
+            fresh[probe] = checked_etfcagr(probe, series.get(probe))
         except Exception as e:
-            print(f'  CAGR {probe} 확인 실패: {e}')
+            fresh[probe] = None
+            print(f'::warning::CAGR {probe} 확인 실패(직전값 유지): {e}')
         last = lambda x: x['d0'] + sum(x['dd'])
         p = fresh.get(probe)
-        if p and p == series.get(probe) and all(last(series[t]) >= last(p) for t in ETF_CAGR):
+        if p and p == series.get(probe) and aligned:
             print(f'  etfcagr.json: 새 확정 일봉 없음 (마지막 {datetime.date.fromordinal(719163 + last(p))} · {age_h:.1f}시간 전 갱신) — 건너뜀')
             return
     for sym in ETF_CAGR:
         try:
-            series[sym] = fresh[sym] if sym in fresh else etfcagr_series(sym)
-            d = series[sym]
+            d = fresh[sym] if sym in fresh else checked_etfcagr(sym, series.get(sym))
+            if d is None:  # 위에서 이미 재수집까지 실패한 확인 종목
+                continue
+            series[sym] = d
             print(f'  CAGR {sym} {len(d["c"])}일 (상장 {datetime.date.fromordinal(719163 + d["d0"])}) · 분배 {len(d["div"])}회')
         except Exception as e:
-            print(f'  CAGR {sym} 실패(직전값 유지): {e}')
+            print(f'::warning::CAGR {sym} 실패(직전값 유지): {e}')
     save_if_changed(ETFCAGR, {'unit': 'day', 'v': ETFCAGR_VERSION, 'series': series}, old)
 
 
