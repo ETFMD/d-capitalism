@@ -17,7 +17,7 @@
   · 실적 반영: 실적발표 캘린더(data/earnings.json)에 새 발표가 보이면 → 야후(·나스닥) 실제 EPS 가 기준과 같은 기준인지 확인하고 붙임 → 8-K 보도자료로 분기 재무('발표' 줄) → 정식 공시가 나오면 XBRL 값으로
 
   python3 scripts/update_semis.py                 # 전체(종가 · 모든 종목 EPS 예상·재무 확인) — 평일 아침·토요일
-  python3 scripts/update_semis.py --quick         # 실적발표 캘린더 갱신 뒤: 새로 발표한 종목이 있을 때만(없으면 아무것도 안 함) · 단 일별 PER 이 사이트 시세 자료(etfcagr SOXX)보다 늦으면 전체 갱신(예약 실행이 빠진 날 — 2026-12-01)
+  python3 scripts/update_semis.py --quick         # 새 발표 종목 우선 + 일별 PER 재계산. 발표가 없고 일별 PER만 늦으면 전체 갱신
   python3 scripts/update_semis.py --replay <ws>   # 파이프라인 작업 공간의 저장된 종가로 기준일을 다시 계산해 게시본과 같은지만 확인(쓰지 않음)
 """
 import datetime, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -664,6 +664,7 @@ def earnings(base, prevx, cal, quick):
             return True                                               # EPS 는 반영 · 재무 표(보도자료) 아직
         return False
     tg = [s_ for s_ in syms if due(s_)] if quick else syms
+    tg.sort(key=lambda sym: not due(sym))  # 전체 갱신에서도 방금 발표한 기업부터 확인
     log('실적 반영 대상', len(tg), '종목' + (' (새 발표: ' + ', '.join(tg) + ')' if quick else ''))
     if not tg:
         return None, {}, []
@@ -672,6 +673,7 @@ def earnings(base, prevx, cal, quick):
         y = EP.Yahoo()
     except Exception as e:
         log('  야후 연결 실패 — EPS 는 나스닥만', e)
+    nasdaq = EP.NasdaqBatch()
     for sym in tg:
         if sym not in BE:
             continue
@@ -682,7 +684,7 @@ def earnings(base, prevx, cal, quick):
                 Y = y.summary(sym)
             except Exception as e:
                 log('  야후 실패', sym, e)
-        N = EP.nasdaq(sym)
+        N = nasdaq.get(sym)
         seq, st = EP.build(sym, prev, Y, N, cal.get(sym), today)
         o = dict(X.get(sym) or {})
         if seq and not st['warn']:
@@ -775,14 +777,20 @@ def pe_behind():
     return (last_pe, last_px) if last_pe < last_px else None
 
 
+def quick_reports(base, prevx, cal):
+    """장 마감과 실적 발표가 겹쳐도 새 실적은 전체 종목의 예상·재무 조회를 기다리지 않는다."""
+    result = earnings(base, prevx, cal, quick=True)
+    if result[0] is None:
+        lag = pe_behind()
+        if lag:
+            log('일별 PER 이 %s 까지 — 시세 자료는 %s 까지 → 전체 갱신으로' % lag)
+            return None
+    return result
+
+
 def main():
     global REPLAY, B_BASIS, HOLD
     quick = '--quick' in sys.argv
-    if quick and '--replay' not in sys.argv:
-        lag = pe_behind()
-        if lag:
-            log('일별 PER 이 %s 까지 — 시세 자료는 %s 까지 (예약 실행이 늦거나 빠짐) → 전체 갱신으로' % lag)
-            quick = False
     if '--replay' in sys.argv:
         REPLAY = os.path.abspath(sys.argv[sys.argv.index('--replay') + 1])
     base = load('base.json')
@@ -799,8 +807,9 @@ def main():
             log('기준이 바뀜', prevx.get('basis'), '→', base['basis'], '— 실적 반영분을 처음부터')
         prevx = {'c': {}, 'fin': {}}
     cal = calendar()
+    reports = quick_reports(base, prevx, cal) if quick and not REPLAY else None
     # ⓪ 보유 바구니 — 지수 정기 변경(3·6·9·12월 셋째 금요일 · 9월 재구성 · 인수합병)에 맞춰 Zacks 보유 내역으로 새 구간(전체 갱신 때만 · 2026-12-01)
-    if not REPLAY and not quick:
+    if not REPLAY and reports is None:
         try:
             hold_check(base, HOLD, cal, frozen)
         except Exception as e:
@@ -809,9 +818,9 @@ def main():
     # ① 실적 반영(EPS · 분기 재무) — 재현 확인 때는 하지 않음
     NEW, X = {}, prevx
     if not REPLAY:
-        X0, NEW, tg = earnings(base, prevx, cal, quick)
+        X0, NEW, tg = reports if reports is not None else earnings(base, prevx, cal, quick=False)
         if X0 is None:
-            if quick:
+            if reports is not None:
                 log('새로 발표한 종목 없음 — 할 일 없음')
                 return
             X0 = prevx

@@ -52,9 +52,9 @@ def _get(url, op=None, headers=None, tries=3, timeout=25):
             err = e
             if e.code in (400, 401, 403, 404):
                 break
-            time.sleep(1.5 * (i + 1))
         except Exception as e:
             err = e
+        if i + 1 < tries:
             time.sleep(1.5 * (i + 1))
     raise err
 
@@ -110,15 +110,44 @@ class Yahoo:
         return {'hist': sorted(hist), 'trend': tr}
 
 
-def nasdaq(sym):
+class NasdaqBatch:
+    """보조 출처 장애로 전체 갱신이 취소되지 않게 한다. 다음 실행에서는 새로 시도한다."""
+    def __init__(self):
+        self.failures = 0
+        self.elapsed = 0.0
+        self.paused = False
+
+    def get(self, sym):
+        if self.paused:
+            return None
+        start = time.monotonic()
+        try:
+            result = nasdaq(sym, raise_unavailable=True)
+            self.failures = 0
+            return result
+        except OSError:
+            self.failures += 1
+            return None
+        finally:
+            self.elapsed += time.monotonic() - start
+            if self.failures >= 2 or self.elapsed >= 45:
+                self.paused = True
+                log('  나스닥 응답 지연 또는 접속 실패 — 이번 실행은 나스닥 조회 중단 · 야후·기존 예상으로 계속')
+
+
+def nasdaq(sym, raise_unavailable=False):
     """나스닥 실제(최근 4개 분기·발표일) · 분기 예상"""
     s = sym.replace('-', '.')
     out = {'sur': [], 'fq': []}
     try:
-        a = (json.loads(_get('https://api.nasdaq.com/api/company/%s/earnings-surprise' % s, headers=NHDR)) or {}).get('data') or {}
-        b = (json.loads(_get('https://api.nasdaq.com/api/analyst/%s/earnings-forecast' % s, headers=NHDR)) or {}).get('data') or {}
+        a = (json.loads(_get('https://api.nasdaq.com/api/company/%s/earnings-surprise' % s, headers=NHDR, tries=1, timeout=5)) or {}).get('data') or {}
+        b = (json.loads(_get('https://api.nasdaq.com/api/analyst/%s/earnings-forecast' % s, headers=NHDR, tries=1, timeout=5)) or {}).get('data') or {}
     except Exception as e:
         log('  나스닥 실패', sym, e)
+        # 한 종목만 없는 404 등은 다른 종목 조회를 막지 않는다.
+        if raise_unavailable and isinstance(e, OSError):
+            if not isinstance(e, urllib.error.HTTPError) or e.code in (401, 403, 408, 429) or e.code >= 500:
+                raise
         return None
 
     def ym(x):

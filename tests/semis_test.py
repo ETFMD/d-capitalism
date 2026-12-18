@@ -173,6 +173,65 @@ def behind_check():
             U.ROOT, U.DIR = r0, d0
 
 
+def earnings_outage_check():
+    """나스닥이 응답하지 않아도 확인된 실제 EPS와 다음 4개 분기 예상은 이어진다."""
+    import contextlib, io
+    from unittest.mock import patch
+    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+    import update_semis as U
+    import eps as EP
+    reports = ({'c': {'MU': {}}}, {}, ['MU'])
+    with patch.object(U, 'earnings', return_value=reports) as collect, \
+            patch.object(U, 'pe_behind', return_value=('2026-12-16', '2026-12-17')) as behind:
+        ok(U.quick_reports({}, {}, {}) == reports and not behind.called, '마감 직후 새 발표는 전체 갱신보다 우선')
+        collect.return_value = (None, {}, [])
+        with contextlib.redirect_stdout(io.StringIO()):
+            ok(U.quick_reports({}, {}, {}) is None, '새 발표 없이 일별 PER만 늦으면 전체 갱신')
+        behind.return_value = None
+        ok(U.quick_reports({}, {}, {}) == (None, {}, []), '모두 최신이면 추가 조회 없음')
+    with contextlib.redirect_stderr(io.StringIO()), patch.object(EP, '_get', side_effect=TimeoutError) as get:
+        batch = EP.NasdaqBatch()
+        for i in range(35):
+            batch.get(str(i))
+        ok(get.call_count == 2 and batch.paused, '나스닥 연속 시간초과 뒤 나머지 조회 중단')
+        ok(get.call_args.kwargs['tries'] == 1 and get.call_args.kwargs['timeout'] <= 5, '나스닥 한 요청 대기 제한')
+    with patch.object(EP, '_get', return_value=b'{"data":{}}') as get:
+        ok(EP.NasdaqBatch().get('MU') is not None and get.call_count == 2, '다음 실행은 나스닥 다시 확인')
+    for status, count in ((403, 2), (429, 2), (404, 3)):
+        err = EP.urllib.error.HTTPError('test', status, 'test', {}, None)
+        with contextlib.redirect_stderr(io.StringIO()), patch.object(EP, '_get', side_effect=err) as get:
+            batch = EP.NasdaqBatch()
+            for sym in ('ADI', 'AMD', 'MU'):
+                batch.get(sym)
+            ok(get.call_count == count, f'나스닥 {status} 응답 시 조회 횟수')
+    with contextlib.redirect_stderr(io.StringIO()), patch.object(EP, 'nasdaq', return_value={}) as fetch, \
+            patch.object(EP.time, 'monotonic', side_effect=[0, 24, 30, 51]):
+        batch = EP.NasdaqBatch()
+        for sym in ('ADI', 'AMD', 'MU'):
+            batch.get(sym)
+        ok(fetch.call_count == 2, '나스닥 누적 대기 45초 뒤 추가 요청 중단')
+    with patch.object(EP, 'time') as clock, patch.object(EP.urllib.request, 'urlopen', side_effect=TimeoutError):
+        with contextlib.redirect_stderr(io.StringIO()):
+            EP.nasdaq('MU')
+        ok(not clock.sleep.called, '마지막 요청이 실패한 뒤 불필요한 대기 없음')
+    q = EP.qi('2026-08')
+    prev = {'d': ['2025-12-17', '2026-03-18', '2026-06-24', '2026-09-30'],
+            's': [[q-9, 4.78, 0], [q-6, 12.2, 0], [q-3, 25.11, 0], [q, 33.42, 0]]}
+    yahoo = {'hist': [['2026-02', 12.2], ['2026-05', 25.11], ['2026-08', 33.42], ['2026-11', 39.93]],
+             'trend': {'0q': ['2027-02', 42.2472], '+1q': ['2027-05', 45.6033],
+                       '0y': ['2027-08', 175.0493], '+1y': ['2028-08', 203.7682]}}
+    cal = {'ls': {'d': '2026-12-17'}}
+    seq, st = EP.build('MU', prev, yahoo, None, cal, '2026-12-18')
+    ok(not st['warn'] and st['new'] == [['2026-11', 39.93, '2026-12-17', '야후']], '나스닥 없이 MU 발표일·실제 EPS 반영')
+    ok(len(seq['s']) == 9 and round(U.eps_at(seq, '2026-12-17')[0], 2) == 110.66, 'MU 최근 4분기와 다음 4분기')
+    delta = {'c': {'MU': U.delta_of(prev, seq)}}
+    stale, rep = U.status_lists(delta, {'MU': cal}, {'MU': [{'end': '2026-12-03', 'supp': 1}]}, ['MU'], {'MU': prev})
+    ok(not stale and rep == [['MU', '2026-12-17', '2026-11', 39.93, 'press']], '공시 분기말과 EPS 기준월이 달라도 같은 실적으로 표시')
+    yahoo['hist'][0][1] = 0.01
+    seq, st = EP.build('MU', prev, yahoo, None, cal, '2026-12-18')
+    ok(st['warn'] and not st['new'] and seq == prev, '출처 기준이 다르면 실제 EPS를 붙이지 않음')
+
+
 def main():
     base = load('base.json')
     frozen = base['basis']
@@ -295,6 +354,7 @@ def main():
     ref = load('sox_fwd_ref.json')
     ok(len(ref['r']) > 1000 and ref['r'][0][0] == '2002-01-11', 'sox_fwd_ref 줄')
     behind_check()
+    earnings_outage_check()
     print(f'semis_test: 검사 {N}개 · 실패 {len(FAIL)}개 · 경고 {len(WARN)}개')
     for m in FAIL[:30]:
         print('  ✗', m)
