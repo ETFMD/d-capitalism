@@ -850,7 +850,7 @@ def autosum_semis():
     inner = _tbl(['지표', ('SOXX<br><small>NYSE 반도체 지수</small>', 'n'), ('SOXQ<br><small>필라델피아 반도체 지수(SOX)</small>', 'n')], rows) + _ul(li)
     return _sec('semis', '반도체 지수 요약 — 지금 PER과 구성 종목', f'SOXX·SOXQ 지수 PER과 구성 종목 <small>{_when(sm["updated"])} 갱신 · 자동 갱신</small>', inner,
                 f'자료: SEC 공시(10-K·10-Q·20-F·N-PORT), Zacks·Nasdaq EPS·컨센서스, Yahoo Finance 종가·환율 (data/semis). '
-                f'\'하위 N%\'는 2013년 8월 이후 거래일 가운데 지금보다 PER이 낮았던 날의 비율입니다. EPS·분기 실적은 실적 발표 즉시 반영합니다(마지막 확인 {ymd_dot(sm.get("eps_at") or sm["eps_asof"])}). '
+                f'\'하위 N%\'는 2013년 8월 이후 거래일 가운데 지금보다 PER이 낮았던 날의 비율입니다. 실적발표 캘린더는 30분~1시간마다 새 발표를 확인합니다. EPS와 분기 실적은 자료가 확보되면 반영합니다(미국 기준 EPS 확인일 {ymd_dot(sm.get("eps_at") or sm["eps_asof"])}). '
                 '위 표·차트는 페이지를 열 때 최신 자료로 다시 그려집니다.')
 
 
