@@ -46,9 +46,9 @@ var SITE_EN = (document.documentElement.getAttribute('lang') || '').indexOf('en'
     if (!/^https?:$/.test(location.protocol)) return null;
     return 'https://raw.githubusercontent.com/ETFMD/d-capitalism/main/data/' + file;
   }
-  function loadFile(file) {
+  function loadFile(file, revision) {
     var c = files[file];
-    if (c && Date.now() - c.t < TTL) return c.p;
+    if (c && c.revision === revision && Date.now() - c.t < TTL) return c.p;
     var v = '?v=' + Math.floor(Date.now() / TTL);
     var ms = BIG[file] ? 25000 : 6000;
     var p = getJSON('data/' + file + v, ms).catch(function () { return null; }).then(function (a) {
@@ -61,7 +61,7 @@ var SITE_EN = (document.documentElement.getAttribute('lang') || '').indexOf('en'
         return Date.parse(b.updated) > Date.parse(a.updated) ? b : a;
       });
     }).then(function (d) { if (!d) delete files[file]; return d; });
-    files[file] = { t: Date.now(), p: p };
+    files[file] = { t: Date.now(), p: p, revision: revision };
     return p;
   }
   window.mdLoad = loadFile;                       /* 다른 코드에서 직접 쓰고 싶을 때 */
@@ -9092,7 +9092,7 @@ var TAX = (function () {
    [SEMIS] SOX와 NYSE 반도체 지수 분석 — data/semis/*.json (scripts/update_semis.py · Actions '반도체 지수 분석 갱신' 평일 2번·토요일)
    · 보기 4개 = 위 카드: SOXX·SOXQ 구성 종목 실적(fin) · SOXX·SOXQ PER 추이(pe) — 주소 #v=soxq-pe (구성 종목: &co=티커 &p=a · PER: &r=5)
    · 처음엔 summary.json(1KB)만 받아 카드를 채우고, 고른 보기의 파일만 받음(fin 280~310KB · pe 200~270KB · 참고 PER 26KB)
-   · 실적 발표 즉시 반영(scripts/semis/eps.py·stmt.py · Actions '실적발표 캘린더 갱신' 뒤 빠른 갱신): 새 실제 EPS·최신 예상 → 기업 PER·일별 PER · 분기·연간 재무 줄(정식 공시 전 = 회사 발표 자료 '발표' 줄)
+   · 실적 확인 후 우선 반영(scripts/semis/eps.py·stmt.py · Actions '실적발표 캘린더 갱신' 뒤 빠른 갱신): 새 실제 EPS·최신 예상 → 기업 PER·일별 PER · 분기·연간 재무 줄(정식 공시 전 = 회사 발표 자료 '발표' 줄)
    · frozen(기준일) 뒤 거래일 = 스크립트가 그날까지 발표된 EPS 로 다시 계산(차트 주황 음영) · stale = 발표했는데 실제 EPS 가 자료원에 아직 없음('반영 대기') · rep = 기준 뒤 반영한 실적('새 실적')
    · 기능은 사용자가 준 대시보드 4개(soxx_fin·soxq_fin·soxx_pe·soxq_pe) 그대로(정렬·찾기·기업 상세 14개 차트·기간 표·PER 요약·기간·선 끄기·바닥 표시·참고 차트) + 분야 고르기·역대 위치 막대
    · 공유 링크·내 저장함: window.dcStateX['semiconductor-index']
@@ -9182,7 +9182,7 @@ var TAX = (function () {
       '<b>뉴욕 ' + nyT(L.rt) + '</b>(한국 ' + krT(L.rt) + ')' + (L.miss ? ' · ' + L.miss + '종목은 시세를 못 받아 지난 종가' : '') + ' · ';
     else if (L) lt = '<span class="sm-lv"><i></i>실시간</span>새 거래일 시세 없음 — 마지막 종가 그대로(미국 정규장이 열리면 바로 반영) · ';
     else if (LV.err && !LV.off) lt = '실시간 시세를 받지 못해 마지막 종가로 보여 줍니다 · ';
-    $('sm-meta').innerHTML = lt + '확정 종가 <b>' + dot(x.date) + '</b> · 실적(EPS·분기 재무) 발표 즉시 반영 · 마지막 확인 <b>' + dot(s.eps_at || s.eps_asof) + '</b> · 환율 1달러 <b>' + num(rate() || (s.fx && s.fx.rate), 2) + '원</b>' + (lvFx() ? '(실시간)' : '') +
+    $('sm-meta').innerHTML = lt + '확정 종가 <b>' + dot(x.date) + '</b> · 실적 발표 확인 30분~1시간 간격 · EPS 확인일(미국) <b>' + dot(s.eps_at || s.eps_asof) + '</b> · 환율 1달러 <b>' + num(rate() || (s.fx && s.fx.rate), 2) + '원</b>' + (lvFx() ? '(실시간)' : '') +
       (isFinite(u) ? ' · 자료 ' + u.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }) + ' 갱신' : '');
   }
   function recent(d, x) { return x && d && dn(d) - dn(x) <= 14; }   /* '새 실적' 표시 기간: 마지막 종가 날짜에서 14일 안에 발표 */
@@ -9530,7 +9530,7 @@ var TAX = (function () {
     peLead();
     var after = 0; for (var i = last; i >= 0 && P.frozen && P.date[i] > P.frozen; i--) after++;
     var fz = $('sm-pe-fz');
-    fz.innerHTML = '<span class="sm-tag">자동 갱신</span> 일별 PER은 ' + kdate(P.frozen) + '까지 실제 EPS 이력과 보유 종목으로 계산했고, 그 뒤 거래일은 미국장 마감 뒤 매일 새 종가와 그날까지 발표된 실제 EPS(실적 발표 즉시 반영)·최신 예상 EPS로 다시 계산합니다. 보유 종목은 마지막 보유 내역(' + kdate(P.k.hold[last]) + ')을 그대로 쓰며 지수 정기 변경은 반영되지 않습니다' +
+    fz.innerHTML = '<span class="sm-tag">자동 갱신</span> 일별 PER은 ' + kdate(P.frozen) + '까지 실제 EPS 이력과 보유 종목으로 계산했고, 그 뒤 거래일은 미국장 마감 뒤 매일 새 종가와 그날까지 발표된 실제 EPS와 최신 예상 EPS로 다시 계산합니다. 보유 종목은 마지막 보유 내역(' + kdate(P.k.hold[last]) + ')을 그대로 쓰며 지수 정기 변경은 반영되지 않습니다' +
       (after ? ' — 지금 ' + after + '거래일(' + dot(P.date[last - after + 1]) + '~' + dot(P.date[last]) + ', 차트의 주황 음영)이 여기에 해당합니다.' : '.') +
       ' 미국 정규장 중에는 구성 종목의 지금 가격으로 오늘 PER을 1분마다 다시 계산해 맨 위 숫자·요약 카드와 차트 끝 점(실시간)에 보여 주고, 장 마감 뒤 확정 종가로 이어 붙입니다.';
     fz.hidden = false;
@@ -9734,10 +9734,12 @@ var TAX = (function () {
     if (S.pend[f]) return;
     if (!window.mdLoad) { loadingMsg(k, '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'); return; }
     S.pend[f] = 1;
-    var ps = [window.mdLoad(f).catch(function () { return null; })];
+    var revision = S.revision;
+    var ps = [window.mdLoad(f, revision).catch(function () { return null; })];
     if (k === 'pe' && S.ref == null) ps.push(window.mdLoad('semis/sox_fwd_ref.json').catch(function () { return null; }));
     Promise.all(ps).then(function (a) {
       delete S.pend[f];
+      if (revision !== S.revision) { if (active() && etf() === e && kind() === k) need(); return; }
       if (k === 'pe' && S.ref == null) S.ref = a[1] && a[1].r ? a[1].r.filter(function (r) { return r[1] > 0; }) : [];
       var d = a[0], ok = !!(d && (k === 'fin' ? d.c && Array.isArray(d.c.r) && d.c.r.length && d.q && d.a : Array.isArray(d.c) && Array.isArray(d.r) && d.r.length));
       try { if (ok) { if (k === 'fin') S.F[e] = finPrep(d); else S.P[e] = pePrep(d); computeLive(); } } catch (err) { ok = false; }
@@ -9781,10 +9783,13 @@ var TAX = (function () {
       if (!d || !d.soxx || !d.soxq) { if (!S.sum) $('sm-meta').textContent = '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; return; }
       var ch = S.sum && S.sum.updated !== d.updated;
       S.sum = d;
-      if (ch) { S.F = {}; S.P = {}; }   /* 새 갱신 — 보던 보기 자료도 다시 받음 */
+      if (ch) { S.revision = d.updated; S.F = {}; S.P = {}; }   /* 요약이 바뀌면 최근에 연 상세 표도 새로 받음 */
       computeLive();
       if (active()) { if (ch) go(true); else { tabs(); meta(); staleBox(); } if (!LV.q || Date.now() - LV.at > 55e3) lvFetch(); }
     });
+  }
+  function refreshReports() {
+    if (!S.loading) S.loading = sumLoad().finally(function () { S.loading = null; });
   }
   window.smRender = function () {
     if (!active()) { clearInterval(S.timer); S.timer = null; clearTimeout(LV.timer); LV.timer = 0; kill(); return; }
@@ -9792,11 +9797,11 @@ var TAX = (function () {
     if (!S.hashed || (/(^#|&)(v|co|p|r)=/.test(location.hash || '') && location.hash !== S.hs)) { S.hashed = true; readHash(); }
     go();
     if (S.sum && (!LV.q || Date.now() - LV.at > 55e3)) lvFetch(); else if (!LV.timer) lvKick();   /* 실시간 시세 (요약을 받은 뒤에는 sumLoad 가 부름) */
-    if (!S.loading) S.loading = sumLoad().then(function () { setTimeout(function () { S.loading = null; }, 5 * 60 * 1000); });
-    if (!S.timer) S.timer = setInterval(function () {   /* 열려 있는 동안 30분마다 새 자료 확인 */
+    refreshReports();
+    if (!S.timer) S.timer = setInterval(function () {   /* 열려 있는 동안 5분마다 새 자료 확인 */
       if (!active()) { clearInterval(S.timer); S.timer = null; return; }
-      if (!document.hidden) { S.loading = null; sumLoad(); }
-    }, 30 * 60 * 1000);
+      if (!document.hidden) refreshReports();
+    }, 5 * 60 * 1000);
   };
 
   document.addEventListener('click', function (ev) {
@@ -9830,7 +9835,11 @@ var TAX = (function () {
     var i = VIEWS.indexOf(S.v) + (ev.key === 'ArrowRight' ? 1 : -1); i = (i + VIEWS.length) % VIEWS.length;
     S.v = VIEWS[i]; go(); var nb = document.querySelector('#sm-tabs [data-v="' + S.v + '"]'); if (nb) nb.focus(); ev.preventDefault();
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && active() && !LV.off && Date.now() - LV.at > 55e3) lvFetch(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !active()) return;
+    refreshReports();
+    if (!LV.off && Date.now() - LV.at > 55e3) lvFetch();
+  });
   window.addEventListener('hashchange', function () { if (active() && /(^#|&)(v|co|p|r)=/.test(location.hash || '') && location.hash !== S.hs) { readHash(); go(true); } });
   new MutationObserver(function () { if (!active()) return; if (kind() === 'fin') { if (S.F[etf()]) minis(); } else if (S.P[etf()]) { peCharts(); refChart(); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
