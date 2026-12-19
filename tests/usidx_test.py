@@ -94,9 +94,16 @@ def main():
             p = os.path.join(DIR, 'co', x['sym'] + '.json')
             if x['cur'] != 'USD' or not x['mcap_usd'] or not os.path.exists(p):
                 continue
-            q = [dict(zip(PCOLS, r)) for r in load('co/' + x['sym'] + '.json')['q']['r']]
-            m = [r for r in q if r['mcap']]
-            ok(m and 0.4 <= m[-1]['mcap'] / x['mcap_usd'] <= 2.5, '%s %s 상세 마지막 시가총액 %s vs 지금 %s' % (e, x['sym'], m[-1]['mcap'] if m else None, x['mcap_usd']))
+            dj = load('co/' + x['sym'] + '.json')
+            if dj.get('shq') and x['px']:
+                # 주식 수끼리 비교: 상세 마지막 분기 주식 수(분할 반영) vs 지금 시가총액 ÷ 지금 가격
+                # (시가총액끼리 비교하면 분기 말 뒤 실제 주가 변동까지 섞여, 주가가 2.5배 넘게 움직인 종목 — 2026-12 샌디스크 — 에서 고장이 아닌데도 실패했음)
+                sh = x['mcap_usd'] / x['px']
+                ok(0.4 <= dj['shq'] / sh <= 2.5, '%s %s 상세 마지막 분기 주식 수 %s vs 지금 시가총액÷가격 %s' % (e, x['sym'], dj['shq'], round(sh)))
+            else:                                                            # 주식 수가 아직 없는 예전 상세 파일 (다음 갱신 때 채워짐)
+                q = [dict(zip(PCOLS, r)) for r in dj['q']['r']]
+                m = [r for r in q if r['mcap']]
+                ok(m and 0.4 <= m[-1]['mcap'] / x['mcap_usd'] <= 2.5, '%s %s 상세 마지막 시가총액 %s vs 지금 %s' % (e, x['sym'], m[-1]['mcap'] if m else None, x['mcap_usd']))
         top = sorted(rows, key=lambda x: -(x['weight'] or 0))[:10]
         ok(all(x['last_q'] and x['last_q'] >= (dt.date.fromisoformat(s['date']) - dt.timedelta(days=200)).isoformat() for x in top if x['sym'] not in ('ASML', 'PDD', 'SPCX')),
            '%s 비중 상위 10종목 최근 분기 %s' % (e, [(x['sym'], x['last_q']) for x in top]))
