@@ -48,6 +48,7 @@ for(const [i,id] of V.ids.entries()){
     near(sample.liq,SMB.stats(t).cagrLiq,1e-10);
     let usd=o.capital,n=0;
     for (const row of t.rows) {
+      near(row.tradeEquity, usd + row.div + n*D.px.soxl[row.i], .0001);
       usd+=row.div-row.tax;
       for (const x of row.s) {usd+=x.amt-x.fee;n-=x.q;}
       for (const x of row.b) {
