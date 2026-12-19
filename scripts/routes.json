@@ -404,6 +404,15 @@
       "desc": "원금을 TQQQ·SOXL·SPXL SMA 세 전략에 정한 비율로 나눠 각자 굴린 합의 백테스트. 수수료·양도세 합산 신고까지."
     },
     {
+      "path": "smvr-backtest",
+      "admin": true,
+      "tab": "smvr",
+      "group": "invest",
+      "title": "SMVR 백테스트 — SOXL 분할매매 V1~V5",
+      "short": "SMVR 백테스트",
+      "desc": "SMVR V1~V5 중 하나를 선택해 SOXL 분할매매의 수익률, 최대 낙폭, 거래 내역을 수수료와 양도세 조건별로 확인합니다."
+    },
+    {
       "path": "vr",
       "tab": "vr",
       "group": "invest",
