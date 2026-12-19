@@ -23947,6 +23947,7 @@ var SMVR = (function () {
       var h = H.bars[i], price = p[i], prev = p[i-1], buys = detail ? [] : null, sells = detail ? [] : null;
       var div = divQueue[i] || 0, dx = 0;
       cash += div; divs += div;
+      var tradeEquity = cash + qty*price;  /* 당일 모든 체결의 공통 기준. 비용·세금 차감 전 */
       if (o.mode === 'real' && h.dv && qty) {
         dx = Math.floor(qty*h.dv*(1-o.divTax)*100+1e-7)/100;
         var pay = H.divAt[i];
@@ -24033,7 +24034,7 @@ var SMVR = (function () {
       }
       var value = cash+qty*price;
       peak = Math.max(peak,value); eq.push(value);
-      if (detail) rows.push({ i:i, eq:value, b:buys, s:sells, cash:cash, sh:{ soxl:qty }, up:up, tier:tier,
+      if (detail) rows.push({ i:i, eq:value, tradeEquity:tradeEquity, b:buys, s:sells, cash:cash, sh:{ soxl:qty }, up:up, tier:tier,
         ma:h.ma, goal:goal, rsi:h.rsi, f:h.f, div:div, dx:dx, int:0, tax:tax, draw:value/peak-1 });
     }
     var final = eq[eq.length-1], gross = qty*p[to], net = gross*(1-fee)-sec(gross);
@@ -24054,7 +24055,7 @@ var SMVR = (function () {
 function S2PAGE(C) {
   'use strict';
   var I = C.id + '-', root = document.getElementById(I + 'root'); if (!root || typeof SMB === 'undefined') return;
-  var V = C.smvr || null;
+  var V = C.smvr || null, MIN_GAP = 20;
   var LSK = I + 'set', CAP_DEF = 100000, SEC = 0.0000206, DIV_TAX = 0.15, INT_TAX = 0.154, PER = 50;
   var REAL_ASSETS = C.real;          /* 실제 일봉(etfcagr.json)으로 고를 수 있는 종목 — TQQQ 화면: SQQQ 는 시뮬레이터 자료에만 */
   var PRE_ASSETS = REAL_ASSETS;   /* 상장 전 포함 = 이 종목들의 실제 일봉 앞에 상장 전 재현을 이어 붙임 (SQQQ 는 실제 일봉이 없어 뺌) */
@@ -24269,6 +24270,10 @@ function S2PAGE(C) {
       '<span class="s2-msg" id="' + I + 'msg"></span></div></div>' +
       '<div id="' + I + 'out"></div>';
     root.innerHTML = h;
+    if (V && S.per === 'custom') {
+      $(I + 'from').value = S.from;
+      $(I + 'to').value = S.to;
+    }
     BTUI.bindSecs(root, SK);
     modeHint();
   }
@@ -24411,7 +24416,7 @@ function S2PAGE(C) {
     else from = idxGE(D, S.from);
     var note = '';
     if (from < fv) { if (from >= 0 || !S.from) note = ' · 시작일을 고를 수 있는 첫날 ' + D.d[fv] + '로 맞춤'; from = fv; }
-    if (!(to - from >= 20)) { msg('기간이 너무 짧아요 (20거래일 이상)', true); return; }
+    if (!(to - from >= MIN_GAP)) { msg('기간이 너무 짧아요 (' + MIN_GAP + '거래일 이상)', true); return; }
     fi.value = D.d[from]; ti.value = D.d[to]; S.from = D.d[from]; S.to = D.d[to]; save();
     var o = engOpts(D), t0 = performance.now(), R, R0 = null, BO = null;
     /* [BOT] 바닥 분할매수 — 켰고 선행 PER 자료가 있고 시장 밖 종목이 현금·사는 종목이 아니면 SMBB.run + 같은 조건 SMB.run(바닥 분할매수 없이) */
@@ -24457,6 +24462,7 @@ function S2PAGE(C) {
       '<div class="s2-ctl"><span class="s2-seg" id="' + I + 'scale"><button type="button" data-s="log"' + (scale === 'log' ? ' class="on"' : '') + '>로그</button><button type="button" data-s="linear"' + (scale !== 'log' ? ' class="on"' : '') + '>일반</button></span>' +
       '<span class="s2-small">▲ 매수 ' + nB + '일 · ▼ 매도 ' + nS + '일 (' + NM[K.sig] + ' 종가 선 위 · 범례를 눌러 끄고 켜기)</span><span class="s2-zh">' + BTUI.HINT + '</span></div>' +
       '<div class="s2-chart"><canvas id="' + I + 'c"></canvas></div>' +
+      (V ? '<p class="s2-small">▲·▼에 마우스를 올리거나 터치하면 거래 전 총자산 대비 체결 비율이 나옵니다. 그래프를 우클릭하면 시작일이나 종료일을 정할 수 있습니다.</p>' : '') +
       '<p class="s2-small">왼쪽 눈금 = ' + NM[K.sig] + ' 종가 · ' + (V ? '직전 ' : '') + K.win + '일 이동평균 · 오른쪽 파란 눈금 = 총자산 · ' + UL + ' 그냥 보유(초록 점선)' + (L.R0 ? ' · 바닥 분할매수 없이(회색 점선) · 보라 마름모 = 바닥 분할매수' : '') + '</p>' +
       '<div id="' + I + 'dist"></div>' +
       '<div class="s2-ctl s2-tabs"><span class="s2-seg" id="' + I + 'tab">' + [['year', '연도별'], ['per', '보유 구간별 (' + R.periods.length + ')'], ['day', '일자별']].concat(R.bot ? [['bot', '바닥 분할매수 (' + R.bot.n + ')']] : []).map(function (x) {
@@ -24483,11 +24489,70 @@ function S2PAGE(C) {
   }
 
   /* ── 그래프 ── */
+  function smvrTradeTip(r, fills, side) {
+    if (!fills.length) return null;
+    function weight(amount) {
+      if (!(r.tradeEquity > 0)) return '—';
+      var p = amount / r.tradeEquity * 100;
+      return p > 0 && p < .005 ? '<0.01%' : p.toFixed(2) + '%';
+    }
+    var amount = 0, qty = 0;
+    fills.forEach(function (x) { amount += x.amt; qty += x.q; });
+    var lines = [side + ' SOXL · 총자산의 ' + weight(amount),
+      (fills.length > 1 ? '합계' : fills[0].step || fills[0].why) + ' · ' + fq(qty) + '주 · ' + usd(amount)];
+    if (fills.length > 1) fills.forEach(function (x) {
+      lines.push((x.step || x.why) + ' · ' + weight(x.amt) + ' · ' + fq(x.q) + '주 · ' + usd(x.amt));
+    });
+    return lines;
+  }
+  function smvrRangeMenu(e) {
+    if (!CH || CH.canvas !== e.currentTarget || !LAST) return;
+    var pos = Chart.helpers.getRelativePosition(e, CH), area = CH.chartArea;
+    if (pos.x < area.left || pos.x > area.right || pos.y < area.top || pos.y > area.bottom) return;
+    var index = CH.scales.x.getValueForPixel(pos.x), day = CH.data.labels[index];
+    if (!day) return;
+    e.preventDefault();
+    var D = LAST.D, i = LAST.from + index, from = $(I + 'from'), to = $(I + 'to');
+    var menu = document.createElement('div'), events = new AbortController();
+    menu.className = 'smvr-range';
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-label', day + ' 기간 설정');
+    menu.innerHTML = '<b></b><button type="button">시작일로 설정</button><button type="button">종료일로 설정</button>';
+    menu.firstChild.textContent = day;
+    function close() { events.abort(); menu.remove(); }
+    function option(button, field, gap) {
+      button.disabled = gap < MIN_GAP;
+      button.onclick = function () {
+        close();
+        field.value = day;
+        S.per = 'custom'; setPer(''); run();
+      };
+    }
+    var buttons = menu.querySelectorAll('button');
+    option(buttons[0], from, (to.value ? idxLE(D, to.value) : D.d.length - 1) - i);
+    option(buttons[1], to, i - (from.value ? idxGE(D, from.value) : LAST.fv));
+    if (buttons[0].disabled || buttons[1].disabled) {
+      var note = document.createElement('small');
+      note.textContent = '최소 ' + MIN_GAP + '거래일 간격';
+      menu.appendChild(note);
+    }
+    root.appendChild(menu);
+    menu.style.left = Math.max(6, Math.min(e.clientX, document.documentElement.clientWidth - menu.offsetWidth - 6)) + 'px';
+    menu.style.top = Math.max(6, Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 6)) + 'px';
+    var opts = { capture:true, signal:events.signal };
+    window.addEventListener('pointerdown', function (ev) { if (!menu.contains(ev.target)) close(); }, opts);
+    window.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); }, opts);
+    window.addEventListener('focusin', function (ev) { if (!menu.contains(ev.target)) close(); }, opts);
+    window.addEventListener('scroll', close, opts);
+    window.addEventListener('resize', close, opts);
+    window.addEventListener('blur', close, { signal:events.signal });  /* 메뉴 안의 포커스 이동은 제외 */
+    (buttons[0].disabled ? buttons[1] : buttons[0]).focus({ preventScroll:true });
+  }
   function draw() {
     var L = LAST; if (!L || !$(I + 'c') || !window.Chart) return;
     var D = L.D, R = L.R, K = R.K, a = L.from, b = L.to, lab = D.d.slice(a, b + 1), sig = D.px[K.sig].slice(a, b + 1), avg = V ? R.rows.map(function (r) { return r.ma; }) : SMB.ind(D, 'sma', K.sig, K.win).slice(a, b + 1);
-    var buys = R.rows.map(function (r) { var b = r.b.filter(function (x) { return !x.bot; }); return b.length ? b.map(function (x) { return '매수 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + (x.top ? ' (남은 현금·분배금)' : ''); }).join(' · ') : null; });
-    var sells = R.rows.map(function (r) { var s = r.s.filter(function (x) { return !x.tax && !x.bot; }); return s.length ? s.map(function (x) { return '매도 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + ' · ' + whyTxt(r, x); }).join(' · ') : null; });
+    var buys = R.rows.map(function (r) { if (V) return smvrTradeTip(r, r.b, '매수'); var b = r.b.filter(function (x) { return !x.bot; }); return b.length ? b.map(function (x) { return '매수 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + (x.top ? ' (남은 현금·분배금)' : ''); }).join(' · ') : null; });
+    var sells = R.rows.map(function (r) { var s = r.s.filter(function (x) { return !x.tax && !x.bot; }); if (V) return smvrTradeTip(r, s, '매도'); return s.length ? s.map(function (x) { return '매도 ' + NM[x.k] + ' ' + fq(x.q) + '주 ' + usd(x.amt) + ' · ' + whyTxt(r, x); }).join(' · ') : null; });
     var bots = R.bot ? R.rows.map(function (r) { var a = (r.bot || []).map(botTxt).concat((r.rb || []).map(botBuyTxt)); return a.length ? a.join(' · ') : null; }) : null;   /* [BOT] SPY 판 날 · SOXL 산 날 */
     var money = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
     /* 눈금 글자: 좁은 화면(그래프 폭 600px 미만)은 $10M · $500K 처럼 줄여서 잘리지 않게 · 말풍선은 그대로 정확한 값 */
@@ -24520,6 +24585,7 @@ function S2PAGE(C) {
       if (z) cfg.options.plugins.zoom = BTUI.zoomOpts();
       if (CH) { try { CH.destroy(); } catch (e) {} }
       CH = new Chart($(I + 'c').getContext('2d'), cfg);
+      if (V) CH.canvas.oncontextmenu = smvrRangeMenu;
       BTUI.dbl($(I + 'c'), CH);
     });
   }
