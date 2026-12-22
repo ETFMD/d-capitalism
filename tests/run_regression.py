@@ -4744,8 +4744,8 @@ SEMIS_JS = """async () => {
     ok('확대해 끝이 안 보이면 실시간 점 표시 안 함 · 풀면 다시', lvz === false && lvl < n2 && S.ch.pe.$o.live === true && S.ch.pe.data.datasets[0].data.length === n2 + 1, [lvz, lvl, S.ch.pe.$o.live]); }
   $('#sm-tabs [data-v="soxq-fin"]').click(); await W(400);
   const FQ = S.F.soxq, w0 = FQ.comp0.map(c => c.weight || 0), w1 = FQ.comp.map(c => c.weight || 0), fr0 = rows()[0], fc0 = FQ.comp.find(c => c.sym === fr0.dataset.sym), fb0 = FQ.comp0.find(c => c.sym === fr0.dataset.sym);
-  ok('실시간: 기업 표 30종목 = 가격·PER·시가총액 × 1.1 · 비중은 그대로(모두 같은 비율) · 합계', FQ.lon === 30 && Math.abs(FQ.tot / FQ.comp0.reduce((a, c) => a + (c.mcap_usd || 0), 0) - 1.1) < 1e-5 && w0.every((w, i) => Math.abs(w - w1[i]) < 1e-4)
-    && Math.abs(parseFloat(fr0.cells[4].textContent.replace(/,/g, '')) - fb0.pe_ttm * 1.1) <= (fb0.pe_ttm * 1.1 >= 100 ? 0.501 : 0.0501) && Math.abs(fc0.px - fb0.px * 1.1) < 1e-3 && /실시간/.test($('#sm-lead').textContent) && /1,500\\.00/.test($('#sm-fx').textContent), [FQ.lon, fr0.cells[4].textContent]);
+  ok('실시간: 기업 표 30종목 = 가격·PER·시가총액 × 1.1 · 비중은 그대로(모두 같은 비율) · 합계', FQ.lon === 30 && Math.abs(FQ.tot / FQ.comp0.reduce((a, c) => a + (c.mcap_usd || 0), 0) - 1.1) < 1e-5 && w0.every((w, i) => Math.abs(w - w1[i]) < 1e-4 + w * 0.01 / (FQ.comp0[i].px || 1))   /* 표 가격은 소수 둘째 자리 반올림 — 값이 싼 종목(예: 분할 뒤 KLAC 138.395 → 138.40)일수록 비율 오차가 큼 */
+    && Math.abs(parseFloat(fr0.cells[4].textContent.replace(/,/g, '')) - fb0.pe_ttm * 1.1) <= (fb0.pe_ttm * 1.1 >= 100 ? 0.501 : 0.0501) && Math.abs(fc0.px - fb0.px * 1.1) < 1e-3 && /실시간/.test($('#sm-lead').textContent) && /1,500\\.00/.test($('#sm-fx').textContent), [FQ.lon, fr0.cells[4].textContent, FQ.tot / FQ.comp0.reduce((a, c) => a + (c.mcap_usd || 0), 0), Math.max(...w0.map((w, i) => Math.abs(w - w1[i]))), fb0.sym, fb0.pe_ttm, fb0.px, fc0.px, $('#sm-lead').textContent.slice(0, 40), $('#sm-fx').textContent]);
   ok('실시간: 상세 주가 = 실시간 표시', /실시간/.test($('#sm-dmeta').textContent), $('#sm-dmeta').textContent.slice(-60));
   const sq = {}; Object.keys(fq).forEach(k => { sq[k] = Object.assign({}, fq[k], { d: refD[k] && refD[k] < LS.d ? refD[k] : LS.d }); });
   D.applyQuotes(sq); await W(300);

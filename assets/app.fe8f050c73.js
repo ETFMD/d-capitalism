@@ -4102,7 +4102,7 @@ window.chartZoom = (function () {
 ════════════════════════════════════════ */
 var FC = (function () {
   /* ── 공통 ── */
-  function floor10(n) { return Math.floor(Math.max(0, n) / 10) * 10; }
+  function floor10(n) { return Math.floor(Math.max(0, n) / 10 + 1e-7) * 10; }   /* +1e-7: 300만 × 0.9% 가 26,999.999…원으로 계산돼 26,990원으로 버려지던 것(소수 오차) 막기 */
   /* 종합소득세 기본세율 (2023년 이후, 2026 동일) */
   var BRACKETS = [[14e6, 0.06], [50e6, 0.15], [88e6, 0.24], [150e6, 0.35], [300e6, 0.38], [500e6, 0.40], [1e9, 0.42], [Infinity, 0.45]];
   function progressiveTax(base) {
@@ -4115,24 +4115,35 @@ var FC = (function () {
     return t;
   }
 
-  /* ════ 4대보험 (근로자 부담분, 2026) ════
-     국민연금 9.5% (근로자 4.75%) — 2026-01-01 시행 (2025 국민연금법 개정)
+  /* ════ 4대보험 (근로자 부담분) — 해마다 바뀌는 요율은 이 표 한 곳에만 (연봉 실수령액·건강보험료 계산기와 화면 문구가 모두 이 표를 씀 · 새해가 되면 저절로 그 해 값)
+     국민연금 2026년 9.5% → 2027년 10% (근로자 절반 · 2025 국민연금법 개정, 해마다 0.5%p)
        기준소득월액 상·하한: 2025.7~2026.6 637만/40만, 2026.7~2027.6 659만/41만 (천원 미만 절사)
-     건강보험 7.19% (근로자 3.595%) · 장기요양 = 건강보험료 × 0.9448/7.19 — 국민건강보험공단 2026
-     고용보험 실업급여 근로자 0.9% — 2026 (인상안 미시행)
+     건강보험 7.19% — 2026·2027년 같음(2026-09-08 건강보험정책심의위원회 의결) · 장기요양 = 건강보험료 × (소득 대비 요율 ÷ 7.19)
+       소득 대비 2026년 0.9448% → 2027년 0.9994%(2026-10-30 장기요양위원회 의결 — 건강보험료의 13.90%)
+     고용보험 실업급여 근로자 0.9% — 2027년 1.0% 인상안은 시행령 입법예고(2026-09-22) 단계라 넣지 않음 · 공포되면 2027 줄의 employ 를 0.010 으로
+     건강보험료 상·하한(hMin 하한 · hMax 직장 전체 상한 · hMaxSelf 본인·지역 상한) = 해마다 12월 말 고시 — 2027년 고시 전이라 2026년 값(capY) · 고시되면 값과 capY 를 바꿈
      보험료는 10원 미만 절사 (사이트 건강보험료 계산기와 같은 처리) */
-  var INS = {
-    pension: 0.0475, health: 0.03595, ltcRatio: 0.9448 / 7.19, employ: 0.009,
-    pensionCap: function (ymd) { return (ymd || '') >= '2026-07' ? [410000, 6590000] : [400000, 6370000]; }
+  var INS_Y = {
+    2026: { y: 2026, pension: 0.0475, health: 0.03595, hPct: 7.19, hRate: 0.0719, ltcInc: 0.9448, employ: 0.009, hMin: 20160, hMax: 9183480, hMaxSelf: 4591740, capY: 2026 },
+    2027: { y: 2027, pension: 0.05, health: 0.03595, hPct: 7.19, hRate: 0.0719, ltcInc: 0.9994, employ: 0.009, hMin: 20160, hMax: 9183480, hMaxSelf: 4591740, capY: 2026 }
   };
+  function nowYm() { var d = new Date(Date.now() + 9 * 36e5); return d.toISOString().slice(0, 7); }   /* 한국 시간 기준 이번 달 */
+  function insRates(ymd) {                 /* 그 달이 속한 해의 요율 (표보다 뒤면 마지막 해 · 앞이면 첫 해) */
+    var ys = Object.keys(INS_Y).map(Number).sort(), y = +String(ymd || nowYm()).slice(0, 4), k = ys[0];
+    ys.forEach(function (v) { if (v <= y) k = v; });
+    var r = Object.assign({}, INS_Y[k]);
+    r.ltcRatio = r.ltcInc / r.hPct;
+    r.pensionCap = (ymd || nowYm()) >= '2026-07' ? [410000, 6590000] : [400000, 6370000];
+    return r;
+  }
   function insurance(monthlyTaxable, ymd) {
-    var cap = INS.pensionCap(ymd);
+    var INS = insRates(ymd), cap = INS.pensionCap;
     var base = Math.min(Math.max(Math.floor(monthlyTaxable / 1000) * 1000, cap[0]), cap[1]);
     var pension = floor10(base * INS.pension);
     var health = floor10(monthlyTaxable * INS.health);
     var ltc = floor10(health * INS.ltcRatio);
     var employ = floor10(monthlyTaxable * INS.employ);
-    return { pensionBase: base, pension: pension, health: health, ltc: ltc, employ: employ, total: pension + health + ltc + employ };
+    return { pensionBase: base, pension: pension, health: health, ltc: ltc, employ: employ, total: pension + health + ltc + employ, rates: INS };
   }
 
   /* ════ 근로소득 간이세액표 (소득세법 시행령 별표2, 2026-03-01 이후 원천징수분) ════
@@ -4169,7 +4180,7 @@ var FC = (function () {
     var ti = Math.max(0, G - wageDeduction(G) - 1.5e6 * n - pen - specialDeduction(G, n));
     var ct = progressiveTax(ti);
     var t = Math.max(0, ct - wageCredit(ct, G));
-    return Math.floor(t / 12 / 10) * 10;
+    return Math.floor(t / 120 + 1e-7) * 10;
   }
   function simpleTaxBase(monthly, n) {     /* 자녀 공제 전 간이세액 */
     var k = Math.floor(monthly / 1000);   /* 천원 단위 */
@@ -4181,12 +4192,12 @@ var FC = (function () {
     }
     var b = tableCell(10e6, n), x = monthly;
     if (x <= 10e6) return b;                                     /* 정확히 1,000만원 칸 */
-    if (x <= 14e6) return Math.floor((b + (x - 10e6) * 0.98 * 0.35 + 25000) / 10) * 10;
-    if (x <= 28e6) return Math.floor((b + 1397000 + (x - 14e6) * 0.98 * 0.38) / 10) * 10;
-    if (x <= 30e6) return Math.floor((b + 6610600 + (x - 28e6) * 0.98 * 0.40) / 10) * 10;
-    if (x <= 45e6) return Math.floor((b + 7394600 + (x - 30e6) * 0.40) / 10) * 10;
-    if (x <= 87e6) return Math.floor((b + 13394600 + (x - 45e6) * 0.42) / 10) * 10;
-    return Math.floor((b + 31034600 + (x - 87e6) * 0.45) / 10) * 10;
+    if (x <= 14e6) return Math.floor((b + (x - 10e6) * 0.98 * 0.35 + 25000) / 10 + 1e-7) * 10;
+    if (x <= 28e6) return Math.floor((b + 1397000 + (x - 14e6) * 0.98 * 0.38) / 10 + 1e-7) * 10;
+    if (x <= 30e6) return Math.floor((b + 6610600 + (x - 28e6) * 0.98 * 0.40) / 10 + 1e-7) * 10;
+    if (x <= 45e6) return Math.floor((b + 7394600 + (x - 30e6) * 0.40) / 10 + 1e-7) * 10;
+    if (x <= 87e6) return Math.floor((b + 13394600 + (x - 45e6) * 0.42) / 10 + 1e-7) * 10;
+    return Math.floor((b + 31034600 + (x - 87e6) * 0.45) / 10 + 1e-7) * 10;
   }
   /* 8~20세 자녀 차감액 (2026-03-01~): 1명 20,830 · 2명 45,830 · 3명 이상 45,830 + 2명 초과 1명당 33,330 */
   function childCut(c) { return c <= 0 ? 0 : c === 1 ? 20830 : 45830 + Math.max(0, c - 2) * 33330; }
@@ -4194,8 +4205,8 @@ var FC = (function () {
     var n = Math.min(Math.max(family | 0, 1), 11);
     var base = simpleTaxBase(monthlyTaxable, n);
     var t = Math.max(0, base - childCut(kids | 0));
-    t = Math.floor(t * (ratio || 100) / 100 / 10) * 10;
-    return { tax: t, local: Math.floor(t * 0.1 / 10) * 10, tableTax: base };
+    t = Math.floor(t * (ratio || 100) / 1000 + 1e-7) * 10;
+    return { tax: t, local: Math.floor(t / 100) * 10, tableTax: base };
   }
   function salary(o) {   /* o: {annual, severanceIncluded, nontax(월), family, kids, ratio, ymd} */
     var annual = Math.max(0, o.annual || 0);
@@ -4299,7 +4310,7 @@ var FC = (function () {
              limit: limit, binding: binding, monthlyPay: payY / 12, dsrUsed: o.income > 0 ? ((o.existingAnnual || 0) + limit * annuityFactor(rateS, years)) / o.income : 0 };
   }
 
-  return { floor10: floor10, insurance: insurance, wageDeduction: wageDeduction, wageCredit: wageCredit, simpleTaxBase: simpleTaxBase, tableCell: tableCell, childCut: childCut, incomeTax: incomeTax, salary: salary,
+  return { floor10: floor10, insurance: insurance, insRates: insRates, INS_Y: INS_Y, wageDeduction: wageDeduction, wageCredit: wageCredit, simpleTaxBase: simpleTaxBase, tableCell: tableCell, childCut: childCut, incomeTax: incomeTax, salary: salary,
            retirementTax: retirementTax, serviceDeduction: serviceDeduction, convDeduction: convDeduction, progressiveTax: progressiveTax,
            brokerage: brokerage, BROKER: BROKER, mortgage: mortgage, LTV: LTV, STRESS: STRESS, STRESS_SHARE: STRESS_SHARE, annuityFactor: annuityFactor };
 })();
@@ -4334,8 +4345,19 @@ var FC = (function () {
     s.innerHTML = items.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === def ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
   }
 
+  /* data-ins="…" 칸 = 오늘 날짜의 4대보험 요율 (FC.insRates) — HTML 에는 2026년 값이 적혀 있고, 새해가 되면 저절로 그 해 값으로 바뀜 */
+  function insPaint() {
+    var r = FC.insRates(), t = function (v, d) { return String(+v.toFixed(d == null ? 4 : d)); }, n = function (v) { return v.toLocaleString('ko-KR') + '원'; };
+    var V = { y: r.y, pension: t(r.pension * 200) + '%', pensionE: t(r.pension * 100) + '%', health: t(r.hPct) + '%', healthE: t(r.health * 100) + '%', ltc: t(r.ltcInc) + '%', ltcR: (r.ltcRatio * 100).toFixed(2) + '%',
+      employ: t(r.employ * 100) + '%', capNote: r.capY < r.y ? ' 보험료 상한·하한은 ' + r.capY + '년 고시 금액이며, ' + r.y + '년 고시가 나오면 바꿉니다.' : '' };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ins]'), function (e) { var v = V[e.getAttribute('data-ins')]; if (v != null && e.textContent !== String(v)) e.textContent = v; });
+    return V;
+  }
+  window.insPaint = insPaint;
+
   /* ── 연봉 실수령액 ── */
   function salary() {
+    var IV = insPaint();
     fillSelect('sal-family', Array.from({ length: 11 }, function (_, i) { return [String(i + 1), (i + 1) + '명' + (i === 0 ? ' (본인만)' : '')]; }), '1');
     fillSelect('sal-kids', Array.from({ length: 8 }, function (_, i) { return [String(i), i + '명']; }), '0');
     var fam = +$('sal-family').value, kids = +$('sal-kids').value;
@@ -4350,10 +4372,10 @@ var FC = (function () {
     setT('sal-k-ded', '−' + won(r.deduction));
     setT('sal-k-year', eok(r.net * 12));
     var rows = [
-      ['국민연금', '기준소득월액 ' + won(i.pensionBase), '4.75%', i.pension, '#3182f6'],
-      ['건강보험', '보수월액 ' + won(r.taxable), '3.595%', i.health, '#5b9bff'],
-      ['장기요양보험', '건강보험료 × 13.14%', '0.9448%', i.ltc, '#7fb2ff'],
-      ['고용보험', '보수월액 ' + won(r.taxable), '0.9%', i.employ, '#a8c8ff'],
+      ['국민연금', '기준소득월액 ' + won(i.pensionBase), IV.pensionE, i.pension, '#3182f6'],
+      ['건강보험', '보수월액 ' + won(r.taxable), IV.healthE, i.health, '#5b9bff'],
+      ['장기요양보험', '건강보험료 × ' + IV.ltcR, IV.ltc, i.ltc, '#7fb2ff'],
+      ['고용보험', '보수월액 ' + won(r.taxable), IV.employ, i.employ, '#a8c8ff'],
       ['근로소득세', '간이세액표 ' + fam + '명' + (kids ? '·자녀 ' + kids : '') + ' · ' + (seg('sal-ratio') || 100) + '%', '—', t.tax, '#f04452'],
       ['지방소득세', '소득세 × 10%', '10%', t.local, '#ff8a95']
     ];
@@ -6481,7 +6503,7 @@ var TAX = (function () {
       return '<button type="button" class="card wr-kpi' + (S.hc === k ? ' on' : '') + '" data-kpi="' + k + '" title="' + esc(c.bank) + ' — 눌러서 결정 기록 보기">' +
         '<span class="wr-kpi-n"><i style="background:' + colOf(k) + '"></i>' + esc(c.ko) + '</span><span class="wr-kpi-b">' + esc(c.bank) + '</span>' +
         '<b class="wr-kpi-v">' + v + '</b>' +
-        '<span class="wr-kpi-c">' + (lc ? dot(lc[0]) + ' <span class="' + cls(lc[1] - lc[2]) + '">' + dp(lc[1] - lc[2]) + '</span>' : '변경 기록 없음') + '</span>' +
+        '<span class="wr-kpi-c">' + (lc ? dot(lc[0]) + ' <span class="' + cls(lc[1] - lc[2]) + '">' + dp(lc[1] - lc[2]) + '</span>' + (lc[1] !== c.cur && lc[2] === c.cur ? ' → ' + pct(lc[1]) : '') : '변경 기록 없음') + '</span>' +   /* 결정은 났지만 아직 적용 전(ECB 는 다음 주 수요일부터) → 새 금리도 */
         '<span class="wr-kpi-x">' + esc(nt || '다음 일정 없음') + '</span></button>';
     }).join('');
     $('wr-kpis').innerHTML = h;
@@ -10000,7 +10022,7 @@ var TAX = (function () {
     $('ux-lead').innerHTML = (e === 'ndx' ? 'QQQ(인베스코 QQQ 트러스트, 나스닥 100 추종)가' : 'SPY(SPDR S&amp;P 500 ETF 트러스트, S&amp;P 500 추종)가') + ' 담고 있는 ' + n + '개 종목의 분기·연간 실적과 밸류에이션입니다. ' +
       n + '개 종목 시가총액 합계는 <b>' + kunit(F.tot) + ' 달러</b>(<b>' + (won(F.tot) || '—') + '</b>)이고, 다음 4개 분기 예상 기준 선행 PER이 가장 낮은 종목은 <b>' + (F.low ? esc(nm(F.low)) : '—') + '</b>(<b>' + (F.low ? pe1(F.low.pe_ntm) : '—') + '</b>)입니다. 가격 기준은 ' +
       (F.lon ? '<b>' + (lvOpen(F.lrt) ? '실시간' : '그날 종가') + '</b>(뉴욕 ' + nyT(F.lrt) + ' · ' + F.lon + '종목 · 나머지는 마지막 종가)입니다.' : '각 종목의 마지막 종가입니다.') +
-      ' 비중은 ' + (e === 'spx' ? '운용사가 공개한 ' + kdate(d.hold) + ' 보유 내역' : 'SEC에 낸 ' + kdate(d.nport) + ' 보유 내역(N-PORT)의 주식 수 × 최신 종가 기준 추정') + '입니다.';
+      ' 비중은 ' + (e === 'spx' || !d.nport ? '운용사가 공개한 ' + kdate(d.hold) + ' 보유 내역' : 'SEC에 낸 ' + kdate(d.nport) + ' 보유 내역(N-PORT)의 주식 수 × 최신 종가 기준 추정') + '입니다.';
     var fx = S.sum && S.sum.fx || {}, kx = lvFx();
     $('ux-fx').innerHTML = '달러 금액의 원화 환산은 1달러 = <b>' + num(kx || fx.rate, 2) + '</b>원 (' + (kx ? '실시간' : esc(fx.at_kst || '') + ' 한국 시간') + ', Yahoo Finance KRW=X)을 일괄 적용했습니다.' +
       (F.lon ? ' 실시간 값은 주가의 변화율로 다시 계산합니다(EPS·재무는 그대로).' : '');
@@ -13020,7 +13042,7 @@ function fxSwap() {
 /* 모바일 반응형: fx-rate-grid 2열 */
 
 /* ════════════════════════════════════════
-   [HEALTH] 건강보험료 계산기 (2026년 기준)
+   [HEALTH] 건강보험료 계산기 — 해마다 바뀌는 요율·상하한은 [FC-ENGINE] 의 INS_Y 표(FC.insRates) 한 곳에서
 ════════════════════════════════════════ */
 let _healthType = 'work';
 
@@ -13081,26 +13103,19 @@ function hUnitBlur(id) {
   calcHealth();
 }
 
-/* ── 2026년 기준 (2026.1.1 시행) ──
-   · 건강보험료율 7.19% (국민건강보험법 시행령 제44조) · 장기요양보험료율 0.9448% (소득 대비)
-   · 월별 보험료 상한 9,183,480원 / 하한 20,160원 (직장 보수월액보험료, 2026 고시)
-   · 소득월액보험료·지역가입자 상한 4,591,740원 · 재산보험료부과점수당 금액 211.5원
+/* ── 계산 기준 ──
+   · 건강보험료율(국민건강보험법 시행령 제44조) · 장기요양보험료율(소득 대비) · 월별 보험료 상한·하한(해마다 고시) = FC.insRates()
+   · 재산보험료부과점수당 금액 211.5원 (2026·2027년 같음)
    · 재산 점수표: 시행령 [별표 4] (2024.5.7 개정) 60등급 · 기본공제 1억원 · 자동차 부과 폐지(2024.2)
    · 보험료는 10원 미만 절사 */
-const H_RATE        = 0.0719;          // 건강보험료율 7.19%
-const H_LTC_INCOME  = 0.009448;        // 장기요양보험료율 0.9448% (소득 대비)
-const H_LTC_RATIO   = H_LTC_INCOME / H_RATE;   // 건강보험료 대비 ≈ 13.14%
 const H_PT_VAL      = 211.5;           // 재산보험료부과점수당 금액
-const H_PREM_MAX    = 9183480;         // 직장 보수월액보험료 월 상한 (근로자+사업주)
-const H_PREM_MIN    = 20160;           // 월 보험료 하한 (직장 전체 · 지역 최저보험료)
-const H_PREM_MAX_SELF = 4591740;       // 소득월액보험료 · 지역가입자 월 상한
 const H_EXTRA_DEDUCT = 20000000;       // 보수 외 소득 공제 기준 연 2,000만원
 const H_FIN_THRESH  = 10000000;        // 이자+배당 합계 1,000만원 초과 시 전액 반영
 const H_PROP_DEDUCT = 100000000;       // 재산 기본공제 1억원
 const H_LOAN_OWN_CAP  = 50000000;      // 주택담보대출 공제 한도 (과표 5,000만원)
 const H_LOAN_RENT_CAP = 150000000;     // 전월세 대출 공제 한도 (과표 1억 5,000만원)
 
-function hFloor10(n) { return Math.floor(Math.max(0, n) / 10) * 10; }
+function hFloor10(n) { return Math.floor(Math.max(0, n) / 10 + 1e-7) * 10; }   // +1e-7 = 소수 오차로 10원이 덜 나오는 것 막기
 
 /* ── 재산 등급별 점수 (시행령 별표 4) : [구간 상한(만원), 점수] ── */
 const H_PROP_PTS = [
@@ -13120,6 +13135,9 @@ function hGetPropPts(netWon) {
 }
 
 function calcHealth() {
+  const RY = FC.insRates(), IV = insPaint();
+  const H_RATE = RY.hRate, H_LTC_RATIO = RY.ltcRatio;               // 건강보험료율 · 장기요양(건강보험료 대비)
+  const H_PREM_MAX = RY.hMax, H_PREM_MIN = RY.hMin, H_PREM_MAX_SELF = RY.hMaxSelf;   // 직장 전체 월 상한 · 월 하한 · 소득월액보험료·지역 월 상한
   /* 초기 단위 설정 (미설정 시 HTML active 버튼 읽기) */
   ['h-salary','h-x-fin','h-x-biz','h-x-pension','h-i-biz','h-i-work','h-i-interest','h-i-div',
    'h-i-pension','h-i-etc','h-prop','h-deposit','h-rent','h-loan-own','h-loan-rent'].forEach(id => {
@@ -13155,9 +13173,9 @@ function calcHealth() {
     const capNote = rawTotal > H_PREM_MAX ? ' · 상한 적용' : rawTotal < H_PREM_MIN ? ' · 하한 적용' : '';
 
     setH('h-w-health',     hFmt(empPrem));
-    setH('h-w-health-sub', '보수월액 ' + hFmt(salary) + ' × 7.19% ÷ 2' + capNote);
+    setH('h-w-health-sub', '보수월액 ' + hFmt(salary) + ' × ' + IV.health + ' ÷ 2' + capNote);
     setH('h-w-ltc',        hFmt(ltcEmp));
-    setH('h-w-ltc-sub',    '건강보험료 ' + hFmt(empPrem) + ' × 13.14% (0.9448% ÷ 7.19%)');
+    setH('h-w-ltc-sub',    '건강보험료 ' + hFmt(empPrem) + ' × ' + IV.ltcR + ' (' + IV.ltc + ' ÷ ' + IV.health + ')');
     setH('h-w-total',      hFmt(monthTotal));
     setH('h-w-employer',   hFmt(emplrPrem + ltcEmplr));
     setH('h-w-annual',     hFmt(monthTotal * 12));
@@ -13166,7 +13184,7 @@ function calcHealth() {
     if (extraPrem > 0) {
       extraBlock.style.display = '';
       setH('h-w-extra-prem', hFmt(extraPrem + extraLtc));
-      setH('h-w-extra-sub',  '반영 소득 ' + hFmt(evalExtra) + ' − 2,000만원 → ÷12 × 7.19% = 건강 ' + hFmt(extraPrem) + ' + 장기요양 ' + hFmt(extraLtc)
+      setH('h-w-extra-sub',  '반영 소득 ' + hFmt(evalExtra) + ' − 2,000만원 → ÷12 × ' + IV.health + ' = 건강 ' + hFmt(extraPrem) + ' + 장기요양 ' + hFmt(extraLtc)
         + (extraPrem >= H_PREM_MAX_SELF ? ' (상한 적용)' : ''));
     } else {
       extraBlock.style.display = 'none';

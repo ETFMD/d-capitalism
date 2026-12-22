@@ -77,6 +77,20 @@ let r = await worker.fetch(new Request('https://w.workers.dev/kr/status'), env, 
 let j = await r.json();
 ok(r.status === 200 && JSON.stringify(j.agents.map((a) => a.id).sort()) === '["","pc1","pc2"]', '/kr/status 수집기 목록 = kr_agent: 로 시작하는 줄만', j.agents);
 
+// 3b) 한국 수집기 일감(2026-12-23) — 실패한 주소를 4분마다 다시 두드리지 않음(1시간) · 받은 것은 3시간 · 처음 것은 바로
+{
+  const sql = SRC.match(/SELECT u FROM kr WHERE \(t IS NULL[^']*LIMIT 40/), bind = SRC.match(/\.bind\(now - KR_TTL, now - KR_RETRY\)\.all\(\)/);
+  const val = (k) => { const m = SRC.match(new RegExp(k + ' = ([\\d *]+)')); return m ? m[1].split('*').reduce((a, x) => a * +x, 1) : NaN; };
+  const TTL = val('KR_TTL'), RT = val('KR_RETRY');
+  ok(!!sql && !!bind && TTL === 10800 && RT === 3600, '한국 수집기 일감 문장·간격', { TTL, RT });
+  db.exec('DELETE FROM kr');
+  [['new', null, null], ['ok1h', now - 3600, 200], ['ok4h', now - 4 * 3600, 200], ['bad5m', now - 300, 0], ['bad2h', now - 7200, 0], ['bad403', now - 1800, 403]]
+    .forEach(([u, t, st]) => db.prepare('INSERT INTO kr (u, want, t, st) VALUES (?, ?, ?, ?)').run(u, now, t, st));
+  const got = sql ? db.prepare(sql[0]).all(now - TTL, now - RT).map((x) => x.u).sort() : [];
+  ok(JSON.stringify(got) === '["bad2h","new","ok4h"]', '한국 수집기 일감: 처음 · 3시간 지난 것 · 실패 뒤 1시간 지난 것만', got);
+  db.exec('DELETE FROM kr');
+}
+
 // 4) /news → 410 · 예전 1분 cron → D1 안 건드림 · 15분 cron 03시 ETF 정리
 for (const p of ['/news', '/news/status', '/news?after=1']) {
   r = await worker.fetch(new Request('https://w.workers.dev' + p, { headers: { Origin: SITE } }), env, {});

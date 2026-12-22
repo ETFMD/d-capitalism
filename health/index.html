@@ -492,7 +492,7 @@
       <div class="header-left">
         <span class="badge">NATIONAL HEALTH INSURANCE</span>
         <h1>건강보험료 <span>계산기</span></h1>
-        <p class="subtitle">2026년 기준 · 직장 가입자 및 지역 가입자 건강보험료 + 장기요양보험료 산출</p>
+        <p class="subtitle"><span data-ins="y">2026</span>년 기준 · 직장 가입자 및 지역 가입자 건강보험료 + 장기요양보험료 산출</p>
       </div>
     </div>
 
@@ -586,18 +586,18 @@
         </div>
 
         <div style="margin-top:14px;padding:12px 14px;background:var(--bg3);border-radius:10px;">
-          <p style="font-size:12px;color:var(--text3);margin-bottom:8px;">2026년 보험료율</p>
+          <p style="font-size:12px;color:var(--text3);margin-bottom:8px;"><span data-ins="y">2026</span>년 보험료율</p>
           <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
             <span style="font-size:12px;color:var(--text2);">건강보험료율</span>
-            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);">7.19%</span>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);" data-ins="health">7.19%</span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
             <span style="font-size:12px;color:var(--text2);">장기요양보험료율</span>
-            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);">0.9448% (건강보험료의 13.14%)</span>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);"><span data-ins="ltc">0.9448%</span> (건강보험료의 <span data-ins="ltcR">13.14%</span>)</span>
           </div>
           <div style="display:flex;justify-content:space-between;">
             <span style="font-size:12px;color:var(--text2);">근로자 / 사업주 각 부담</span>
-            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);">각 3.595%</span>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);">각 <span data-ins="healthE">3.595%</span></span>
           </div>
         </div>
       </div>
@@ -824,10 +824,10 @@
         </div>
 
         <div style="margin-top:14px;padding:12px 14px;background:var(--bg3);border-radius:10px;">
-          <p style="font-size:12px;color:var(--text3);margin-bottom:6px;">2026년 지역 가입자 기준</p>
+          <p style="font-size:12px;color:var(--text3);margin-bottom:6px;"><span data-ins="y">2026</span>년 지역 가입자 기준</p>
           <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
             <span style="font-size:12px;color:var(--text2);">소득 보험료율 (정률제)</span>
-            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);">7.19%</span>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);" data-ins="health">7.19%</span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
             <span style="font-size:12px;color:var(--text2);">재산 점수당 금액</span>
@@ -839,7 +839,7 @@
           </div>
           <div style="display:flex;justify-content:space-between;">
             <span style="font-size:12px;color:var(--text2);">장기요양보험료율</span>
-            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);">0.9448% (건강보험료의 13.14%)</span>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--accent);"><span data-ins="ltc">0.9448%</span> (건강보험료의 <span data-ins="ltcR">13.14%</span>)</span>
           </div>
         </div>
       </div>
@@ -926,13 +926,13 @@
 
     <!-- 보험료 안내 -->
     <div style="background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:20px 24px;margin-top:20px;">
-      <p style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:12px;">📌 계산 기준 안내 (2026년 적용)</p>
+      <p style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:12px;">📌 계산 기준 안내 (<span data-ins="y">2026</span>년 적용)</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;" id="health-guide-grid">
         <div>
           <p style="font-size:12px;color:var(--accent);font-weight:500;margin-bottom:6px;">직장 가입자</p>
           <p style="font-size:12px;color:var(--text2);line-height:1.8;">
-            • 건강보험료 = 보수월액 × <b>7.19%</b> (근로자·사업주 각 3.595%)<br>
-            • 장기요양보험료 = 건강보험료 × <b>13.14%</b> (0.9448% ÷ 7.19%)<br>
+            • 건강보험료 = 보수월액 × <b data-ins="health">7.19%</b> (근로자·사업주 각 <span data-ins="healthE">3.595%</span>)<br>
+            • 장기요양보험료 = 건강보험료 × <b data-ins="ltcR">13.14%</b> (<span data-ins="ltc">0.9448%</span> ÷ <span data-ins="health">7.19%</span>)<br>
             • 월 보험료 상한 <b>9,183,480원</b> (본인 4,591,740원) · 하한 <b>20,160원</b> (본인 10,080원)<br>
             • 보수 외 소득이 연 2,000만원 초과 시 소득월액보험료 = (반영 소득 − 2,000만원) ÷ 12 × 7.19%, 전액 본인 부담 (상한 월 4,591,740원)<br>
             • 반영 기준: 이자·배당(합계 1,000만원 초과 시 전액)·사업·기타 100%, 공적연금 50%<br>
@@ -948,19 +948,19 @@
             • 재산 보험료 = 재산 점수(60등급) × <b>211.5원</b> — 재산세 과세표준 합계에서 기본공제 <b>1억원</b> 차감<br>
             • 전월세(무주택 세대): (보증금 + 월세 × 40) × 30% · 주택금융부채는 신청 시 공제<br>
             • 자동차: 2024년 2월부터 보험료 부과 폐지<br>
-            • 월 보험료 상한 <b>4,591,740원</b> · 장기요양보험료 = 건강보험료 × 13.14%
+            • 월 보험료 상한 <b>4,591,740원</b> · 장기요양보험료 = 건강보험료 × <span data-ins="ltcR">13.14%</span>
           </p>
         </div>
       </div>
-      <p style="font-size:11px;color:var(--text3);margin-top:12px;">※ 2026년 1월 1일 시행 기준(보험료율 7.19%, 장기요양 0.9448%, 점수당 211.5원). 실제 부과액은 소득·재산 자료 반영 시점과 감면·경감 여부에 따라 다를 수 있으니 국민건강보험공단(1577-1000)에서 확인하세요.</p>
+      <p style="font-size:11px;color:var(--text3);margin-top:12px;">※ <span data-ins="y">2026</span>년 1월 1일 시행 기준(보험료율 <span data-ins="health">7.19%</span>, 장기요양 <span data-ins="ltc">0.9448%</span>, 점수당 211.5원).<span data-ins="capNote"></span> 2027년 1월부터 장기요양보험료율은 0.9994%(건강보험료의 13.90%)로 오르고 건강보험료율은 7.19%로 같으며, 이 계산기는 오늘 날짜의 요율을 자동으로 씁니다. 실제 부과액은 소득·재산 자료 반영 시점과 감면·경감 여부에 따라 다를 수 있으니 국민건강보험공단(1577-1000)에서 확인하세요.</p>
     </div>
     <!-- [GUIDE:health] 계산 원리 · 예시 · 자주 묻는 질문 (검색엔진·이용자용 설명글) -->
     <section class="guide" aria-labelledby="g-health-h">
       <h2 id="g-health-h">건강보험료는 이렇게 계산합니다</h2>
-      <p class="g-lead">직장 가입자는 월 보수에 보험료율을 곱해 회사와 반씩 내고, 지역 가입자는 소득과 재산을 점수·금액으로 환산해 세대 단위로 냅니다. 2026년 건강보험료율은 7.19%, 장기요양보험료율은 소득 대비 0.9448%입니다.</p>
+      <p class="g-lead">직장 가입자는 월 보수에 보험료율을 곱해 회사와 반씩 내고, 지역 가입자는 소득과 재산을 점수·금액으로 환산해 세대 단위로 냅니다. 2026년 건강보험료율은 7.19%, 장기요양보험료율은 소득 대비 0.9448%입니다. 2027년에는 건강보험료율은 그대로이고 장기요양보험료율만 0.9994%(건강보험료의 13.90%)로 오릅니다. 아래 원리와 예시는 2026년 요율 기준입니다.</p>
       <div class="g-grid">
         <article class="g-card"><h3>계산 원리</h3><ul class="g-list"><li><b>직장 건강보험료(본인)</b> = 보수월액 × 7.19% ÷ 2 (상한 월 4,591,740원 · 하한 10,080원)</li><li><b>장기요양보험료</b> = 건강보험료 × 13.14% (0.9448% ÷ 7.19%)</li><li><b>보수 외 소득 보험료</b> = (반영 소득 − 2,000만원) ÷ 12 × 7.19%, 전액 본인 부담</li><li><b>지역 가입자</b> = 소득 보험료(연 반영 소득 ÷ 12 × 7.19%) + 재산 보험료(재산 점수 × 211.5원)</li><li>보험료는 모두 10원 미만을 버립니다.</li></ul></article>
-        <article class="g-card"><h3>계산 예시</h3><div class="table-scroll"><table class="g-tbl"><thead><tr><th>항목</th><th>월 금액</th></tr></thead><tbody><tr><td>보수월액</td><td>3,240,000원</td></tr><tr><td>건강보험료 (본인)</td><td>3,240,000원 × 7.19% ÷ 2 = 116,470원</td></tr><tr><td>장기요양보험료 (본인)</td><td>116,470원 × 13.14% = 15,300원</td></tr><tr><td><b>본인 부담 합계</b></td><td><b>131,770원</b> (연 1,581,240원)</td></tr><tr><td>회사 부담</td><td>131,770원 (본인과 같은 금액)</td></tr></tbody></table></div><p class="g-cap">직장 가입자 · 연봉 3,888만원 · 보수 외 소득 없음 기준.</p></article>
+        <article class="g-card"><h3>계산 예시</h3><div class="table-scroll"><table class="g-tbl"><thead><tr><th>항목</th><th>월 금액</th></tr></thead><tbody><tr><td>보수월액</td><td>3,240,000원</td></tr><tr><td>건강보험료 (본인)</td><td>3,240,000원 × 7.19% ÷ 2 = 116,470원</td></tr><tr><td>장기요양보험료 (본인)</td><td>116,470원 × 13.14% = 15,300원</td></tr><tr><td><b>본인 부담 합계</b></td><td><b>131,770원</b> (연 1,581,240원)</td></tr><tr><td>회사 부담</td><td>131,770원 (본인과 같은 금액)</td></tr></tbody></table></div><p class="g-cap">직장 가입자 · 연봉 3,888만원 · 보수 외 소득 없음 · 2026년 요율 기준.</p></article>
       </div>
       <div class="g-card g-faqs"><h3>자주 묻는 질문</h3><details class="g-faq"><summary>직장 가입자는 회사가 절반을 내 주나요?</summary><div class="g-ans"><p>네. 월 보수에 매기는 건강보험료와 장기요양보험료는 근로자와 회사가 절반씩 냅니다. 다만 월급 말고 따로 버는 이자·배당·사업·임대 소득이 연 2,000만원을 넘으면 그 초과분에 매기는 <b>소득월액보험료</b>는 전액 본인이 냅니다.</p></div></details><details class="g-faq"><summary>4월에 건강보험료가 갑자기 많이 빠져나간 이유는 무엇인가요?</summary><div class="g-ans"><p>건강보험은 그해 보험료를 전년도 보수로 먼저 걷고, 매년 4월에 실제로 확정된 전년도 보수로 다시 계산해 차액을 정산합니다. 연봉이 올랐다면 더 내고, 줄었다면 돌려받습니다.</p></div></details><details class="g-faq"><summary>이자·배당 소득은 얼마부터 보험료가 붙나요?</summary><div class="g-ans"><p>이자와 배당을 합해 연 1,000만원 이하이면 보험료 계산에 넣지 않고, 1,000만원을 넘으면 전액을 반영합니다. 직장 가입자는 반영 소득이 연 2,000만원을 넘을 때부터 추가 보험료가 생깁니다.</p></div></details><details class="g-faq"><summary>지역 가입자는 자동차에도 보험료가 붙나요?</summary><div class="g-ans"><p>아닙니다. 2024년 2월부터 자동차에 매기던 건강보험료는 폐지되었습니다. 지금은 소득과 재산(주택·토지·건물, 전월세 보증금 등)으로만 계산합니다.</p></div></details></div>
     </section>
@@ -1141,7 +1141,7 @@
 
 </div>
 
-<script src="assets/app.dcff0c0bf2.js"></script>
+<script src="assets/app.fe8f050c73.js"></script>
   <!-- ── 카카오톡 바로가기 (오른쪽 아래 공유 버튼 위, 같은 원형 버튼) — 오픈채팅 커뮤니티 · 후원 및 문의 1:1 채팅 ── -->
   <div class="kk-fabs">
     <button type="button" class="kk-fab" id="kk-fab" aria-label="카카오 오픈채팅" aria-expanded="false" aria-controls="kk-pop"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4.5c-6.08 0-11 3.86-11 8.62 0 3.03 2 5.7 5.03 7.23l-1.08 3.95c-.1.36.31.65.62.44l4.7-3.12c.56.07 1.14.11 1.73.11 6.08 0 11-3.86 11-8.61S20.08 4.5 14 4.5z" fill="#191919"/><circle cx="9.6" cy="13.1" r="1.45" fill="#FEE500"/><circle cx="14" cy="13.1" r="1.45" fill="#FEE500"/><circle cx="18.4" cy="13.1" r="1.45" fill="#FEE500"/></svg></button>

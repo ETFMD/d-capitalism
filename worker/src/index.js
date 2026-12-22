@@ -62,7 +62,7 @@ const KR_HOSTS = ['www.riseetf.co.kr', 'riseetf.co.kr', 'www.kbam.co.kr', 'kbam.
   'asset.daishin.com', 'www.viamc.kr', 'viamc.kr', 'dart.fss.or.kr', 'opendart.fss.or.kr'];
 const KR_HTTP = ['www.viamc.kr', 'viamc.kr'];   // https 를 받지 않는 운용사 (http 허용)
 const KR_KEY = '66862eb910881b358a466876f4303e5ff3d92c59';     // SHA-256(수집기 열쇠) 앞 40자 (sha256() 과 같은 길이)
-const KR_TTL = 1800, KR_KEEP = 3 * 86400, KR_MAX = 600;                                  // 다시 받는 주기 · 보관 · 최대 주소 수(초·개)
+const KR_TTL = 3 * 3600, KR_RETRY = 3600, KR_KEEP = 3 * 86400, KR_MAX = 600;   // 다시 받는 주기(분배금은 한 달에 한두 번 바뀜) · 실패하면 다시 받는 간격 · 보관 · 최대 주소 수(초·개)
 const r1 = (v) => (v == null || isNaN(v) ? null : Math.round(v * 10) / 10);
 
 async function cnnFear() {
@@ -273,9 +273,10 @@ async function kr(req, env, url, json) {
       env.DB.prepare('INSERT INTO cache (k, t, v) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET t = excluded.t, v = excluded.v')
         .bind('kr_agent:' + id, now, JSON.stringify({ country: (req.cf && req.cf.country) || null, info: (url.searchParams.get('i') || '').replace(/[^\w-]/g, '').slice(0, 40) || null })),
     ]);
-    // 처음 · 30분 지난 것 · 실패한 것(4분 뒤 다시) — 다른 PC가 4분 안에 가져간 주소는 빼고 나눠 받음
+    // 처음 · 3시간 지난 것 · 실패한 것(1시간 뒤 다시) — 다른 PC가 4분 안에 가져간 주소는 빼고 나눠 받음
+    // (2026-12-23: 실패를 4분마다 다시 받던 것 → 1시간. KB 사이트가 응답하지 않은 12월 내내 22개 주소를 하루 수천 번 두드리고 있었음)
     const r = await env.DB.prepare('SELECT u FROM kr WHERE (t IS NULL OR t < ? OR (st <> 200 AND t < ?)) AND u NOT IN (SELECT u FROM kr_lease) ORDER BY t IS NOT NULL, t LIMIT 40')
-      .bind(now - KR_TTL, now - 240).all();
+      .bind(now - KR_TTL, now - KR_RETRY).all();
     const urls = (r.results || []).map((x) => x.u);
     if (urls.length) await env.DB.batch(urls.map((u) => env.DB.prepare('INSERT OR REPLACE INTO kr_lease (u, until) VALUES (?, ?)').bind(u, now + 240)));
     return json({ urls });
