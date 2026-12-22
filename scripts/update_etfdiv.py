@@ -131,8 +131,10 @@ def kind_probe(today):
     full = dict(base, **{k: '' for k in ('searchCodeType', 'repIsuSrtCd', 'allRepIsuSrtCd', 'oldSearchCorpName', 'disclosureType', 'disTypevalue', 'reportNm', 'reportCd', 'searchCorpName',
                                          'business', 'marketType', 'settlementMonth', 'securities', 'submitOblgNm', 'enterprise', 'reportNmTemp', 'reportNmPop', 'bfrDsclsType')})
     main = decode(http_get(KIND + '/disclosure/details.do?method=searchDetailsMain'))
-    for m in list(re.finditer('reportNm|reportCd|분배|ETF', main))[:40]:
-        print('PROBE JS', re.sub(r'\s+', ' ', main[max(0, m.start() - 90): m.start() + 130]), file=sys.stderr)
+    k0 = main.find('function findReportName')
+    print('PROBE FN', re.sub(r'\s+', ' ', main[k0: k0 + 900]), file=sys.stderr)
+    k0 = main.find('function validationChk')
+    print('PROBE VAL', re.sub(r'\s+', ' ', main[k0: k0 + 200]), re.findall(r'<label for="dsclsLayer[^"]+">([^<]*)</label>', main)[:400:1], file=sys.stderr)
     H = {'Referer': KIND + '/disclosure/details.do?method=searchDetailsMain'}
     def q(nm, d, raw=False):
         try:
@@ -143,21 +145,22 @@ def kind_probe(today):
             return ti, t
         except Exception as e:
             print('PROBE', nm, '실패', e, file=sys.stderr); return [], ''
-    q('담보', dict(full, reportNm='담보제공', fromDate='2026-12-10', toDate='2026-12-11'))
-    q('담보 euc', urllib.parse.urlencode(dict(full, reportNm='담보제공', fromDate='2026-12-10', toDate='2026-12-11'), encoding='euc-kr').encode())
-    for day in ('2026-12-10', '2026-12-11', '2026-11-26'):
-        hit, n = {}, 0
-        for pg in range(1, 25):
-            ti, t = q('%s %d쪽' % (day, pg), dict(full, fromDate=day, toDate=day, pageIndex=str(pg))) if pg == 1 else (None, None)
-            if ti is None:
-                t = http_get(KIND + '/disclosure/details.do', dict(full, fromDate=day, toDate=day, pageIndex=str(pg)), H).decode('utf-8', 'replace')
-                ti = [clean(x) for x in re.findall(r"openDisclsViewer\('\d+'[^>]*>(.*?)</a>", t, re.S)]
-            if not ti: break
-            n += len(ti)
-            for x in ti:
-                if '분배' in x or 'ETF' in x: hit[x] = hit.get(x, 0) + 1
-            if len(ti) < 100: break
-        print('PROBE 날', day, n, sorted(hit.items(), key=lambda z: -z[1])[:12], file=sys.stderr)
+    for sec in ('5', '1'):
+        q('증권 %s 12-11' % sec, dict(full, securities=sec, fromDate='2026-12-11', toDate='2026-12-11'))
+    q('증권 5 45일', dict(full, securities='5', fromDate='2026-11-10', toDate='2026-12-23'))
+    q('시장 etf', dict(full, marketType='5', fromDate='2026-12-11', toDate='2026-12-11'))
+    q('제출 한국펀드', dict(full, submitOblgNm='한국펀드파트너스', fromDate='2026-11-10', toDate='2026-12-23'))
+    q('분배금안내 제목 그대로', dict(full, reportNm='ETF이익금분배신고(분배금안내)(일괄공시)', reportNmTemp='ETF이익금분배신고(분배금안내)(일괄공시)', fromDate='2026-12-11', toDate='2026-12-11'))
+    for nm, d in (('유형 04-0402', {'disclosureType04': '0402', 'pDisclosureType04': '0402', 'disclosureTypeArr04': '0402'}), ('유형만 04', {'disclosureType04': '0402'})):
+        q(nm, dict(full, fromDate='2026-12-11', toDate='2026-12-11', **d))
+    try:
+        t = decode(http_get(KIND + '/disclosure/disclosurebystocktype.do?method=searchDisclosureByStockTypeEtf'))
+        print('PROBE 종목유형 화면', re.findall(r'name="([^"]+)"', t)[-60:], re.sub(r'\s+', ' ', t[t.find('function fnSearch'): t.find('function fnSearch') + 900]), file=sys.stderr)
+        t = http_get(KIND + '/disclosure/disclosurebystocktype.do', {'method': 'searchDisclosureByStockTypeEtfSub', 'currentPageSize': '100', 'pageIndex': '1', 'orderMode': '1', 'orderStat': 'D', 'forward': 'disclosurebystocktype_etf_sub',
+                      'fromDate': '2026-12-11', 'toDate': '2026-12-11', 'reportNm': '분배금'}, H).decode('utf-8', 'replace')
+        print('PROBE 종목유형', len(t), clean(t)[:300], file=sys.stderr)
+    except Exception as e:
+        print('PROBE 종목유형 실패', e, file=sys.stderr)
 
 
 def kind_rows(acpt):
