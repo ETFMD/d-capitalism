@@ -121,6 +121,8 @@ def kind_search(keyword, frm, to, size=100, page=1):
         a = re.findall(r"openDisclsViewer\('(\d+)'", r)
         cells = [clean(x) for x in re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)]
         if a and len(cells) >= 4: out.append({'acpt': a[0], 'time': cells[1], 'who': cells[2], 'title': cells[3]})
+    if not out:      # 45일치 검색에서 한 건도 없는 것은 정상이 아님(2026-11-12 부터 조용히 0건) — 무엇이 왔는지 남김
+        print('KIND 검색 0건 — 받은 글 %d자 · 줄 %d · %s' % (len(s), s.count('<tr'), clean(re.sub(r'(?s)<(script|style).*?</\\1>', '', s))[:400]), file=sys.stderr)
     return out
 
 def kind_rows(acpt):
