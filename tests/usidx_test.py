@@ -47,6 +47,13 @@ def funcs():
     m = C.yahoo_merge('T', None, y)
     ok(m and len(m['sur']) == 4 and near(m['fq'][2][1], 180.4 - 39.93 - 43.6 - 47.0) and len(m['fq']) >= 4 and near(sum(r[1] for r in m['fq'][3:7]), 206.0), '지난 자료가 없으면 연간 예상에서 나눔 %s' % (m and m['fq']))
     ok(C.yahoo_merge('T', dict(old, sur=[[a, b, c * 10, d] for a, b, c, d in old['sur']]), y) is None, '기준이 다르면(액면분할 등) 이어 붙이지 않음')
+    # 기준은 같은데 집계처마다 조금씩 다른 회사(마이크론: 12월 새 실적이 빠져 후행 PER 10.4 ↔ 반도체 지수 분석 7.0 · 2026-12-23)
+    o3 = dict(old, sur=[[a, b, round(c * 0.97, 4), d] for a, b, c, d in old['sur']]); m3 = C.yahoo_merge('T', o3, y)
+    yl = y['sur'][-1]
+    ok(bool(m3) and len(m3['sur']) == 5 and m3['sur'][:-1] == o3['sur'] and abs(m3['sur'][-1][2] / yl[2] - 0.97) < 2e-3,
+       '조금씩(3%%) 다르면 비율로 맞춰 새 분기를 잇고 지난 분기는 그대로 %s' % (m3 and m3['sur']))
+    o4 = dict(old, sur=[[a, b, round(c * (0.6 if j % 2 else 0.95), 4), d] for j, (a, b, c, d) in enumerate(old['sur'])])
+    ok(C.yahoo_merge('T', o4, y) is None, '분기마다 들쭉날쭉 다르면(주식보상 등 기준 차이) 이어 붙이지 않음')
     ok(C.yahoo_merge('T', old, None) is None and C.yahoo_merge('T', old, {'cur': 'USD', 'sur': [], 'tr': {}}) is None, '야후 자료가 없으면 지난 자료 그대로')
     keep, keep_open = common.FLAKY['api.nasdaq.com'], common.urllib.request.urlopen
     hits = [0]

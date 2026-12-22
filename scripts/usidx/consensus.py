@@ -91,9 +91,25 @@ def yahoo(sym):
     return {'sur': sorted(sur), 'cur': cur, 'tr': {k: [v[0]] + [round(z / f, 5) if z is not None else None for z in v[1:4]] + [v[4]] for k, v in tr.items()}}
 
 
+def _scale(osur, y):
+    """겹치는 분기의 지난 자료 ÷ 야후 비율이 0.8~1.25 안이고 분기끼리 10% 안에서 고르면 그 가운데 값, 아니면 None(기준이 다른 회사 — 주식보상 포함 여부 등)"""
+    rs = []
+    for q, _, a, _ in y['sur']:
+        m = next((x for x in osur if abs(mi(x[0]) - mi(q)) <= 1), None)
+        if m:
+            if m[2] <= 0.05 or a <= 0.05:
+                return None
+            rs.append(m[2] / a)
+    if len(rs) < 2 or max(rs) / min(rs) > 1.10:
+        return None
+    k = sorted(rs)[len(rs) // 2]
+    return k if 0.8 <= k <= 1.25 else None
+
+
 def yahoo_merge(sym, old, y):
     """지난 나스닥 자료(없으면 None) + 야후 → 같은 모양의 새 자료 · 기준이 다르면(겹치는 분기가 안 맞음) None
     · 실제: 지난 자료 뒤로 새로 발표된 분기만 이어 붙임
+    · 기준은 같은데 집계처 차이로 조금씩 다르면(_scale) 그 비율로 맞춰 이어 붙임
     · 예상: 다음 두 분기 = 야후 · 그 뒤 두 분기 = 지난 나스닥 분기 예상, 없으면 야후 연간 예상에서 아는 분기를 뺀 나머지를 지난해 같은 분기 비율로 나눔"""
     if not y or not y['sur']:
         return None
@@ -106,8 +122,17 @@ def yahoo_merge(sym, old, y):
             if m:
                 n += 1
                 bad += abs(m[2] - a) > (tol if tol else max(0.02, 0.05 * abs(m[2])))
-        if n < 2 or bad * 2 >= n:
+        if n < 2:
             return None
+        if bad * 2 >= n:
+            k = _scale(osur, y)                                     # 집계처 차이로 조금씩만 다른 회사(예: 마이크론 1~3%) → 비율을 맞춰 이어 붙임
+            if not k:
+                new = [x[:3:2] for x in y['sur'] if mi(x[0]) >= mi(osur[-1][0]) + 2]
+                if new:
+                    log('새 실적을 이어 붙이지 못함(기준이 다름)', sym, '지난', [x[:3:2] for x in osur[-4:]], '야후', [x[:3:2] for x in y['sur']])
+                return None
+            y = {'cur': y['cur'], 'sur': [[q, d, round(v * k, 4), round(e * k, 4) if e is not None else None] for q, d, v, e in y['sur']],
+                 'tr': {p: [v[0]] + [round(z * k, 5) if z is not None else None for z in v[1:4]] + v[4:] for p, v in y['tr'].items()}}
         sur = osur + [x for x in y['sur'] if mi(x[0]) >= mi(osur[-1][0]) + 2]
     else:
         sur = list(y['sur'])
