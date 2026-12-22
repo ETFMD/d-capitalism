@@ -6,7 +6,7 @@ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const html=read('src/index.html'),folder=path.join(root,'src','nv28');
 const shared=html.slice(html.indexOf('var SMB = (function'),html.indexOf("if (typeof module !== 'undefined') module.exports = SMB;"));
 const engine=fs.readdirSync(folder).filter(f=>f.endsWith('.js')).sort().map(f=>read('src/nv28/'+f)).join('\n');
-const {SMB,N,ledgers,chapters,dayHTML,chapterHTML,bookSteps}=new Function(shared+'\nreturn (function(){\n'+engine+'\nreturn {SMB,N:NV28,ledgers,chapters,dayHTML,chapterHTML,bookSteps};})();')();
+const {SMB,N,ledgers,chapters,dayHTML,chapterHTML,bookSteps,bookExam,bookMathPage,money}=new Function(shared+'\nreturn (function(){\n'+engine+'\nreturn {SMB,N:NV28,ledgers,chapters,dayHTML,chapterHTML,bookSteps,bookExam,bookMathPage,money};})();')();
 const raw=JSON.parse(read('data/etfcagr.json')).series;
 const dates=x=>{let n=x.d0;return [n,...x.dd.map(j=>n+=j)]};
 function series(s){
@@ -99,6 +99,24 @@ const L={D,R:post,from:post.from,to:post.to};
 for(let i=420;i<=8212;i++){
   const cur=books.map(rows=>rows[i]),z=cur[0],s=D.core.s;
   for(const [j,r] of cur.entries()){
+    const exam=bookExam(D,i,r),math=bookMathPage(D,i,r,j);
+    assert.ok(!/NaN|undefined|null|Infinity|\$—|\bERROR\b/.test(math),D.d[i]+' '+j);
+    if(r.reset)assert.equal(exam.length,0);
+    else{
+      assert.ok(math.includes('오늘 마감 평가금')&&math.includes(money(r.eq)));
+      for(const group of exam)assert.equal(group.ok,group.all?group.items.every(w=>w[0]):group.items.some(w=>w[0]));
+      if(r.flat){
+        assert.equal(exam.find(g=>g.ok)?.state||0,r.state);
+        assert.equal(exam.length,r.state?[2,3,1,4].indexOf(r.state)+1:4);
+      }else{
+        assert.equal(exam[0].ok,r.sell&&r.ask0===0);
+        assert.equal(exam.length,exam[0].ok||r.state===4?1:2);
+        assert.equal(!!exam[1]?.ok,!r.sell);
+      }
+      assert.ok(math.includes('체결됐나요?'));
+      if(r.trade)assert.ok(math.includes('주식 값'));
+      if(r.taxSale)assert.ok(math.includes('세금부터 내야 합니다'));
+    }
     const steps=bookSteps(D,i,r,j).join(' ');
     assert.ok(!/NaN|undefined|null|Infinity|이유는 입니다/.test(steps));
     if(r.flat&&!r.reset)assert.equal(steps.includes('조건을 모두 통과해'),r.state!==0);
@@ -125,6 +143,6 @@ assert.equal(post.rows[dayIndex-post.from].b[0].q,524550);
 for(const i of [3992,dayIndex,8212]){
   const str=dayHTML(L,i);
   assert.ok(!/NaN|undefined|null|Infinity/.test(str));
-  if(i===dayIndex)assert.ok(str.includes('23.5536%')&&str.includes('16.25%')&&str.includes('2/3 동의'));
+  if(i===dayIndex)assert.ok(str.includes('숫자를 넣어 계산하기')&&str.includes('23.5536%')&&str.includes('16.25%')&&str.includes('2/3 동의'));
 }
-console.log('NV28 설명서 · 16개 장, 7,793일에 걸친 세 가상 계좌와 하루별 주문 내역 검증');
+console.log('NV28 설명서 · 16개 장, 7,793일에 걸친 세 가상 계좌와 하루별 판단 근거와 계산식 검증');

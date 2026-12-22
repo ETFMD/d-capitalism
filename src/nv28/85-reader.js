@@ -4,7 +4,7 @@ function makeReader(root){
   box.innerHTML='<section id="nv28-date" tabindex="-1" aria-labelledby="nv28-audit-title"><div class="nr-kicker">NV28 · 하루씩 계산 보기</div>'+
     '<h2 id="nv28-audit-title">같은 날, 세 장부는 왜 다른 답을 냈을까요?</h2>'+
     '<p>날짜를 고르면 어제까지 들고 있던 주식과 오늘 걸어 놓은 가격, 장이 끝난 뒤 실제로 샀다고 계산한 수량을 확인할 수 있습니다. 여기서 날짜를 옮겨도 백테스트 기간은 그대로입니다.</p>'+
-    '<div class="nr-actions nr-tools"><label for="nv28-inspect">거래일</label>'+button('prev','이전')+'<input type="date" id="nv28-inspect">'+button('next','다음')+button('diff','의견이 다른 날')+button('buy','매수한 날')+button('sell','매도한 날')+jump('contents','규칙 목차')+'</div>'+
+    '<div class="nr-actions nr-tools"><label for="nv28-inspect">거래일</label>'+button('prev','이전')+'<input type="date" id="nv28-inspect">'+button('next','다음')+button('diff','의견이 다른 날')+button('buy','매수한 날')+button('sell','매도한 날')+jump('math','세 장부 계산식')+jump('contents','규칙 목차')+'</div>'+
     '<p id="nv28-range"></p><p id="nv28-day-note" role="status"></p><div id="nv28-calc"></div></section>'+contentsHTML();
   const find=q=>box.querySelector(q),date=find('#nv28-inspect'),field=find('#nv28-search'),view=find('#nv28-calc');
   let last=null,pick=-1,filterDays={},picked=null;
@@ -16,6 +16,16 @@ function makeReader(root){
   }
   function reveal(key){
     if(key==='top'){go(root.querySelector('#nv28-root'));return}
+    if(/^math[012]?$/.test(key)){
+      if(!last){go(find('#nv28-contents'));return}
+      const math=find('[data-nv-group="math"]');
+      math.open=true;
+      const target=key==='math'?'math0':key;
+      const which=find('[data-nv-group="'+target+'"]');
+      which.open=true;
+      go(key==='math'?math.querySelector('summary'):which.querySelector('summary'));
+      return;
+    }
     if(key==='date'&&!last)key='contents';
     if(key==='date'||key==='contents'){go(find('#nv28-'+key));return}
     const ch=chapters.find(c=>c.key===key);
@@ -73,7 +83,7 @@ function makeReader(root){
   return function refresh(L){
     last=L;
     find('#nv28-date').hidden=!L;
-    root.querySelectorAll('#nv28-root [data-nv-open="date"]').forEach(el=>{el.disabled=!L});
+    root.querySelectorAll('#nv28-root [data-nv-open="date"],[data-nv-open="math"]').forEach(el=>{el.disabled=!L});
     if(!L){view.textContent='';return}
     const {R,D,from,to}=L;
     date.min=D.d[from];date.max=D.d[to];

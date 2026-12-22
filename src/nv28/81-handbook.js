@@ -34,7 +34,7 @@ function chapterHTML(ch){
   }
   const next=chapters[n];
   return '<details id="nv28-ch-'+key+'" class="nr-chapter"'+(n===1?' open':'')+'><summary><span class="nr-num">'+String(n).padStart(2,'0')+'</span><span><b>'+hx(title)+'</b><small>'+hx(lead)+'</small></span></summary><div class="nr-prose">'+page+
-    '<div class="nr-actions">'+jump('contents','목차로')+jump('date','날짜별 계산 보기')+(next?jump(next.key,'다음 · '+next.title):jump('top','백테스트로'))+'</div></div></details>';
+    '<div class="nr-actions">'+jump('contents','목차로')+jump('date','날짜별 계산 보기')+(['books','compare','priority','holding','first','adjust','votes'].includes(key)?jump('math','세 장부 계산식'):'')+(next?jump(next.key,'다음 · '+next.title):jump('top','백테스트로'))+'</div></div></details>';
 }
 function contentsHTML(){
   return '<section id="nv28-contents" tabindex="-1" aria-labelledby="nv28-detail-title">'+
