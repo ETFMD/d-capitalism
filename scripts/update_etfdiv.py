@@ -125,6 +125,28 @@ def kind_search(keyword, frm, to, size=100, page=1):
         print('KIND 검색 0건 — 받은 글 %d자 · 줄 %d · %s' % (len(s), s.count('<tr'), clean(re.sub(r'(?s)<(script|style).*?</\\1>', '', s))[:400]), file=sys.stderr)
     return out
 
+def kind_probe(today):
+    """검색 조건 진단(2026-12-23 한시) — 어떤 조건이 결과를 0건으로 만드는지"""
+    D = lambda n: dstr(today - datetime.timedelta(days=n))
+    base = {'method': 'searchDetailsSub', 'currentPageSize': '100', 'pageIndex': '1', 'orderMode': '1', 'orderStat': 'D', 'forward': 'details_sub'}
+    full = dict(base, **{k: '' for k in ('searchCodeType', 'repIsuSrtCd', 'allRepIsuSrtCd', 'oldSearchCorpName', 'disclosureType', 'disTypevalue', 'reportNm', 'reportCd', 'searchCorpName',
+                                         'business', 'marketType', 'settlementMonth', 'securities', 'submitOblgNm', 'enterprise', 'reportNmTemp', 'reportNmPop', 'bfrDsclsType')})
+    main = decode(http_get(KIND + '/disclosure/details.do?method=searchDetailsMain'))
+    print('PROBE 폼', re.findall(r'<(?:input|select)[^>]*name="([^"]+)"[^>]*?(?:value="([^"]*)")?[^>]*>', main)[:90], file=sys.stderr)
+    for nm, q in (('지금 조건', dict(base, reportNm='분배금', fromDate=D(45), toDate=D(-1), marketType='', searchMode='', searchCodeType='', chose='S', todayFlag='N', repIsuSrtCd='')),
+                  ('끝=오늘', dict(base, reportNm='분배금', fromDate=D(45), toDate=D(0), chose='S', todayFlag='N')), ('10일', dict(base, reportNm='분배금', fromDate=D(12), toDate=D(0))),
+                  ('폼 전체 45일', dict(full, reportNm='분배금', fromDate=D(45), toDate=D(0))), ('폼 전체 12일', dict(full, reportNm='분배금', fromDate=D(12), toDate=D(0))),
+                  ('제목 임시칸', dict(full, reportNm='분배금', reportNmTemp='분배금', fromDate=D(12), toDate=D(0))), ('제목 없음 12일', dict(full, fromDate=D(12), toDate=D(12))),
+                  ('제목 이익금분배', dict(full, reportNm='이익금분배', fromDate=D(12), toDate=D(0))), ('옛 11월', dict(base, reportNm='분배금', fromDate='2026-11-01', toDate='2026-11-12'))):
+        try:
+            t = http_get(KIND + '/disclosure/details.do', q, {'Referer': KIND + '/disclosure/details.do?method=searchDetailsMain'}).decode('utf-8', 'replace')
+            m = re.search(r'전체\s*(?:<[^>]+>\s*)*([\d,]+)\s*(?:<[^>]+>\s*)*건', t)
+            ti = [clean(x) for x in re.findall(r"openDisclsViewer\('\d+'[^>]*>(.*?)</a>", t, re.S)][:4]
+            print('PROBE', nm, m and m.group(1), ti, file=sys.stderr)
+        except Exception as e:
+            print('PROBE', nm, '실패', e, file=sys.stderr)
+
+
 def kind_rows(acpt):
     v = http_get(KIND + '/common/disclsviewer.do?method=search&acptno=' + acpt).decode('utf-8', 'replace')
     m = re.search(r"<option value='(\d+)\|[YN]'", v)
@@ -191,6 +213,9 @@ def main():
     for e in data['etfs'].values():                    # 이력의 최근 분배락일 → 기준일 (공시를 못 찾은 종목 표시용)
         e['lastRec'] = dstr(next_bday(ddate(e['h'][0][0]))) if e.get('h') else None
 
+    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+        try: kind_probe(today)
+        except Exception as e: print('PROBE 실패', e, file=sys.stderr)
     # ③ KIND 확정 공시 (매번) — 새 공시만 내용 읽음, 정정 공시는 나중 것이 우선
     frm, to = dstr(today - datetime.timedelta(days=45)), dstr(today + datetime.timedelta(days=1))   # 월중(15일)·월말 두 주기를 모두 덮음
     seen = set(data['seen'])
