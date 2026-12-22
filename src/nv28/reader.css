@@ -1,0 +1,79 @@
+/* NV28 전용 설명서와 날짜별 장부 */
+#nv28-reader { margin:26px 0 12px; font-size:14px; line-height:1.8; color:var(--text); }
+#nv28-reader :is(section,summary,details), #nv28-root { scroll-margin-top:116px; }
+#nv28-reader section { min-width:0; margin:26px 0; }
+#nv28-reader section:focus { outline:none; }
+#nv28-reader h3 { font-size:16px; margin:20px 0 5px; }
+#nv28-reader h4 { font-size:15px; margin:24px 0 5px; }
+#nv28-reader p, #nv28-reader ul { max-width:84ch; margin:6px 0 12px; }
+#nv28-reader li { margin:7px 0; }
+#nv28-reader ul { padding-left:23px; }
+#nv28-reader .nr-kicker { font-size:12px; font-weight:700; color:var(--accent); margin-bottom:3px; }
+#nv28-reader .nr-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:13px 0; }
+#nv28-reader .nr-actions label { font-weight:650; }
+#nv28-reader :is(button,input), #nv28-root .nr-jump {
+  appearance:auto; font:inherit; font-size:13px; font-weight:500; line-height:1.5; padding:6px 10px;
+  color:var(--text); border:1px solid var(--card-border); border-radius:8px; background:var(--bg2); max-width:100%;
+}
+#nv28-reader button, #nv28-root .nr-jump { cursor:pointer; }
+#nv28-reader button:hover:not(:disabled), #nv28-root .nr-jump:hover { border-color:var(--accent); color:var(--accent); }
+#nv28-reader button:disabled { opacity:.5; cursor:default; }
+#nv28-reader .nr-tools { padding:12px; border-radius:11px; background:var(--bg3); }
+#nv28-reader .nr-tools input { min-width:0; background:var(--card); }
+#nv28-search { flex:1 1 170px; }
+#nv28-reader #nv28-count, #nv28-reader #nv28-range { max-width:none; font-size:12.5px; color:var(--text2); }
+#nv28-reader .nr-jump { color:var(--accent); margin-right:4px; }
+#nv28-reader .nr-actions .nr-jump { margin:0; }
+#nv28-reader .nr-chapter { border:1px solid var(--card-border); border-radius:12px; margin:8px 0; background:var(--card); }
+#nv28-reader summary { cursor:pointer; font-weight:640; min-height:24px; }
+#nv28-reader summary:hover { color:var(--accent); }
+#nv28-reader .nr-chapter > summary { display:flex; align-items:flex-start; gap:13px; padding:14px 17px; list-style:none; line-height:1.55; }
+#nv28-reader .nr-chapter > summary::-webkit-details-marker { display:none; }
+#nv28-reader .nr-chapter > summary::after { content:'+'; margin-left:auto; font-size:21px; line-height:1.1; color:var(--accent); }
+#nv28-reader .nr-chapter[open] > summary::after { content:'−'; }
+#nv28-reader .nr-chapter > summary small { display:block; font-size:13px; font-weight:400; color:var(--text2); margin-top:3px; }
+#nv28-reader .nr-num { white-space:nowrap; flex:none; font-weight:700; font-variant-numeric:tabular-nums; color:var(--accent); }
+#nv28-reader .nr-prose { padding:0 24px 10px; border-top:1px solid var(--card-border); }
+#nv28-reader .nr-prose > .nr-actions { margin-top:22px; }
+#nv28-reader .nr-eq, #nv28-reader .nr-demo, #nv28-reader .nr-outcome {
+  padding:11px 15px; background:var(--bg3); border-radius:8px; font-variant-numeric:tabular-nums;
+}
+#nv28-reader .nr-eq, #nv28-reader .nr-outcome { font-weight:650; }
+#nv28-reader .nr-demo, #nv28-reader .nr-outcome { border-left:3px solid var(--accent); }
+#nv28-reader .nr-demo b { display:block; margin:0 0 2px; color:var(--accent); font-size:13px; }
+#nv28-reader .nr-scroll { max-width:100%; overflow-x:auto; margin:12px 0; border:1px solid var(--card-border); border-radius:10px; }
+#nv28-reader table { width:100%; min-width:510px; font-size:13px; line-height:1.55; border-spacing:0; font-variant-numeric:tabular-nums; color:var(--text); }
+#nv28-reader td, #nv28-reader th { text-align:left; font-family:inherit; white-space:normal; color:var(--text); padding:9px 12px; vertical-align:top; background:var(--card); }
+#nv28-reader thead th { background:var(--bg3); font-weight:700; color:var(--text); }
+#nv28-reader tbody :is(th,td) { border-top:1px solid var(--card-border); }
+#nv28-reader tbody th { font-weight:550; }
+#nv28-reader .nr-accounts table { table-layout:fixed; min-width:670px; }
+#nv28-reader .nr-accounts tr > :first-child { width:21%; position:sticky; left:0; box-shadow:1px 0 var(--card-border); }
+#nv28-reader .nr-accounts tr > :not(:first-child), #nv28-reader .nr-values tr > :last-child { text-align:right; }
+#nv28-reader .nr-accounts:not(.nr-both) tr > :nth-child(2) { background:var(--bg3); font-weight:650; }
+#nv28-reader .nr-both table { min-width:520px; }
+#nv28-reader .nr-values table { min-width:0; }
+#nv28-reader .nr-sub { padding:10px 13px; border:1px solid var(--card-border); border-radius:9px; margin:7px 0; }
+#nv28-reader #nv28-date { border-top:1px solid var(--card-border); border-bottom:1px solid var(--card-border); padding:22px 0; }
+#nv28-reader #nv28-day-note { font-weight:650; margin:12px 0 0; }
+#nv28-reader .nr-when { color:var(--text2); font-size:13px; }
+#nv28-reader :is(input,button,summary,.nr-scroll):focus-visible, #nv28-root .nr-jump:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#nv28-reader [hidden] { display:none; }
+#nv28-day .nr-day { font:inherit; font-weight:600; padding:2px; color:var(--accent); background:none; border:0; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+#nv28-reader .nr-walk { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; margin-top:10px; }
+#nv28-reader .nr-walk > div { background:var(--bg3); padding:12px; border-radius:9px; min-width:0; }
+#nv28-reader .nr-walk h4 { color:var(--accent); margin:0; }
+#nv28-reader .nr-walk ol { padding-left:22px; margin:4px 0; }
+#nv28-reader .nr-walk li { font-size:13px; line-height:1.7; }
+#nv28-root button.nr-jump:disabled { opacity:.48; cursor:default; }
+@media (max-width:620px) {
+  #nv28-reader .nr-prose { padding:0 13px 6px; }
+  #nv28-reader .nr-chapter > summary { padding:13px; gap:9px; }
+  #nv28-reader td, #nv28-reader th { padding:7px; font-size:12px; }
+  #nv28-reader .nr-sub { padding:9px; }
+  #nv28-reader .nr-tools { padding:9px; gap:6px; }
+  #nv28-reader .nr-tools button { padding:7px; }
+  #nv28-reader .nr-scroll:not(.nr-values)::after { content:'표를 좌우로 밀어 볼 수 있습니다.'; display:block; color:var(--text2); font-size:11px; padding:5px 7px; }
+  #nv28-reader .nr-accounts table { min-width:565px; }
+  #nv28-reader .nr-both table { min-width:460px; }
+}

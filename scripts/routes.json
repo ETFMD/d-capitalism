@@ -413,6 +413,15 @@
       "desc": "SMVR V1~V5 중 하나를 선택해 SOXL 분할매매의 수익률, 최대 낙폭, 거래 내역을 수수료와 양도세 조건별로 확인합니다."
     },
     {
+      "path": "nv28-backtest",
+      "admin": true,
+      "tab": "nv28",
+      "group": "invest",
+      "title": "NV28 백테스트",
+      "short": "NV28 백테스트",
+      "desc": "SOXL과 SOXX, 현금을 운용하는 NV28의 수익률과 최대 낙폭, 전고점 회복 기간과 거래 내역을 기간·원금·세금 조건별로 확인합니다."
+    },
+    {
       "path": "vr",
       "tab": "vr",
       "group": "invest",
