@@ -126,25 +126,38 @@ def kind_search(keyword, frm, to, size=100, page=1):
     return out
 
 def kind_probe(today):
-    """검색 조건 진단(2026-12-23 한시) — 어떤 조건이 결과를 0건으로 만드는지"""
-    D = lambda n: dstr(today - datetime.timedelta(days=n))
+    """검색 조건 진단(2026-12-23 한시) — 제목으로 찾으면 0건인 까닭"""
     base = {'method': 'searchDetailsSub', 'currentPageSize': '100', 'pageIndex': '1', 'orderMode': '1', 'orderStat': 'D', 'forward': 'details_sub'}
     full = dict(base, **{k: '' for k in ('searchCodeType', 'repIsuSrtCd', 'allRepIsuSrtCd', 'oldSearchCorpName', 'disclosureType', 'disTypevalue', 'reportNm', 'reportCd', 'searchCorpName',
                                          'business', 'marketType', 'settlementMonth', 'securities', 'submitOblgNm', 'enterprise', 'reportNmTemp', 'reportNmPop', 'bfrDsclsType')})
     main = decode(http_get(KIND + '/disclosure/details.do?method=searchDetailsMain'))
-    print('PROBE 폼', re.findall(r'<(?:input|select)[^>]*name="([^"]+)"[^>]*?(?:value="([^"]*)")?[^>]*>', main)[:90], file=sys.stderr)
-    for nm, q in (('지금 조건', dict(base, reportNm='분배금', fromDate=D(45), toDate=D(-1), marketType='', searchMode='', searchCodeType='', chose='S', todayFlag='N', repIsuSrtCd='')),
-                  ('끝=오늘', dict(base, reportNm='분배금', fromDate=D(45), toDate=D(0), chose='S', todayFlag='N')), ('10일', dict(base, reportNm='분배금', fromDate=D(12), toDate=D(0))),
-                  ('폼 전체 45일', dict(full, reportNm='분배금', fromDate=D(45), toDate=D(0))), ('폼 전체 12일', dict(full, reportNm='분배금', fromDate=D(12), toDate=D(0))),
-                  ('제목 임시칸', dict(full, reportNm='분배금', reportNmTemp='분배금', fromDate=D(12), toDate=D(0))), ('제목 없음 12일', dict(full, fromDate=D(12), toDate=D(12))),
-                  ('제목 이익금분배', dict(full, reportNm='이익금분배', fromDate=D(12), toDate=D(0))), ('옛 11월', dict(base, reportNm='분배금', fromDate='2026-11-01', toDate='2026-11-12'))):
+    for m in list(re.finditer('reportNm|reportCd|분배|ETF', main))[:40]:
+        print('PROBE JS', re.sub(r'\s+', ' ', main[max(0, m.start() - 90): m.start() + 130]), file=sys.stderr)
+    H = {'Referer': KIND + '/disclosure/details.do?method=searchDetailsMain'}
+    def q(nm, d, raw=False):
         try:
-            t = http_get(KIND + '/disclosure/details.do', q, {'Referer': KIND + '/disclosure/details.do?method=searchDetailsMain'}).decode('utf-8', 'replace')
+            t = http_get(KIND + '/disclosure/details.do', d, H).decode('utf-8', 'replace')
             m = re.search(r'전체\s*(?:<[^>]+>\s*)*([\d,]+)\s*(?:<[^>]+>\s*)*건', t)
-            ti = [clean(x) for x in re.findall(r"openDisclsViewer\('\d+'[^>]*>(.*?)</a>", t, re.S)][:4]
-            print('PROBE', nm, m and m.group(1), ti, file=sys.stderr)
+            ti = [clean(x) for x in re.findall(r"openDisclsViewer\('\d+'[^>]*>(.*?)</a>", t, re.S)]
+            print('PROBE', nm, m and m.group(1), ti[:3], file=sys.stderr)
+            return ti, t
         except Exception as e:
-            print('PROBE', nm, '실패', e, file=sys.stderr)
+            print('PROBE', nm, '실패', e, file=sys.stderr); return [], ''
+    q('담보', dict(full, reportNm='담보제공', fromDate='2026-12-10', toDate='2026-12-11'))
+    q('담보 euc', urllib.parse.urlencode(dict(full, reportNm='담보제공', fromDate='2026-12-10', toDate='2026-12-11'), encoding='euc-kr').encode())
+    for day in ('2026-12-10', '2026-12-11', '2026-11-26'):
+        hit, n = {}, 0
+        for pg in range(1, 25):
+            ti, t = q('%s %d쪽' % (day, pg), dict(full, fromDate=day, toDate=day, pageIndex=str(pg))) if pg == 1 else (None, None)
+            if ti is None:
+                t = http_get(KIND + '/disclosure/details.do', dict(full, fromDate=day, toDate=day, pageIndex=str(pg)), H).decode('utf-8', 'replace')
+                ti = [clean(x) for x in re.findall(r"openDisclsViewer\('\d+'[^>]*>(.*?)</a>", t, re.S)]
+            if not ti: break
+            n += len(ti)
+            for x in ti:
+                if '분배' in x or 'ETF' in x: hit[x] = hit.get(x, 0) + 1
+            if len(ti) < 100: break
+        print('PROBE 날', day, n, sorted(hit.items(), key=lambda z: -z[1])[:12], file=sys.stderr)
 
 
 def kind_rows(acpt):
