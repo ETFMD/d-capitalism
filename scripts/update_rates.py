@@ -10,18 +10,19 @@
   · 대만 .................... 대만 중앙은행(CBC) 공개자료 EG28D01.csv (재할인율 변경 전체 · 1989~) — BIS 에 대만이 없음
   · 최신값 보강(BIS 는 며칠 늦음) — 결정 당일·다음 날 바로 반영되게
       미국  뉴욕연은 EFFR API 의 목표 범위(targetRateFrom/To) · 유로존 ECB 데이터 API 예금금리(DFR) · 영국 BoE 통계 Bank Rate(IUDBEDR)
+      일본  일본은행 첫 화면의 금융시장 조절 방침(지금 목표금리)
       한국  한국은행 '한국은행 기준금리 추이'(변경 전체 · 1999~) · 중국 chinamoney LPR(1년) 공시
   · 결정 회의 일정(지난 회의 = 동결 포함 · 앞으로 회의)
       미국  연준 FOMC 일정(fomccalendars · 1994~ fomchistorical 연도별) · 유로존 ECB 통화정책 결정(1999~) · 회의 달력
-      일본  BOJ 정책위원회 일정(현재 · 의사록 연도별 목록) · 한국  한국은행 통화정책방향 결정회의 연도별 일정(1999~ · 다음 해 일정 포함)
+      일본  BOJ 정책위원회 일정(현재 · 의사록 연도별 목록) · 영국  영란은행 MPC 발표일(올해·내년) · 한국  한국은행 통화정책방향 결정회의 연도별 일정(1999~ · 다음 해 일정 포함)
       중국  LPR 공시(매달 20일 · 휴일이면 다음 영업일 · 2019.8~ 공시일 그대로)
       그 밖 cbrates.com '중앙은행 회의 일정' 모음(각 중앙은행 발표 모음 — 영국·스위스·스웨덴·노르웨이·폴란드·캐나다·호주 등 앞으로 회의)
-      대만  분기 마지막 달(3·6·9·12월) 이사회 — 공식 날짜 자료가 없어 '달'만 (추정 표시)
+      대만  대만 중앙은행 이사회 결의 보도자료(2000.10~) · 올해·내년 이사회 예정일 보도자료 — 못 받으면 '달'만 (추정 표시)
 
 규칙
   · 변화점만 저장(값이 바뀐 날) — 시장금리 구간(한 해에 40번 넘게 바뀜: 예 미국 1985년 전 실효금리)은 달 평균으로 줄이고 결정 기록에서 뺌
   · 미국은 2008.12.16 부터 목표 '범위' → 그래프·현재값은 상단(언론 표기), 범위(하단~상단)도 함께
-  · 결정 기록: 회의 일정이 있는 나라(미국·유로존·일본·한국·중국)는 회의마다 인상·인하·동결 + 회의 밖 변경 = '임시' · 그 밖은 금리가 바뀐 날만
+  · 결정 기록: 회의 일정이 있는 나라(미국·유로존·일본·한국·중국·대만)는 회의마다 인상·인하·동결 + 회의 밖 변경 = '임시' · 그 밖은 금리가 바뀐 날만
   · 지난 회의 목록(무거움)은 처음 한 번 받아 data/rates.json 에 두고, 뒤로는 올해·내년만 다시 받음
 """
 import csv, datetime, html, io, json, os, re, ssl, sys, time, urllib.parse, urllib.request
@@ -37,7 +38,7 @@ LOG = []
 MKT_YEAR = 40          # 한 해에 이보다 많이 바뀌면 시장금리 구간으로 봄(달 평균 · 결정 기록에서 뺌)
 MT_VER = 2             # 지난 회의 목록을 읽는 방식이 바뀌면 올림 → 다음 실행에서 전부 다시 받음 (2: FOMC 'Jan/Feb 31-1' 두 달 회의)
 CORE = ('US', 'KR', 'JP', 'CN', 'TW', 'XM', 'GB')
-LAG = {'US': 1, 'XM': 7, 'XMR': 7, 'JP': 1}   # 결정 뒤 자료에 새 금리가 들어올 때까지(날) — 그 전에는 '결과 대기'(동결로 쓰지 않음)
+LAG = {'US': 1, 'XM': 7, 'XMR': 7, 'JP': 1, 'TW': 3}   # 결정 뒤 자료에 새 금리가 들어올 때까지(날) — 그 전에는 '결과 대기'(동결로 쓰지 않음)
 US_RANGE_FROM = '2008-12-16'
 REAL_ON_BREAK = {'GB': {'2006-08-03'}}   # 정의 바뀐 날이지만 실제 결정(영란은행 2006.8.3 4.5→4.75 인상)
 
@@ -280,9 +281,11 @@ def fomc_calendar():
     out = []
     for m in re.finditer(r'<h4><a id="\d+">(\d{4}) FOMC Meetings</a></h4>(.*?)(?=<h4><a id=|panel-footer)', s, re.S):
         y = int(m.group(1))
-        for mo, dd in re.findall(r'fomc-meeting__month[^>]*>\s*<strong>(.*?)</strong>.*?fomc-meeting__date[^>]*>(.*?)</div>', m.group(2), re.S):
+        for mo, dd, rest in re.findall(r'fomc-meeting__month[^>]*>\s*<strong>(.*?)</strong>.*?fomc-meeting__date[^>]*>(.*?)</div>(.*?)(?=fomc-meeting__month|$)', m.group(2), re.S):
             mo, dd = strip(mo), strip(dd)
             if 'notation' in dd.lower() or 'cancel' in dd.lower():
+                continue
+            if 'Strategy Meeting' in rest and 'Statement' not in rest:      # 금리를 정하지 않는 '통화정책 전략 회의'(2027년 10월~) — 금리 결정 일정에서 뺌
                 continue
             mons = [MON.get(x.strip()) or MON3.get(x.strip()[:3]) for x in mo.split('/')]
             days = re.findall(r'\d+', dd)
@@ -388,12 +391,102 @@ def boj_schedule():
     return sorted(set(out))
 
 
+def boj_guideline():
+    """일본은행 첫 화면의 '금융시장 조절 방침'(지금 목표 무담보 콜금리) → 숫자 — 결정 당일 바로 바뀜(BIS 는 열흘 가까이 늦음)"""
+    t = strip(text(fetch('https://www.boj.or.jp/en/index.htm')).replace('&nbsp;', ' '))
+    m = re.search(r'encourage the uncollateralized overnight call rate to remain at around (-?\d+(?:\.\d+)?) percent', t)
+    v = float(m.group(1)) if m else None
+    return v if v is not None and -1 <= v <= 10 else None
+
+
+def jp_latest(daily, meets, g, now):
+    """일본은행 목표금리 g 를 마지막 회의에 붙임 → (변화점 목록, 어느 날까지 유효) — 새 금리는 다음 영업일부터(BIS 와 같은 날짜 적기)"""
+    t = now.date()
+    past = [m for m in meets if m < iso(t) or (m == iso(t) and now.hour + now.minute / 60 >= 13.5)]
+    if g is None or not past:
+        return daily, None
+    if g != daily[-1][1]:
+        if past[-1] <= daily[-1][0] or (t - D(past[-1])).days > 60:      # 맞는 회의가 없는 값 = 믿지 않음(화면 글 형식이 바뀐 것일 수 있음)
+            return daily, None
+        e = D(past[-1]) + datetime.timedelta(days=1)
+        while e.weekday() >= 5:
+            e += datetime.timedelta(days=1)
+        daily = daily + [(iso(e), g)]
+    return daily, max(iso(t), daily[-1][0])
+
+
+CBC = 'https://www.cbc.gov.tw/tw/'
+TW_FROM = '2000-10-05'      # 이날부터 이사회 결의 보도자료가 빠짐없이 있음(2000년 6월 회의는 목록에 없음)
+
+
+def cbc_list(n):
+    """대만 중앙은행 '이사회 결의' 보도자료 목록 n쪽 → [(날짜, 제목, 주소)]"""
+    t = text(fetch(CBC + 'lp-357-1-%d-20.html' % n))
+    return [(d, strip(h), a) for d, a, h in re.findall(r'<time>(\d{4}-\d\d-\d\d)</time>\s*<a[^>]*href="([^"]+)"[^>]*title="([^"]+)"', t)]
+
+
+def cbc_schedule(t):
+    """'N年中央銀行理監事聯席會議預定日期' 보도자료 글 → [날짜] (민국 연도 + 1911) — 발표일이 적힌 머리글('…發布') 뒤부터"""
+    s = strip(t); i = s.find('日期如下')
+    return ['%d-%02d-%02d' % (int(y) + 1911, int(m), int(d)) for y, m, d in re.findall(r'(\d{3})年(\d{1,2})月(\d{1,2})日', s[i:i + 200])] if i >= 0 else []
+
+
+def cbc_meetings(prev, pages=16):
+    """대만 중앙은행 이사회(분기마다) — 지난 회의(결의 보도자료 날짜 · 처음 한 번은 전부) + 앞으로 회의(올해·내년 예정일 보도자료)"""
+    past = {d for d in prev if TW_FROM <= d <= iso(TODAY)}
+    sched, fut = [], set()
+    for n in range(1, (2 if len(past) > 90 else pages) + 1):
+        rows = cbc_list(n)
+        if not rows:
+            break
+        past |= {d for d, h, a in rows if h == '中央銀行理監事聯席會議決議新聞稿' and d >= TW_FROM}
+        sched += [a for d, h, a in rows if h.endswith('理監事聯席會議預定日期')]
+        time.sleep(0.3)
+    if len(past) < 90:
+        raise ValueError('대만 이사회 목록이 너무 적음 (%d)' % len(past))
+    for a in sched[:2]:
+        fut |= {d for d in cbc_schedule(text(fetch('https://www.cbc.gov.tw' + a))) if d > iso(TODAY)}
+    today = iso(TODAY)
+    return sorted(past | (fut or {d for d in prev if d > today}) | ({today} if today in prev else set()))
+
+
+def boe_dates():
+    """영란은행 MPC 발표일 ('2027 confirmed dates' · '2028 provisional dates') → [날짜]"""
+    s = text(fetch('https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates')).replace('&nbsp;', ' ')
+    out = []
+    for y, body in re.findall(r'<h2[^>]*>\s*(20\d{2})[^<]*dates\s*</h2>(.*?)</table>', s, re.S):
+        for dd, mo in re.findall(r'<td[^>]*>\s*(?:<[^>]+>\s*)*[A-Z][a-z]+day\s+(\d{1,2})\s+([A-Z][a-z]+)', body):
+            if mo in MON:
+                out.append(datetime.date(int(y), MON[mo], int(dd)).isoformat())
+    return sorted(set(out))
+
+
 def boj_history(y):
     s = text(fetch('https://www.boj.or.jp/en/mopo/mpmsche_minu/minu_%d/index.htm' % y))
     out = []
     for yy, mm, dd in re.findall(r'minu_\d{4}/g(\d{2})(\d{2})(\d{2})\.(?:htm|pdf)', s):
         out.append('%d-%s-%s' % (2000 + int(yy) if int(yy) < 90 else 1900 + int(yy), mm, dd))
     return sorted(set(out))
+
+
+# 한국은행 누리집의 연도별 일정 화면은 새해 일정을 늦게 올림(2026-12-23 까지 2027년 빈 화면) → 금통위가 의결·발표한 날짜를 그때까지만 씀
+BOK_KNOWN = {2027: ('01-14', '02-25', '04-09', '05-27', '07-15', '08-26', '10-15', '11-25')}      # 2026-10-29 한국은행 발표 '2027년 금융통화위원회 정기회의 개최 예정일'
+BOK_MONTHS = (1, 2, 4, 5, 7, 8, 10, 11)      # 2017년부터 통화정책방향 결정회의가 열리는 달
+
+
+def kr_next(meets, today):
+    """한국 다음 회의가 하나도 없을 때(새해 일정이 아직 어디에도 없음) → 결정회의가 열리는 다음 달만 [{m, e}]"""
+    if any(d >= iso(today) for d in meets):
+        return []
+    y, m = today.year, today.month
+    if any(d.startswith('%d-%02d' % (y, m)) for d in meets):          # 이번 달 회의는 이미 지남
+        m += 1
+    while True:
+        if m > 12:
+            y, m = y + 1, 1
+        if m in BOK_MONTHS:
+            return [{'m': '%d-%02d' % (y, m), 'e': '한국은행이 다음 회의 날짜를 아직 공개하지 않아 달만 표시(해마다 1·2·4·5·7·8·10·11월)'}]
+        m += 1
 
 
 def bok_meetings(y):
@@ -405,6 +498,9 @@ def bok_meetings(y):
             m = re.match(r'(\d{1,2})월\s*(\d{1,2})일', strip(c[0]))
             if m:
                 out.append('%d-%02d-%02d' % (y, int(m.group(1)), int(m.group(2))))
+    if not out and y in BOK_KNOWN:
+        log('한국은행 %d 일정 화면이 비어 있음 — 발표된 날짜로 채움' % y)
+        out = ['%d-%s' % (y, x) for x in BOK_KNOWN[y]]
     return sorted(set(out))
 
 
@@ -639,12 +735,19 @@ def main():
             kr_ok.add(yy)
         time.sleep(0.3)
     mt['KR'] = sorted(kr_got)
+    jpg = tryf('일본은행 목표금리', boj_guideline)
+    twm = tryf('대만 이사회', cbc_meetings, mt.get('TW', []))
+    if twm:
+        mt['TW'] = twm
+    boe = tryf('영란은행 일정', boe_dates)
+    if boe:
+        mt['GB'] = boe
     cbm = tryf('cbrates 일정', cbrates_meetings)
     if not cbm:
         cbm = [tuple(x) for x in prev.get('cb', [])]
 
     # ── 나라별 시계열 ──
-    MEET = {'US': 'US', 'XM': 'XM', 'XMR': 'XM', 'JP': 'JP', 'KR': 'KR'}
+    MEET = {'US': 'US', 'XM': 'XM', 'XMR': 'XM', 'JP': 'JP', 'KR': 'KR', 'TW': 'TW'}
     LEGACY = ('AT', 'BE', 'DE', 'ES', 'FR', 'GR', 'IT', 'NL', 'PT', 'HR')
     if not meta:
         meta = prev.get('meta') or {}            # BIS 설명을 못 받으면 직전 것 (없으면 '기준 변경'이 진짜 인상·인하로 보일 수 있음)
@@ -690,6 +793,9 @@ def main():
                         last_d = eff
                 # 1985.12 이후 목표금리는 1/16%p 단위 — BIS 원본의 오타 하나(1986.4.2 7.3215 → 7.3125)를 바로잡음
                 daily = [(d, round(round(v * 16) / 16, 4) if d >= '1985-12-19' and abs(v * 16 - round(v * 16)) < 0.2 else v) for d, v in daily]
+            elif daily and code == 'JP' and jpg is not None:
+                daily, jl = jp_latest(daily, mt.get('JP', []), jpg, NOW)
+                last_d = max(last_d or '', jl or '') or None
             elif daily and code == 'GB' and gb:
                 daily = merge_tail(daily, gb)
             elif daily and code == 'CN' and lpr:   # 2019.8.20(LPR 개편)부터는 공시 원본(공시일·값) — BIS 는 날짜가 하루이틀 다를 때가 있음
@@ -730,14 +836,20 @@ def main():
         if not ended:
             if code in MEET:
                 nx = [{'d': d} for d in mt.get(MEET[code], []) if d >= iso(TODAY)][:12]
+                if not nx and code == 'KR':
+                    nx = kr_next(mt.get('KR', []), TODAY)
+                if not nx and code == 'TW':     # 예정일 보도자료를 못 받음 → 분기 마지막 달 셋째 주 무렵 이사회: 그 달 23일이 지나면 다음 분기
+                    mo = next((m for m in (3, 6, 9, 12) if m > TODAY.month or (m == TODAY.month and TODAY.day <= 23)), None)
+                    nx = [{'m': '%d-%02d' % (TODAY.year if mo else TODAY.year + 1, mo or 3), 'e': '분기 마지막 달(3·6·9·12월) 이사회 — 예정일 자료를 받지 못해 달만 표시'}]
+                if not nx:
+                    errs.append('%s 다음 회의 일정 없음' % ko); log('다음 회의 일정 없음', code)
             elif code == 'CN':
                 d = lpr_next(TODAY - datetime.timedelta(days=1))
                 if d:
                     nx = [{'d': d.isoformat(), 'e': '매달 20일 9시 15분(중국) · 주말·휴일이면 다음 영업일 — 중국 공휴일은 반영하지 못함'}]
-            elif code == 'TW':     # 분기 마지막 달 셋째 주 무렵 이사회 → 그 달 25일이 지나면 다음 분기
-                mo = next((m for m in (3, 6, 9, 12) if m > TODAY.month or (m == TODAY.month and TODAY.day <= 25)), None)
-                nx = [{'m': '%d-%02d' % (TODAY.year if mo else TODAY.year + 1, mo or 3), 'e': '분기 마지막 달(3·6·9·12월) 이사회 — 공식 날짜 자료가 없어 달만 표시'}]
-            nx += [{'d': d, 's': 'cb'} for cc, d in cbm if cc == code and d >= iso(TODAY) and code not in MEET and code != 'CN']
+            elif code == 'GB':     # 영란은행 공식 발표일(모음 목록은 새해 일정이 늦음)
+                nx = [{'d': d} for d in mt.get('GB', []) if d >= iso(TODAY)][:12]
+            nx += [{'d': d, 's': 'cb'} for cc, d in cbm if cc == code and d >= iso(TODAY) and code not in MEET and code != 'CN' and not (code == 'GB' and nx)]
             nx.sort(key=lambda x: x.get('d') or x.get('m'))
         countries.append({
             'c': code, 'ko': ko, 'bank': bank, 'rg': rg, 'main': main_, 'note': note,
