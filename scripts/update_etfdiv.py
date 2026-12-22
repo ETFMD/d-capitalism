@@ -110,58 +110,53 @@ def is_monthly(h, total, today):
     return False
 
 # ───────────── KIND ─────────────
-def kind_search(keyword, frm, to, size=100, page=1):
-    s = http_get(KIND + '/disclosure/details.do', {
-        'method': 'searchDetailsSub', 'currentPageSize': str(size), 'pageIndex': str(page), 'orderMode': '1', 'orderStat': 'D',
-        'forward': 'details_sub', 'reportNm': keyword, 'fromDate': frm, 'toDate': to, 'marketType': '', 'searchMode': '',
-        'searchCodeType': '', 'chose': 'S', 'todayFlag': 'N', 'repIsuSrtCd': ''},
-        {'Referer': KIND + '/disclosure/details.do?method=searchDetailsMain'}).decode('utf-8', 'replace')
+# KIND 상세검색의 보고서명은 2026-11-12 부터 '글자가 들어간 공시'가 아니라 '제목이 똑같은 공시'만 찾음(그때까지 쓰던 '분배금'은 0건 → 11월 말·12월 중 분배가 달력에 안 들어왔음)
+#   → 정확한 제목으로 찾고, 그래도 없으면 '종목 유형별 공시 > ETF'(여기는 아직 부분 일치)에서 낱말로
+KIND_TITLES = {'분배금': ('ETF이익금분배신고(분배금안내)(일괄공시)', '[정정]ETF이익금분배신고(분배금안내)(일괄공시)'),
+               '분배락 기준가격': ('ETF 분배락 기준가격 안내', '[정정]ETF 분배락 기준가격 안내')}
+
+
+def kind_parse(s):
+    """검색 결과 표 → [{acpt 접수번호, time 'YYYY-MM-DD HH:MM', who, title}]"""
     out = []
     for r in re.findall(r'<tr.*?</tr>', s, re.S):
         a = re.findall(r"openDisclsViewer\('(\d+)'", r)
         cells = [clean(x) for x in re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)]
-        if a and len(cells) >= 4: out.append({'acpt': a[0], 'time': cells[1], 'who': cells[2], 'title': cells[3]})
-    if not out:      # 45일치 검색에서 한 건도 없는 것은 정상이 아님(2026-11-12 부터 조용히 0건) — 무엇이 왔는지 남김
-        print('KIND 검색 0건 — 받은 글 %d자 · 줄 %d · %s' % (len(s), s.count('<tr'), clean(re.sub(r'(?s)<(script|style).*?</\\1>', '', s))[:400]), file=sys.stderr)
+        if a and len(cells) >= 4:
+            t = next((c for c in cells if re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d$', c)), cells[1])
+            out.append({'acpt': a[0], 'time': t, 'who': cells[2], 'title': cells[3]})
     return out
 
-def kind_probe(today):
-    """검색 조건 진단(2026-12-23 한시) — 제목으로 찾으면 0건인 까닭"""
-    base = {'method': 'searchDetailsSub', 'currentPageSize': '100', 'pageIndex': '1', 'orderMode': '1', 'orderStat': 'D', 'forward': 'details_sub'}
-    full = dict(base, **{k: '' for k in ('searchCodeType', 'repIsuSrtCd', 'allRepIsuSrtCd', 'oldSearchCorpName', 'disclosureType', 'disTypevalue', 'reportNm', 'reportCd', 'searchCorpName',
-                                         'business', 'marketType', 'settlementMonth', 'securities', 'submitOblgNm', 'enterprise', 'reportNmTemp', 'reportNmPop', 'bfrDsclsType')})
-    main = decode(http_get(KIND + '/disclosure/details.do?method=searchDetailsMain'))
-    k0 = main.find('function findReportName')
-    print('PROBE FN', re.sub(r'\s+', ' ', main[k0: k0 + 900]), file=sys.stderr)
-    k0 = main.find('function validationChk')
-    print('PROBE VAL', re.sub(r'\s+', ' ', main[k0: k0 + 200]), re.findall(r'<label for="dsclsLayer[^"]+">([^<]*)</label>', main)[:400:1], file=sys.stderr)
-    H = {'Referer': KIND + '/disclosure/details.do?method=searchDetailsMain'}
-    def q(nm, d, raw=False):
-        try:
-            t = http_get(KIND + '/disclosure/details.do', d, H).decode('utf-8', 'replace')
-            m = re.search(r'전체\s*(?:<[^>]+>\s*)*([\d,]+)\s*(?:<[^>]+>\s*)*건', t)
-            ti = [clean(x) for x in re.findall(r"openDisclsViewer\('\d+'[^>]*>(.*?)</a>", t, re.S)]
-            print('PROBE', nm, m and m.group(1), ti[:3], file=sys.stderr)
-            return ti, t
-        except Exception as e:
-            print('PROBE', nm, '실패', e, file=sys.stderr); return [], ''
-    for sec in ('5', '1'):
-        q('증권 %s 12-11' % sec, dict(full, securities=sec, fromDate='2026-12-11', toDate='2026-12-11'))
-    q('증권 5 45일', dict(full, securities='5', fromDate='2026-11-10', toDate='2026-12-23'))
-    q('시장 etf', dict(full, marketType='5', fromDate='2026-12-11', toDate='2026-12-11'))
-    q('제출 한국펀드', dict(full, submitOblgNm='한국펀드파트너스', fromDate='2026-11-10', toDate='2026-12-23'))
-    q('분배금안내 제목 그대로', dict(full, reportNm='ETF이익금분배신고(분배금안내)(일괄공시)', reportNmTemp='ETF이익금분배신고(분배금안내)(일괄공시)', fromDate='2026-12-11', toDate='2026-12-11'))
-    for nm, d in (('유형 04-0402', {'disclosureType04': '0402', 'pDisclosureType04': '0402', 'disclosureTypeArr04': '0402'}), ('유형만 04', {'disclosureType04': '0402'})):
-        q(nm, dict(full, fromDate='2026-12-11', toDate='2026-12-11', **d))
-    try:
-        t = decode(http_get(KIND + '/disclosure/disclosurebystocktype.do?method=searchDisclosureByStockTypeEtf'))
-        print('PROBE 종목유형 화면', re.findall(r'name="([^"]+)"', t)[-60:], re.sub(r'\s+', ' ', t[t.find('function fnSearch'): t.find('function fnSearch') + 900]), file=sys.stderr)
-        t = http_get(KIND + '/disclosure/disclosurebystocktype.do', {'method': 'searchDisclosureByStockTypeEtfSub', 'currentPageSize': '100', 'pageIndex': '1', 'orderMode': '1', 'orderStat': 'D', 'forward': 'disclosurebystocktype_etf_sub',
-                      'fromDate': '2026-12-11', 'toDate': '2026-12-11', 'reportNm': '분배금'}, H).decode('utf-8', 'replace')
-        print('PROBE 종목유형', len(t), clean(t)[:300], file=sys.stderr)
-    except Exception as e:
-        print('PROBE 종목유형 실패', e, file=sys.stderr)
 
+def kind_pages(path, form, size, pages=8):
+    """결과 쪽을 넘기며 모두 (한 쪽 size 줄 · 접수번호가 같은 줄은 하나로)"""
+    out, seen = [], set()
+    for pg in range(1, pages + 1):
+        rows = kind_parse(http_get(KIND + path, dict(form, currentPageSize=str(size), pageIndex=str(pg)),
+                                   {'Referer': KIND + path + '?method=' + ('searchDetailsMain' if 'details' in path else 'searchDisclosureByStockTypeEtf')}).decode('utf-8', 'replace'))
+        for x in rows:
+            if x['acpt'] not in seen:
+                seen.add(x['acpt']); out.append(x)
+        if len(rows) < size:
+            break
+    return out
+
+
+def kind_search(keyword, frm, to, size=100):
+    out = {}
+    for t in KIND_TITLES.get(keyword, (keyword,)):
+        for x in kind_pages('/disclosure/details.do', {
+                'method': 'searchDetailsSub', 'orderMode': '1', 'orderStat': 'D', 'forward': 'details_sub', 'reportNm': re.sub(r'\s', '', t), 'reportNmTemp': t,
+                'fromDate': frm, 'toDate': to, 'marketType': '', 'searchCodeType': '', 'repIsuSrtCd': ''}, size):
+            out[x['acpt']] = x
+    if not out:
+        for x in kind_pages('/disclosure/disclosurebystocktype.do', {
+                'method': 'searchDisclosureByStockTypeEtfSub', 'orderMode': '1', 'orderStat': 'D', 'forward': 'disclosurebystocktype_etf_sub', 'reportNm': keyword,
+                'fromDate': frm, 'toDate': to}, size, 30):
+            out[x['acpt']] = x
+        # 45일(분배락 안내는 10~12일) 동안 한 건도 없는 것은 정상이 아님 — 두 길 모두 0건이면 알림
+        print('KIND 제목 검색 0건(%s %s~%s) — ETF 유형 검색으로 %d건' % (keyword, frm, to, len(out)), file=sys.stderr)
+    return sorted(out.values(), key=lambda x: x['time'], reverse=True)
 
 def kind_rows(acpt):
     v = http_get(KIND + '/common/disclsviewer.do?method=search&acptno=' + acpt).decode('utf-8', 'replace')
@@ -229,9 +224,6 @@ def main():
     for e in data['etfs'].values():                    # 이력의 최근 분배락일 → 기준일 (공시를 못 찾은 종목 표시용)
         e['lastRec'] = dstr(next_bday(ddate(e['h'][0][0]))) if e.get('h') else None
 
-    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
-        try: kind_probe(today)
-        except Exception as e: print('PROBE 실패', e, file=sys.stderr)
     # ③ KIND 확정 공시 (매번) — 새 공시만 내용 읽음, 정정 공시는 나중 것이 우선
     frm, to = dstr(today - datetime.timedelta(days=45)), dstr(today + datetime.timedelta(days=1))   # 월중(15일)·월말 두 주기를 모두 덮음
     seen = set(data['seen'])
