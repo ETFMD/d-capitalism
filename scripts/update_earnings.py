@@ -356,17 +356,43 @@ SECTOR_KO = {'Technology': '기술', 'Health Care': '헬스케어', 'Finance': '
 
 def us_listed():
     """나스닥 스크리너 → 미국 거래소(나스닥·NYSE·AMEX) 상장 기호 {기호: (이름, 섹터, 국가)}"""
-    d = jget('https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=10000&offset=0&download=true', headers={'Accept': 'application/json'})
+    d = jget('https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=10000&offset=0&download=true', headers={'Accept': 'application/json'}, tries=1, timeout=40)
     out = {}
     for r in (d.get('data') or {}).get('rows') or []:
         s = (r.get('symbol') or '').strip().replace('/', '-')
         if s: out[s] = (r.get('name') or '', r.get('sector') or '', r.get('country') or '')
+    if len(out) < 3000: raise RuntimeError('나스닥 스크리너 행 부족 %d' % len(out))
     return out
 
 
-def us_universe():
-    listed = us_listed()
-    if len(listed) < 3000: raise RuntimeError('나스닥 스크리너 행 부족 %d' % len(listed))
+def sec_listed(prev):
+    """나스닥이 답하지 않을 때 — SEC 회사·거래소 목록(company_tickers_exchange.json) → us_listed 와 같은 모양
+    · 2026-12-17 부터 api.nasdaq.com 이 서버 접속에 답하지 않아 미국 상위 100 목록이 옛것에 머묾 → 추가 · 섹터·국가는 직전 자료의 값(새 회사는 빈칸)"""
+    d = jget('https://www.sec.gov/files/company_tickers_exchange.json', headers={'User-Agent': 'research-bot admin@example.com', 'Accept': 'application/json'}, tries=2, timeout=40)
+    i = {k: n for n, k in enumerate(d['fields'])}
+    old = {r['s']: r for r in (prev or {}).get('us') or []}
+    gics = {'정보기술': '기술', '커뮤니케이션': '통신', '임의소비재': '소비재', '경기소비재': '소비재'}      # 지수 분석 자료의 섹터 이름 → 이 화면의 이름
+    seg = {}
+    for k in ('spx', 'ndx'):
+        f = (load(os.path.join(ROOT, 'usidx', k + '_fin.json')) or {}).get('c') or {}
+        c = f.get('c') or []
+        if 'sym' in c and 'seg' in c:
+            seg.update({r[c.index('sym')]: r[c.index('seg')] for r in f.get('r') or []})
+    out = {}
+    for r in d['data']:
+        s = (r[i['ticker']] or '').strip().replace('.', '-').replace('/', '-')
+        if s and r[i['exchange']] in ('Nasdaq', 'NYSE', 'CBOE'):
+            o = old.get(s) or {}
+            g = seg.get(s) or ''
+            out[s] = (o.get('n') or r[i['name']] or '', o.get('sec') or gics.get(g, g), o.get('cty') or '')
+    if len(out) < 3000: raise RuntimeError('SEC 회사 목록 행 부족 %d' % len(out))
+    return out
+
+
+def us_universe(prev=None):
+    try: listed = us_listed()
+    except Exception as e:
+        log('나스닥 스크리너 실패 — SEC 회사 목록으로:', e); listed = sec_listed(prev)
     text = fetch(CMC).decode('utf-8', 'replace')
     rows = []
     for r in csv.DictReader(io.StringIO(text)):
@@ -885,7 +911,7 @@ def build_us(prev_sum, prev_det):
     soxset = set(sox.get('s') or [])
     listed = {}
     try:
-        allrows, listed = us_universe()
+        allrows, listed = us_universe(prev_sum)
     except Exception as e:
         log('미국 목록 실패:', e); allrows = []
     if len(allrows) < 90:

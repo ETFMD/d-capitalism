@@ -32,7 +32,42 @@ def isdate(s):
         return False
 
 
+def funcs():
+    """계산 함수 단독 확인(네트워크 없음) — 나스닥이 답하지 않을 때 야후 실적·예상으로 이어 붙이기 · 접속 차단기"""
+    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'usidx'))
+    import common, consensus as C
+    near = lambda a, b: abs(a - b) < 1e-4
+    old = {'at': 0, 'sym': 'T', 'sur': [['2025-11', '2025-12-17', 4.0, 3.9], ['2026-02', '2026-03-18', 12.2, 9.1], ['2026-05', '2026-06-24', 25.11, 20.6], ['2026-08', '2026-09-30', 33.42, 31.8]],
+           'fq': [['2026-11', 38.4, 40, 37, 9], ['2027-02', 43.0, 44, 42, 9], ['2027-05', 46.0, 47, 45, 9], ['2027-08', 48.0, 50, 46, 9], ['2027-11', 49.0, 50, 46, 9]], 'fy': []}
+    y = {'cur': 'USD', 'sur': [['2026-02', '2026-03-18', 12.2, 9.1], ['2026-05', '2026-06-24', 25.11, 20.6], ['2026-08', '2026-09-30', 33.42, 31.8], ['2026-11', '2026-12-17', 39.93, 38.4]],
+         'tr': {'0q': ['2027-02', 43.6, 44, 43, 27], '+1q': ['2027-05', 47.0, 49, 45, 27], '0y': ['2027-08', 180.4, 190, 162, 30], '+1y': ['2028-08', 206.0, 300, 128, 38]}}
+    m = C.yahoo_merge('T', old, y)
+    ok(m and m['sur'][-1] == ['2026-11', '2026-12-17', 39.93, 38.4] and len(m['sur']) == 5, '새로 발표된 분기를 이어 붙임 %s' % (m and m['sur']))
+    ok(m and [r[:2] for r in m['fq'][:4]] == [['2027-02', 43.6], ['2027-05', 47.0], ['2027-08', 48.0], ['2027-11', 49.0]], '다음 두 분기 = 야후 · 그 뒤 = 지난 나스닥 예상 · 발표된 분기는 뺌 %s' % (m and m['fq']))
+    m = C.yahoo_merge('T', None, y)
+    ok(m and len(m['sur']) == 4 and near(m['fq'][2][1], 180.4 - 39.93 - 43.6 - 47.0) and len(m['fq']) >= 4 and near(sum(r[1] for r in m['fq'][3:7]), 206.0), '지난 자료가 없으면 연간 예상에서 나눔 %s' % (m and m['fq']))
+    ok(C.yahoo_merge('T', dict(old, sur=[[a, b, c * 10, d] for a, b, c, d in old['sur']]), y) is None, '기준이 다르면(액면분할 등) 이어 붙이지 않음')
+    ok(C.yahoo_merge('T', old, None) is None and C.yahoo_merge('T', old, {'cur': 'USD', 'sur': [], 'tr': {}}) is None, '야후 자료가 없으면 지난 자료 그대로')
+    keep, keep_open = common.FLAKY['api.nasdaq.com'], common.urllib.request.urlopen
+    hits = [0]
+
+    def dead(*a, **k):
+        hits[0] += 1
+        raise TimeoutError('x')
+    try:
+        common.FLAKY['api.nasdaq.com'], common.urllib.request.urlopen, common.time.sleep, sl = 0, dead, (lambda s: None), common.time.sleep
+        for _ in range(5):
+            try:
+                common.fetch('https://api.nasdaq.com/api/x')
+            except Exception:
+                pass
+        ok(common.host_down() and hits[0] == 4, '나스닥이 연속 두 번 답하지 않으면 그 실행에서는 더 부르지 않음(요청 %d번)' % hits[0])
+    finally:
+        common.FLAKY['api.nasdaq.com'], common.urllib.request.urlopen, common.time.sleep = keep, keep_open, sl
+
+
 def main():
+    funcs()
     sm = load('summary.json')
     ok(set(sm) >= {'updated', 'fx', 'ndx', 'spx'}, 'summary 키')
     fx = sm.get('fx') or {}
@@ -90,13 +125,24 @@ def main():
             if x['since_q']:
                 p = os.path.join(DIR, 'co', x['sym'] + '.json')
                 ok(os.path.exists(p), '%s 상세 파일 없음 %s' % (e, x['sym']))
+        blank, cmpn, haspq = [], 0, 0
         for x in sorted(rows, key=lambda x: -(x['weight'] or 0))[:60]:    # 기업 상세 마지막 분기 시가총액이 지금 시가총액과 같은 크기(주식 수 단위 오류·한 클래스만 — 2026-11 맥도날드 2억 달러 같은 것)
             p = os.path.join(DIR, 'co', x['sym'] + '.json')
             if x['cur'] != 'USD' or not x['mcap_usd'] or not os.path.exists(p):
                 continue
-            q = [dict(zip(PCOLS, r)) for r in load('co/' + x['sym'] + '.json')['q']['r']]
-            m = [r for r in q if r['mcap']]
-            ok(m and 0.4 <= m[-1]['mcap'] / x['mcap_usd'] <= 2.5, '%s %s 상세 마지막 시가총액 %s vs 지금 %s' % (e, x['sym'], m[-1]['mcap'] if m else None, x['mcap_usd']))
+            co = load('co/' + x['sym'] + '.json')
+            q = [dict(zip(PCOLS, r)) for r in co['q']['r']]
+            haspq += 'pq' in co
+            if q and co.get('pq') and x['px']:                              # 주식 수끼리 견줌 — 주가가 크게 움직인 회사(2026-12 샌디스크 분기 말 뒤 -60%)를 오류로 잡지 않게
+                if q[-1]['mcap'] is None:
+                    blank.append(x['sym'])
+                    continue
+                cmpn += 1
+                k = (q[-1]['mcap'] / co['pq']) / (x['mcap_usd'] / x['px'])
+                ok(0.39 <= k <= 2.55, '%s %s 상세 마지막 주식 수가 지금의 %.2f배 (시가총액 %s vs %s)' % (e, x['sym'], k, q[-1]['mcap'], x['mcap_usd']))
+        ok(not haspq or cmpn >= 40, '%s 주식 수를 견준 큰 기업 %d곳(40곳 이상이어야 함)' % (e, cmpn))
+        ok(len(blank) <= 3, '%s 상세 마지막 분기 시가총액이 빈 큰 기업 %s' % (e, blank))
+        WARN.extend('%s %s 마지막 분기 시가총액 빈 칸' % (e, b) for b in blank)
         top = sorted(rows, key=lambda x: -(x['weight'] or 0))[:10]
         ok(all(x['last_q'] and x['last_q'] >= (dt.date.fromisoformat(s['date']) - dt.timedelta(days=200)).isoformat() for x in top if x['sym'] not in ('ASML', 'PDD', 'SPCX')),
            '%s 비중 상위 10종목 최근 분기 %s' % (e, [(x['sym'], x['last_q']) for x in top]))

@@ -331,7 +331,8 @@ function bdays(from, n, skip) { const out = []; let t = Date.parse(from + 'T12:0
   const Rbig = MHV.run(Object.assign({}, c72, { big: 30 }), SX, Object.assign({}, base, { rej: { mode: 'skip', cap: 1.2 } }));
   check('시가 없음 + 상단 매수선 +30% → 전날 종가 기준으로도 늘 한도 초과 (구조적 거부)', Rbig.rj.days > 100 && Rbig.rj.rows >= Rbig.rj.days, JSON.stringify(Rbig.rj));
   /* 시가를 만들어 넣은 자료: 어떤 날은 '시가 = 종가 ÷ 1.15'(그 종가가 전날 × 1.08 아래인 날 → 한도 = 종가 × 1.0435 < 상단 매수선, 그리고 종가 ≤ 한도) */
-  const o = SX.c.map((c, i) => i && i % 3 === 0 && c < SX.c[i - 1] * 1.08 ? c / 1.15 : i ? SX.c[i - 1] : c), D2 = Object.assign({}, SX, { o });
+  /* 하루에 +20% 넘게 오른 날(예: 2025-04-09)은 시가 = 전날 종가면 한도 < 종가가 되어 '종가가 늘 한도 아래'라는 전제가 깨짐 → 그런 날도 시가 = 종가 ÷ 1.15 (새 급등일이 들어와도 성립) */
+  const o = SX.c.map((c, i) => i && ((i % 3 === 0 && c < SX.c[i - 1] * 1.08) || c > SX.c[i - 1] * 1.199) ? c / 1.15 : i ? SX.c[i - 1] : c), D2 = Object.assign({}, SX, { o });
   const nTrig = o.filter((x, i) => i && i % 3 === 0 && SX.c[i] < SX.c[i - 1] * 1.08).length;
   const Rc = MHV.run(c72, D2, Object.assign({}, base, { rej: { mode: 'clamp', cap: 1.2 } })), Rs = MHV.run(c72, D2, Object.assign({}, base, { rej: { mode: 'skip', cap: 1.2 } }));
   check('clamp: 종가가 늘 한도 아래인 자료 → 거부는 있어도(' + Rc.rj.days + '일) 결과는 반영 안 함과 날마다 같음 · miss 0', Rc.rj.days > 50 && Rc.rj.miss === 0 && same(Rc, R0), JSON.stringify(Rc.rj));

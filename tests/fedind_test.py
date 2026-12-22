@@ -32,6 +32,23 @@ ok(U.parse_bea_line('DPCERG,1959M01,"16.153"', ('DPCERG', 'DPCCRG')) == ('DPCERG
 dx = ('<r539cyNational><week><weekEnded>11/28/2026</weekEnded><InitialClaims><NSA>230,000</NSA><SF>100</SF><SA>215,000</SA><SA4WK>212,250</SA4WK></InitialClaims>'
       '<ContinuedClaims><SA>1,900,000</SA></ContinuedClaims></week><week><weekEnded>12/05/2026</weekEnded><InitialClaims><NSA>&#160;</NSA><SA>&#160;</SA><SA4WK>&#160;</SA4WK></InitialClaims></week></r539cyNational>')
 ok(U.parse_dol(dx) == {'2026-11-28': [215.0, 212.25]}, '노동부 청구 XML 읽기 (계절조정·4주 평균 · 아직 없는 주 뺌 · 계속 청구와 헷갈리지 않음)', U.parse_dol(dx))
+ok(U.parse_fred_claims('observation_date,ICSA,IC4WSA\n2026-12-05,201000,199250\n2026-12-12,198000,.\n') == {'2026-12-05': [201.0, 199.25], '2026-12-12': [198.0, None]}, 'FRED 실업수당 청구 CSV 읽기(노동부가 막힐 때)')
+_dd, _gg = U.dol_direct, U.get
+def _boom(*a): raise RuntimeError('403')
+import datetime as _dt
+_wk = [(_dt.date(2025, 12, 6) + _dt.timedelta(days=7 * i)).isoformat() for i in range(54)]
+_csv = 'observation_date,ICSA,IC4WSA\n' + ''.join('%s,%d,%d\n' % (w, 200000 + i * 100, 200000) for i, w in enumerate(_wk))
+try:
+    U.dol_direct, U.get = _boom, lambda *a, **k: _csv
+    _raw = {'dol': {w: [200.0 + i * 0.1, 200.0] for i, w in enumerate(_wk[:50])}}
+    U.dol_update(_raw, 2026)
+    ok(len(_raw['dol']) == 54 and _raw['dol'][_wk[-1]] == [205.3, 200.0], '노동부가 막히면 FRED 로 뒤 주를 이음', list(_raw['dol'].items())[-1])
+    _bad = {'dol': {('%d-01-%02d' % (y, d)): [999.0, 999.0] for y in range(1900, 1905) for d in range(1, 29)}}
+    _bad['dol'].update({w: [900.0, 900.0] for w in _wk[:50]})
+    try: U.dol_update(_bad, 2026); ok(False, '겹치는 주가 크게 다르면 쓰지 않음')
+    except ValueError: ok(True, '겹치는 주가 크게 다르면 쓰지 않음')
+finally:
+    U.dol_direct, U.get = _dd, _gg
 ut = U.parse_ust('Date,"3 Mo","2 Yr","5 Yr"\n12/03/2026,4.3,4.86,4.92\n12/02/2026,4.3,N/A,4.91\n', ['2 Yr', '5 Yr'])
 ok(ut == {'2 Yr': {'2026-12-03': 4.86}, '5 Yr': {'2026-12-03': 4.92, '2026-12-02': 4.91}}, '재무부 금리 CSV 읽기 (빈 값 뺌)', ut)
 ok(U.parse_ust('Date,"5 YR","10 YR"\n01/02/2003,1.75,2.4\n', ['5 Yr'])['5 Yr'] == {'2003-01-02': 1.75}, '재무부 실질 금리 열 이름 대소문자')

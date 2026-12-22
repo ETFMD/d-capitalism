@@ -153,7 +153,16 @@ def derive(cur, Q, A, px, sym):
     """px: 실제 종가 함수(날짜 → 달러) · 기간 표 줄 만들기"""
     mult = ADR.get(sym or '', 1.0) * SHARE_MULT.get(sym or '', 1.0)   # 버크셔 B주: 주식 수(A주 환산) × 1,500
 
+    def near_dups(store):
+        """끝 날짜가 60일 안에 붙은 두 줄 = 한 기간을 상장일 앞뒤로 나눠 적은 것 등(메드라인 2025-12-16 순이익만 · 2025-12-31 전체) → 매출이 있는 줄(둘 다 있으면 뒤 줄)만"""
+        ks, drop = sorted(store), set()
+        for a, b in zip(ks, ks[1:]):
+            if days(a, b) < 60 and a not in drop:
+                drop.add(b if store[a].get('rev') is not None and store[b].get('rev') is None else a)
+        return {k: v for k, v in store.items() if k not in drop}
+
     def build(store, ttm_mode):
+        store = near_dups(store)
         ks = sorted(store)
         out = []
 

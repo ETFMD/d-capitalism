@@ -88,15 +88,10 @@ def run(today=None, write=True):
     tick = jload(rpath('tick.json'))
     cm = jload(rpath('cikmap.json'))
     t2c, c2t = CK.ticker_maps()
-    S = current.screener()
-    try:
-        G = current.gics()
-    except Exception as e:
-        log('위키 GICS 실패 — 나스닥 섹터로', e)
-        G = {}
+    G = current.gics()
     KO = ko_names()
 
-    # ── 지금 바구니 (SPY 운용사 · QQQ 구성 + N-PORT) ──
+    # ── 지금 바구니 (SPY·QQQ 운용사 보유 내역 — QQQ 를 못 받으면 구성 종목 + N-PORT) ──
     spyn = current.spy_now()
     lastq = [h for h in H['qqq'] if h['form'] == 'NPORT-P'][-1]
 
@@ -126,6 +121,7 @@ def run(today=None, write=True):
                 cm[c]['cur'] = k
     H2 = {'qqq': [h for h in H['qqq']] + [qqqn], 'spy': [h for h in H['spy']] + [spyn]}
     cur_syms = {r['tick'] for s in (spyn, qqqn) for r in s['rows']}
+    S = current.screener(cur_syms)
 
     # ── 가격: 지금 구성 종목·ETF 는 새로(최근 45일 이어 붙임) · 나머지(옛 종목)는 보관본 ──
     from concurrent.futures import ThreadPoolExecutor
@@ -350,6 +346,12 @@ def company(t, c, cmc, p, co, ns, S, hint=None, today=None):
         else:                                                           # 표지 주식 수 없음 → 나스닥 시가총액(회사 전체)
             mc_now = scr
     out['mcap_usd'] = R(mc_now, 0)
+    pq = p.at(lq['end'], 7) if lq.get('end') else None                 # 마지막 분기 말 종가(오늘 주식 기준 = 그 뒤 분할 반영)
+    if pq and mc_now and pr and lq.get('mcap') and out['cur'] == 'USD':
+        k = (lq['mcap'] / pq) / (mc_now / pr)                          # 주가 움직임을 뺀 주식 수 비율
+        if not 0.4 <= k <= 2.5:                                         # 주식 수가 틀린 분기 칸은 비움(한 곳 때문에 전체 갱신이 멈추지 않게)
+            log('마지막 분기 주식 수 이상 — 시가총액·PBR·배당 칸 비움', t, lq['end'], round(k, 3))
+            lq['mcap'] = lq['pbr'] = lq['dy'] = None
     fxn = 1.0 if (cur or 'USD') == 'USD' else (calc.fx_at(cur, dt.date.today().isoformat()) or None)
     mcl = mc_now * fxn if mc_now and fxn else None                     # 재무 통화 기준
     ni = lq.get('ni_ttm')
@@ -373,7 +375,7 @@ def company(t, c, cmc, p, co, ns, S, hint=None, today=None):
         if mi(y) > mi(lq['end']) + 1:                                 # 나스닥 분기 이름(끝 달)이 마지막 공시 분기보다 2달 넘게 뒤 = 다음 분기
             out['pend'] = rd                                            # 실적은 발표했지만 SEC 재무(10-Q) 아직 없음
     cols = PCOLS
-    out['_detail'] = {'sym': t, 'cur': out['cur'], 'q': {'c': cols, 'r': [rowv(r, cols) for r in qr]}, 'a': {'c': cols, 'r': [rowv(r, cols) for r in ar]}}
+    out['_detail'] = {'sym': t, 'cur': out['cur'], 'pq': R(pq, 4), 'q': {'c': cols, 'r': [rowv(r, cols) for r in qr]}, 'a': {'c': cols, 'r': [rowv(r, cols) for r in ar]}}
     return out
 
 

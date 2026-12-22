@@ -36,6 +36,10 @@ const GOLD = [
 let n = 0, bad = 0;
 const fail = (m) => { bad++; console.log('FAIL ' + m); };
 const close = (a, b, tol) => (a == null || b == null ? a === b : Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b)));
+// 저장된 표와 다시 계산한 값 견줌: 분배락일마다(분기 1번) 야후 수정주가의 과거 전체가 새 배율로 다시 매겨지며 천만분의 1쯤 반올림 차이가 생기고,
+// 1971년부터 3배로 굴린 끝 금액에서는 십만분의 1까지 커짐(2026-12-16~23 검사 실패의 원인 — 계산은 같음) → 상대 오차 3e-5 또는 마지막 자리 하나까지 같은 값
+const lastPlace = (v) => { const m = String(v).match(/\.(\d+)$/); return m ? Math.pow(10, -m[1].length) : 0; };
+const sameTbl = (v, r) => (typeof v === 'number' && typeof r === 'number' ? Math.abs(v - r) <= Math.max(3e-5 * Math.abs(r), 1.01 * Math.max(lastPlace(v), lastPlace(r))) : v === r);
 for (const g of GOLD) {
   // 기준값은 거래 비용 기본값이 0.02% 이던 때 계산 — 2026-12-04 기본값이 0.1% 로 바뀌어(사용자 결정 · 엔진은 그대로) 9sig·SMA 는 비용을 적지 않은 조건도 0.02% 로 고정
   SG.saved = g.cfgs.map(([t, p], k) => ({ id: 'g' + k, type: t, name: t + k, params: MG.ssCleanParams(t, Object.assign(MG.ssDefaults(t), t === '9sig' || t === 'sma' ? { cost: '0.02' } : {}, p)), color: '#ffffff', hidden: false }));
@@ -76,7 +80,7 @@ for (const kind of ['9sig', 'sma']) {
     D.keys.forEach((k, j) => { p[k] = String(r[D.cols.length + j]); });
     const st = F.staticMetrics(kind, M.ssCleanParams(kind, p), t.e, t.from);
     n++;
-    const same = st.every((v, j) => (typeof v === 'number' ? close(v, r[j], 1e-9) : v === r[j]));
+    const same = st.every((v, j) => sameTbl(v, r[j]));
     if (!same) fail(kind + ' ' + t.key + ': 다시 계산한 맞춘 구간 지표가 다름 ' + JSON.stringify(st) + ' ≠ ' + JSON.stringify(r.slice(0, st.length)));
   }
 }
@@ -101,7 +105,7 @@ for (const kind of ['9sig', 'sma']) {
     D.keys.forEach((k, j) => { p[k] = String(r[D.cols.length + j]); });
     const q = M.ssCleanParams('sma', p), on = F.run('sma', q, t.e, F.X_FIT).s, of = F.run('sma', Object.assign({}, q, { tax: '0', wht: '0' }), t.e, F.X_FIT).s;
     n++;
-    if (Math.round(on.end) !== r[0] || !(on.end < of.end * 0.9)) fail('탐색기 SMA ' + t.key + ': 세금 켠 끝 금액 ' + Math.round(on.end) + '(표 ' + r[0] + ') · 끈 것 ' + Math.round(of.end) + ' — 세금이 결과를 충분히 줄이지 않음');
+    if (!sameTbl(Math.round(on.end), r[0]) || !(on.end < of.end * 0.9)) fail('탐색기 SMA ' + t.key + ': 세금 켠 끝 금액 ' + Math.round(on.end) + '(표 ' + r[0] + ') · 끈 것 ' + Math.round(of.end) + ' — 세금이 결과를 충분히 줄이지 않음');
     const bhOn = F.run('bh', { ul: q.ul, tax: '22', wht: '15' }, t.e, F.X_FIT).s.cagr, bhOff = F.run('bh', { ul: q.ul }, t.e, F.X_FIT).s.cagr;
     n++;
     if (!(bhOn < bhOff)) fail('탐색기: 그냥 보유 ' + q.ul + ' ' + t.key + ' 원천징수 뗀 연평균 ' + bhOn + ' 이 안 뗀 것 ' + bhOff + ' 보다 작지 않음');
@@ -119,7 +123,7 @@ for (const kind of ['9sig', 'sma']) {
     D.keys.forEach((k, j) => { p[k] = String(r[D.cols.length + j]); });
     const st = F.staticMetrics('sma', M.ssCleanParams('sma', p), t.e, t.from);
     n++;
-    if (!st.every((v, j) => (typeof v === 'number' ? close(v, r[j], 1e-9) : v === r[j]))) fail('탐색기 SMA ' + t.key + ' ' + nm + ' 행 다시 계산이 다름 ' + JSON.stringify(st) + ' ≠ ' + JSON.stringify(r.slice(0, st.length)));
+    if (!st.every((v, j) => sameTbl(v, r[j]))) fail('탐색기 SMA ' + t.key + ' ' + nm + ' 행 다시 계산이 다름 ' + JSON.stringify(st) + ' ≠ ' + JSON.stringify(r.slice(0, st.length)));
   }
   // 평가액이 0 아래(못 낸 양도세 빚이 남은 돈보다 많음)일 때 — 연평균 −100% · 낙폭 100% (예전: 연평균 0% · 그날을 건너뛰어 낙폭이 작게)
   //  · 빚이 없는데 0 인 날(그 종목 가격이 아직 없음)은 예전처럼 건너뜀 — 가짜 100% 낙폭이 생기지 않게
@@ -235,7 +239,7 @@ for (const kind of ['9sig', 'sma']) {
         if (!r) continue;
         const got = F.run(e.preset.type, M.ssCleanParams(e.preset.type, Object.assign(M.ssDefaults(e.preset.type), pp)), t.e, F.X_FIT).s;
         n++; same++;
-        if (+got.cagr.toFixed(4) !== r[D.cols.indexOf('cagr')] || Math.round(got.end) !== r[0]) fail('라이브러리 #' + e.n + ' 써 보기 숫자가 탐색기 ' + t.key + ' 표와 다름: ' + got.cagr.toFixed(4) + ' · ' + Math.round(got.end) + ' ≠ ' + r[D.cols.indexOf('cagr')] + ' · ' + r[0]);
+        if (!sameTbl(+got.cagr.toFixed(4), r[D.cols.indexOf('cagr')]) || !sameTbl(Math.round(got.end), r[0])) fail('라이브러리 #' + e.n + ' 써 보기 숫자가 탐색기 ' + t.key + ' 표와 다름: ' + got.cagr.toFixed(4) + ' · ' + Math.round(got.end) + ' ≠ ' + r[D.cols.indexOf('cagr')] + ' · ' + r[0]);
         break;
       }
     }

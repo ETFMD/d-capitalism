@@ -10,7 +10,7 @@
       - 물가 CPI·근원 CPI, 실업률, 비농업 일자리, 평균 시간당 임금, 구인 건수(JOLTS)·실업자 수 ... 미국 노동통계국(BLS) API v1
         (CPI 전년 대비는 BLS 발표·언론 숫자처럼 계절조정 전 지수 · 3개월 연율은 계절조정 지수)
       - PCE·근원 PCE 물가지수, 실질 GDP 성장률 ... 미국 경제분석국(BEA) NIPA 원본 파일(바뀐 날만 받음)
-      - 신규 실업수당 청구(계절조정·4주 평균) ... 미국 노동부(DOL) 주간 청구 자료
+      - 신규 실업수당 청구(계절조정·4주 평균) ... 미국 노동부(DOL) 주간 청구 자료 (막히면 같은 자료를 싣는 FRED ICSA·IC4WSA)
       - 2년 국채 금리 · 5년 기대 인플레이션(5년 명목 − 5년 물가연동국채 실질 금리 = BEI) ... 미국 재무부 일별 금리
       - 1년 기대 인플레이션 ... 미시간대 소비자 조사
       - 삼의 법칙 경기침체 지표 ... 위 실업률로 계산
@@ -213,7 +213,35 @@ def parse_dol(x):
     return out
 
 
+FRED_CSV = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA,IC4WSA&cosd=%s'
+UA_FRED = 'd-capitalism-data/1.0 (+https://d-capitalism.com/)'      # FRED 는 브라우저 흉내 이름이면 답하지 않고, 누구인지 밝히면 줌(투자전략 시뮬레이터 NFCI 와 같은 이름)
+
+
+def parse_fred_claims(text):
+    """FRED CSV(observation_date,ICSA,IC4WSA — 명) → {날: [천 명, 4주 평균 천 명]}"""
+    out = {}
+    for r in csv.reader(io.StringIO(text)):
+        if len(r) >= 3 and re.match(r'^\d{4}-\d{2}-\d{2}$', r[0]) and re.match(r'^\d+(\.\d+)?$', r[1]):
+            out[r[0]] = [round(float(r[1]) / 1000, 1), round(float(r[2]) / 1000, 2) if re.match(r'^\d+(\.\d+)?$', r[2]) else None]
+    return out
+
+
 def dol_update(raw, year):
+    """노동부 원본 → 막히면(2026-11-26 부터 서버 접속을 403 으로 거절해 11-14 주에서 멈춤) 같은 자료를 싣는 FRED"""
+    try:
+        return dol_direct(raw, year)
+    except Exception as e:
+        log('노동부 실패 — FRED(ICSA·IC4WSA)로', str(e)[:120])
+    have = raw.setdefault('dol', {})
+    got = parse_fred_claims(get(FRED_CSV % ('%d-01-01' % (year - 1)), ua=UA_FRED, timeout=60))
+    both = [k for k in got if k in have]
+    off = [k for k in both if abs(got[k][0] / have[k][0] - 1) > 0.1]       # 계절조정 개정은 몇 % 안
+    if len(got) < 40 or (len(have) > 100 and (len(both) < 20 or len(off) > len(both) * 0.1)):
+        raise ValueError('FRED 청구 자료 이상 (%d주 · 겹침 %d · 다름 %d)' % (len(got), len(both), len(off)))
+    have.update(got)
+
+
+def dol_direct(raw, year):
     have = raw.setdefault('dol', {})
     y0 = 2000 if len(have) < 1000 else year - 1
     for i in range(3):           # 노동부 서버가 가끔 빈 응답을 줌(2026-12 '데이터베이스 기술 문제' 공지) → 몇 번 다시

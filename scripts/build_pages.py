@@ -22,6 +22,20 @@ import social as SO        # 하단 공식 SNS 바로가기 [SNS-LINKS] (routes.
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(ROOT, 'src', 'index.html')
 CFG = json.load(open(os.path.join(ROOT, 'scripts', 'routes.json'), encoding='utf-8'))
+
+
+def year_roll(r, y):
+    """routes.json "yearTo": 2027 = 그 해 요율까지 들어 있어 새해에 저절로 바뀌는 계산기(연봉 실수령액·건강보험료 — [FC-ENGINE] INS_Y 표) → 제목·설명의 2026 도 그 해로
+    (빌드가 평일마다 돌아 새해 첫 빌드에서 바뀜 · 표에 다음 해 줄을 더하면 yearTo 도 올림)"""
+    if r.get('yearTo') and y > 2026:
+        for k in ('title', 'share', 'desc'):
+            if r.get(k):
+                r[k] = r[k].replace('2026', str(min(y, r['yearTo'])))
+    return r
+
+
+for _r in CFG['routes']:
+    year_roll(_r, (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).year)
 BEGIN, END = '<!--SEO:BEGIN-->', '<!--SEO:END-->'
 
 

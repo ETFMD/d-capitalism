@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """[USIDX] 나스닥 애널리스트 자료 — 최근 4개 분기 실제 조정 EPS(발표일 포함) · 다음 분기들·연도 예상 EPS(컨센서스)
 · RAW/ns/<티커>.json = {at, sur: [[분기 끝 'YYYY-MM', 발표일, 실제 EPS, 예상 EPS]], fq: [['YYYY-MM', 예상, 최고, 최저, 애널리스트 수]], fy: [['YYYY-MM', 예상, 수]]}
+· 나스닥이 답하지 않으면(2026-12-17 무렵부터 클라우드 서버 접속에 답이 없음) 야후 실적·예상으로 이어 붙임 — 겹치는 분기가 같은 기준일 때만(yahoo_merge)
 · 조정 EPS(회사 발표 기준) — 회계(GAAP) EPS 와 다름 → calc.py 가 최근 4개 분기 '회계 ÷ 조정' 비율로 회계 기준으로 바꿔 씀
   python3 scripts/usidx/consensus.py AAPL MSFT"""
-import datetime as dt, os, sys, time
+import datetime as dt, json, os, sys, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import jfetch, jload, jsave, rpath, log   # noqa: E402
+from common import _Y, host_down, jfetch, jload, jsave, rpath, log, yahoo_json   # noqa: E402
 
 HDR = {'Accept': 'application/json, text/plain, */*', 'Origin': 'https://www.nasdaq.com', 'Referer': 'https://www.nasdaq.com/'}
 MON = {m: i + 1 for i, m in enumerate('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split())}
@@ -49,6 +50,98 @@ def clean(o):
     return o
 
 
+mi = lambda s: int(s[:4]) * 12 + int(s[5:7]) - 1                     # 'YYYY-MM' → 달 번호
+ym_of = lambda n: '%04d-%02d' % (n // 12, n % 12 + 1)
+
+
+def yahoo(sym):
+    """야후 quoteSummary → {sur: [[분기, 발표일, 실제, 예상]], tr: {'0q': [분기, 평균, 최고, 최저, 수], …}} (달러가 아니면 그날 환율로 달러)"""
+    import calc
+    try:
+        d = yahoo_json('https://query1.finance.yahoo.com/v10/finance/quoteSummary/%s?modules=earnings,earningsTrend' % urllib.parse.quote(sym))
+    except Exception as e:
+        if _Y['bad'] <= 3:
+            log('야후 실적·예상 실패', sym, e)
+        return None
+    r = ((d.get('quoteSummary') or {}).get('result') or [None])[0] or {}
+    raw = lambda o, k: ((o or {}).get(k) or {}).get('raw')
+    fmt = lambda o, k: ((o or {}).get(k) or {}).get('fmt')
+    today = dt.date.today().isoformat()
+    tr, cur = {}, None
+    for t in (r.get('earningsTrend') or {}).get('trend') or []:
+        e = t.get('earningsEstimate') or {}
+        if t.get('period') in ('0q', '+1q', '0y', '+1y') and t.get('endDate') and raw(e, 'avg') is not None:
+            cur = cur or e.get('earningsCurrency')
+            tr[t['period']] = [t['endDate'][:7], raw(e, 'avg'), raw(e, 'high'), raw(e, 'low'), raw(e, 'numberOfAnalysts')]
+    ec = (r.get('earnings') or {})
+    cur = cur or ec.get('financialCurrency') or 'USD'
+    fx = lambda day: 1.0 if cur == 'USD' else calc.fx_at(cur, day)
+    sur = []
+    for x in (ec.get('earningsChart') or {}).get('quarterly') or []:
+        q, day, a = fmt(x, 'periodEndDate'), fmt(x, 'reportedDate'), raw(x, 'actual')
+        if q and day and a is not None and q < day <= today:
+            f = fx(day)
+            if not f:
+                return None
+            es = raw(x, 'estimate')
+            sur.append([q[:7], day, round(a / f, 4), round(es / f, 4) if es is not None else None])
+    f = fx(today)
+    if not f:
+        return None
+    return {'sur': sorted(sur), 'cur': cur, 'tr': {k: [v[0]] + [round(z / f, 5) if z is not None else None for z in v[1:4]] + [v[4]] for k, v in tr.items()}}
+
+
+def yahoo_merge(sym, old, y):
+    """지난 나스닥 자료(없으면 None) + 야후 → 같은 모양의 새 자료 · 기준이 다르면(겹치는 분기가 안 맞음) None
+    · 실제: 지난 자료 뒤로 새로 발표된 분기만 이어 붙임
+    · 예상: 다음 두 분기 = 야후 · 그 뒤 두 분기 = 지난 나스닥 분기 예상, 없으면 야후 연간 예상에서 아는 분기를 뺀 나머지를 지난해 같은 분기 비율로 나눔"""
+    if not y or not y['sur']:
+        return None
+    osur = (old or {}).get('sur') or []
+    if osur:
+        n = bad = 0
+        tol = 0.0105 if y['cur'] == 'USD' else None
+        for q, _, a, _ in y['sur']:
+            m = next((x for x in osur if abs(mi(x[0]) - mi(q)) <= 1), None)
+            if m:
+                n += 1
+                bad += abs(m[2] - a) > (tol if tol else max(0.02, 0.05 * abs(m[2])))
+        if n < 2 or bad * 2 >= n:
+            return None
+        sur = osur + [x for x in y['sur'] if mi(x[0]) >= mi(osur[-1][0]) + 2]
+    else:
+        sur = list(y['sur'])
+    last = mi(sur[-1][0])
+    fut, tr = {}, y['tr']
+    for r in (old or {}).get('fq') or []:
+        if mi(r[0]) >= last + 2:
+            fut[mi(r[0])] = list(r)
+    at = lambda m, k: next((m[z] for z in (k, k - 1, k + 1) if z in m), None)
+    for p in ('0q', '+1q'):
+        if p in tr and mi(tr[p][0]) >= last + 2:
+            for z in [z for z in fut if abs(z - mi(tr[p][0])) <= 1]:
+                del fut[z]
+            fut[mi(tr[p][0])] = list(tr[p])
+    act = {mi(x[0]): x[2] for x in sur}
+    for p in ('0y', '+1y'):
+        if p not in tr:
+            continue
+        fy = mi(tr[p][0])
+        qs = [fy - 9, fy - 6, fy - 3, fy]
+        val = [at(act, q) if at(act, q) is not None else (at(fut, q) or [None, None])[1] for q in qs]
+        miss = [q for q, v in zip(qs, val) if v is None and q >= last + 2]
+        if not miss or sum(v is None for v in val) != len(miss):
+            continue
+        rest = tr[p][1] - sum(v for v in val if v is not None)
+        w = [at(act, q - 12) if at(act, q - 12) is not None else (at(fut, q - 12) or [None, None])[1] for q in miss]
+        w = w if all(v is not None and v > 0 for v in w) and rest > 0 else [1.0] * len(miss)
+        for q, k in zip(miss, w):
+            fut[q] = [ym_of(q), round(rest * k / sum(w), 5), None, None, None]
+    fq = [fut[k] for k in sorted(fut)][:8]
+    fy = [[tr[p][0], tr[p][1], tr[p][4]] for p in ('0y', '+1y') if p in tr] or (old or {}).get('fy') or []
+    return {'at': time.time(), 'sym': sym, 'src': 'yahoo', 'sur': sur[-8:], 'fq': fq, 'fy': fy}
+
+
 def get(sym, max_age=20 * 3600):
     p = rpath('ns', sym + '.json')
     o = jload(p)
@@ -59,8 +152,13 @@ def get(sym, max_age=20 * 3600):
         a = (jfetch('https://api.nasdaq.com/api/company/%s/earnings-surprise' % s, 'web', headers=HDR, tries=3, timeout=25) or {}).get('data') or {}
         b = (jfetch('https://api.nasdaq.com/api/analyst/%s/earnings-forecast' % s, 'web', headers=HDR, tries=3, timeout=25) or {}).get('data') or {}
     except Exception as e:
-        log('나스닥 실패', sym, e)
-        return clean(o)     # 실패하면 지난 자료 그대로
+        if not host_down():
+            log('나스닥 실패', sym, e)
+        n = yahoo_merge(sym, o, yahoo(sym))
+        if n:
+            jsave(p, n)
+            return clean(n)
+        return clean(o)     # 야후도 못 받거나 기준이 다르면 지난 자료 그대로
     sur = []
     for r in ((a.get('earningsSurpriseTable') or {}).get('rows') or []):
         q, d, e = ym(r.get('fiscalQtrEnd') or ''), r.get('dateReported') or '', _f(r.get('eps'))
@@ -85,10 +183,12 @@ def get_all(syms, max_age=20 * 3600, workers=4):
     with ThreadPoolExecutor(workers) as ex:
         for s, o in zip(syms, ex.map(lambda s: get(s, max_age), syms)):
             out[s] = o
+    n = sum(1 for o in out.values() if o and o.get('src') == 'yahoo')
+    if n:
+        log('나스닥 대신 야후 실적·예상으로 이은 종목', n, '/', len(syms), '· 못 이은 종목', [s for s in syms if not out[s] or out[s].get('src') != 'yahoo' and host_down()][:20])
     return out
 
 
 if __name__ == '__main__':
-    import json
     for s in sys.argv[1:]:
         print(json.dumps(get(s, 0), ensure_ascii=False))

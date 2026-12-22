@@ -89,7 +89,7 @@ def main():
     t2c, _ = CK.ticker_maps(refresh=not (new_hold or new_ftd))
     track = set(fund.all_ciks(cm))
     try:
-        cur_ticks = {r['tick'] for r in current.spy_now()['rows']} | {x[0] for x in current.ndx_now()[1]}
+        cur_ticks = {r['tick'] for r in current.spy_now()['rows']} | current.ndx_members()
         track |= {t2c[t] for t in cur_ticks if t in t2c}
     except Exception as e:
         log('지금 바구니 목록 실패(재무 대상은 보유 내역 기준만)', e)

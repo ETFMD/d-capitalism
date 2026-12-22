@@ -104,11 +104,11 @@ def series(res, use_adj, lo=None, hi=None):
     return s, c, a, rmt
 
 
-def get_text(url, tries=3, timeout=30):
+def get_text(url, tries=3, timeout=30, ua=None):
     err = None
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            req = urllib.request.Request(url, headers={'User-Agent': ua or UA})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read().decode('utf-8', errors='ignore')
         except Exception as e:
@@ -142,7 +142,8 @@ def fx_from_fred():
     """FRED EXKOUS — 원달러 월평균 (1981~)"""
     out = {}
     try:
-        for line in get_text('https://fred.stlouisfed.org/graph/fredgraph.csv?id=EXKOUS', timeout=90).splitlines()[1:]:
+        for line in get_text('https://fred.stlouisfed.org/graph/fredgraph.csv?id=EXKOUS', timeout=60,
+                             ua='d-capitalism-data/1.0 (+https://d-capitalism.com/)').splitlines()[1:]:   # FRED 는 브라우저 흉내 이름이면 답하지 않음
             d, v = line.split(',')
             if v and v != '.':
                 out[int(d[:4]) * 12 + int(d[5:7]) - 1] = float(v)

@@ -5,14 +5,22 @@
 · OUT = 게시 자료 data/usidx/ (저장소)
 · User-Agent 에 사용자 이메일을 넣지 않음 — SEC 는 'research-bot admin@example.com', 야후·나스닥은 일반 브라우저 문자열
 · SEC 는 초당 10회 제한 → 요청 사이 0.12초 이상"""
-import datetime as dt, gzip, json, os, sys, time, urllib.error, urllib.request
+import datetime as dt, gzip, json, os, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 OUT = os.path.join(ROOT, 'data', 'usidx')
 RAW = os.environ.get('USIDX_RAW') or os.path.join(os.path.expanduser('~'), '.cache', 'usidx')
 SEC_UA = 'research-bot admin@example.com'
 WEB_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+WIKI_UA = 'd-capitalism-data/1.0 (https://d-capitalism.com/about/)'   # 위키미디어 봇 규칙: 누구인지·연락처(사이트)를 밝힌 문자열 — 브라우저 흉내 문자열은 429 로 막힘(2026-12)
 _last = {'sec': 0.0, 'web': 0.0}
+# 클라우드 서버의 요청을 통째로 막는 때가 있는 서버(나스닥 — 2026-12-17 무렵부터 답을 안 하고 시간만 끎) → 연속 2번 못 받으면 이번 실행에서는 더 부르지 않음
+#   (종목 500개 × 2 × 3번 × 25초를 기다리다 작업이 제한 시간을 넘기지 않게 · 부르는 쪽은 다른 출처나 지난 자료로 넘어감)
+FLAKY = {'api.nasdaq.com': 0}
+
+
+def host_down(h='api.nasdaq.com'):
+    return FLAKY.get(h, 0) >= 2
 
 
 def log(*a):
@@ -27,6 +35,11 @@ def fetch(url, kind='web', headers=None, tries=4, timeout=40):
         h['Host'] = urllib.request.urlparse(url).netloc
     h.update(headers or {})
     err = None
+    host = urllib.request.urlparse(url).netloc
+    if host in FLAKY:
+        if host_down(host):
+            raise OSError('%s 응답 없음 — 이번 실행에서는 건너뜀' % host)
+        tries, timeout = min(tries, 2), min(timeout, 20)
     for i in range(tries):
         w = _last[kind] + gap - time.time()
         if w > 0:
@@ -37,6 +50,8 @@ def fetch(url, kind='web', headers=None, tries=4, timeout=40):
                 b = r.read()
                 if r.headers.get('Content-Encoding') == 'gzip':
                     b = gzip.decompress(b)
+                if host in FLAKY:
+                    FLAKY[host] = 0
                 return b
         except urllib.error.HTTPError as e:
             err = e
@@ -46,7 +61,44 @@ def fetch(url, kind='web', headers=None, tries=4, timeout=40):
         except Exception as e:   # 연결 끊김 등
             err = e
             time.sleep(2 * (i + 1))
+    if host in FLAKY:
+        FLAKY[host] += 1
+        if host_down(host):
+            log(host, '연속 실패 — 이번 실행에서는 더 부르지 않음')
     raise err
+
+
+_Y = {'y': None, 'bad': 0, 'lock': threading.Lock()}
+
+
+def yahoo():
+    """야후 접속(쿠키·crumb — scripts/semis/eps.py) 하나를 시세·실적·예상이 같이 씀(여러 번 새로 받으면 429 로 막힘) → 세션 | None"""
+    with _Y['lock']:
+        if _Y['y'] is None and _Y['bad'] < 3:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'semis'))
+            try:
+                import eps
+                _Y['y'] = eps.Yahoo()
+            except Exception as e:
+                _Y['bad'] = 9
+                log('야후 접속 실패', e)
+        return _Y['y'] if _Y['bad'] < 3 else None
+
+
+def yahoo_json(url):
+    """url 뒤에 crumb 을 붙여 받음 (url 은 ? 를 포함) · 404 가 아닌 실패가 이어지면(3번) 이번 실행에서는 그만"""
+    y = yahoo()
+    if not y:
+        raise RuntimeError('야후 접속 없음')
+    import eps
+    try:
+        d = json.loads(eps._get(url + '&crumb=' + urllib.parse.quote(y.crumb), y.op, tries=2, timeout=40).decode('utf-8', 'replace'))
+        _Y['bad'] = 0
+        return d
+    except Exception as e:
+        if getattr(e, 'code', None) != 404:
+            _Y['bad'] += 1
+        raise
 
 
 def jfetch(url, kind='web', **k):

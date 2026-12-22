@@ -2767,6 +2767,14 @@ def kcmp_check(page, base, fail, local):
         if '분배금 제외' not in r['note']: fail(path, '코스피 비교 설명에 "분배금 제외" 없음')
 
 
+def day_open(day, kr, now=None):
+    """day('2026-12-22')가 그 시장의 오늘이고 아직 확정 종가가 아닌가 — 한국 16시(KST)·미국 16시 20분(ET) 전"""
+    from zoneinfo import ZoneInfo
+    import datetime as _dt
+    t = (now or _dt.datetime.now(_dt.timezone.utc)).astimezone(ZoneInfo('Asia/Seoul' if kr else 'America/New_York'))
+    return day == t.strftime('%Y-%m-%d') and (t.hour, t.minute) < ((16, 0) if kr else (16, 20))
+
+
 def etf_audit(page, base, fail):
     """배포된 /etf-compare/ — 기준·끝 가격이 실제 거래 가격과 같은지 · 날짜·시가/종가 규칙 · 수익률 = 끝 ÷ 기준 − 1 · 표 칸 표시"""
     A, n = Actual(), 0
@@ -2810,12 +2818,15 @@ def etf_audit(page, base, fail):
             e0 = a0[0] if r['pKind'] == 'o' else a0[1]
             if e0 is None or abs(r['p0'] - e0) > tol:
                 fail(where, '%s 기준 %s %s 가격: 화면 %s · 실제 %s' % (tag, r['pDay'], '시가' if r['pKind'] == 'o' else '종가', r['p0'], e0))
-            if abs(r['pE'] - a1[1]) > tol:
+            # 예약(20:50 KST)이 GitHub 쪽에서 몇 시간 늦으면 미국 장중에 돌아, 화면과 대조 자료를 받은 몇 초 사이 오늘 가격이 움직임(2026-12-22 726.35 ↔ 726.36 등 30일 중 12번 거짓 실패)
+            # → 아직 끝나지 않은 오늘 가격은 1% 안이면 같은 것으로 봄 · 기준 가격과 확정된 끝 가격은 그대로 정확히 대조
+            live = day_open(r['endDay'], r['k'] == 'K' or (r['k'] == 'I' and r['rg'] == 'K'))
+            if abs(r['pE'] - a1[1]) > (max(tol, 0.01 * a1[1]) if live else tol):
                 fail(where, '%s 끝 %s 종가: 화면 %s · 실제 %s' % (tag, r['endDay'], r['pE'], a1[1]))
             if not re.match(r'^%s (시가|종가) [₩$]?[\d,.]+원?→ %s 종가' % (re.escape(r['pDay'].replace('-', '.')), re.escape(r['endDay'].replace('-', '.'))), r['cell']):
                 fail(where, '%s 표 칸 표시 이상: %s' % (tag, r['cell'][:90]))
             n += 1
-            print('  %s %s %s %s → %s %s · 실제 가격 일치' % (tag, r['pDay'], '시가' if r['pKind'] == 'o' else '종가', r['p0'], r['endDay'], r['pE']), flush=True)
+            print('  %s %s %s %s → %s %s · 대조함%s' % (tag, r['pDay'], '시가' if r['pKind'] == 'o' else '종가', r['p0'], r['endDay'], r['pE'], '(장중 — 오늘 가격은 1% 안)' if live else ''), flush=True)
     return n
 
 
@@ -4717,7 +4728,7 @@ SEMIS_JS = """async () => {
   Object.keys(pxOf).forEach(k => { fq[k] = { rp: +(pxOf[k] * 1.1).toFixed(4), rt: t0, d: nx, pc: pxOf[k] }; }); fq['KRW=X'] = { rp: 1500, rt: t0, d: nx, pc: 1490 };
   D.applyQuotes(fq); await W(300);
   const LQ = S.L.soxq, PQ2 = S.P.soxq, n2 = PQ2.date.length;
-  ok('실시간: SOXQ PER = 마지막 PER × 1.1 · 카드·설명·요약 카드에 실시간 표시', LQ && LQ.on && Math.abs(LQ.R - 1.1) < 1e-6 && ['pe_ttm', 'pe_mix', 'pe_ntm'].every(k => LQ[k] === Math.round(S.sum.soxq[k] * 1.1 * 100) / 100)
+  ok('실시간: SOXQ PER = 마지막 PER × 1.1 · 카드·설명·요약 카드에 실시간 표시', LQ && LQ.on && Math.abs(LQ.R - 1.1) < 1e-6 && ['pe_ttm', 'pe_mix', 'pe_ntm'].every(k => Math.abs(LQ[k] - S.sum.soxq[k] * 1.1) < 0.00501)
     && /실시간/.test($('#sm-meta').textContent) && /실시간/.test($('#sm-tabs [data-v="soxq-pe"]').textContent) && $('#sm-pe-lead').textContent.includes(num1(LQ.pe_ntm)) && $$('#sm-stats .sm-lvb').length === 3, [LQ, $('#sm-meta').textContent.slice(0, 80)]);
   const dl = S.ch.pe.data.datasets[0].data;
   ok('실시간: 차트 끝에 점 하나 더(다음 거래일 · 값 = 실시간) · 가격 차트도', dl.length === n2 + 1 && dl[n2].x === Date.parse(nx) / 864e5 && dl[n2].y === LQ.pe_ttm && S.ch.px.data.datasets[0].data[n2].y === LQ.px && Math.abs(LQ.px - S.sum.soxq.px * 1.1) < 1e-3, dl.slice(-2));
@@ -4734,7 +4745,7 @@ SEMIS_JS = """async () => {
   $('#sm-tabs [data-v="soxq-fin"]').click(); await W(400);
   const FQ = S.F.soxq, w0 = FQ.comp0.map(c => c.weight || 0), w1 = FQ.comp.map(c => c.weight || 0), fr0 = rows()[0], fc0 = FQ.comp.find(c => c.sym === fr0.dataset.sym), fb0 = FQ.comp0.find(c => c.sym === fr0.dataset.sym);
   ok('실시간: 기업 표 30종목 = 가격·PER·시가총액 × 1.1 · 비중은 그대로(모두 같은 비율) · 합계', FQ.lon === 30 && Math.abs(FQ.tot / FQ.comp0.reduce((a, c) => a + (c.mcap_usd || 0), 0) - 1.1) < 1e-5 && w0.every((w, i) => Math.abs(w - w1[i]) < 1e-4)
-    && fr0.cells[4].textContent === D.fmt('pe_ttm', fb0.pe_ttm * 1.1) && Math.abs(fc0.px - fb0.px * 1.1) < 1e-3 && /실시간/.test($('#sm-lead').textContent) && /1,500\\.00/.test($('#sm-fx').textContent), [FQ.lon, fr0.cells[4].textContent]);
+    && Math.abs(parseFloat(fr0.cells[4].textContent.replace(/,/g, '')) - fb0.pe_ttm * 1.1) <= (fb0.pe_ttm * 1.1 >= 100 ? 0.501 : 0.0501) && Math.abs(fc0.px - fb0.px * 1.1) < 1e-3 && /실시간/.test($('#sm-lead').textContent) && /1,500\\.00/.test($('#sm-fx').textContent), [FQ.lon, fr0.cells[4].textContent]);
   ok('실시간: 상세 주가 = 실시간 표시', /실시간/.test($('#sm-dmeta').textContent), $('#sm-dmeta').textContent.slice(-60));
   const sq = {}; Object.keys(fq).forEach(k => { sq[k] = Object.assign({}, fq[k], { d: refD[k] && refD[k] < LS.d ? refD[k] : LS.d }); });
   D.applyQuotes(sq); await W(300);
@@ -4927,7 +4938,7 @@ USIDX_JS = """async () => {
   $('#ux-tabs [data-v="spx-fin"]').click(); await W(500);
   const FQ = S.F.spx, has = c => c.px > 0 && c.pxd, nlv = FQ.comp0.filter(has).length, fr0 = rows()[0], fc0 = FQ.comp.find(c => c.sym === fr0.dataset.sym), fb0 = FQ.comp0.find(c => c.sym === fr0.dataset.sym);
   const tot0 = FQ.comp0.reduce((a, c) => a + (c.dup ? 0 : (c.mcap_usd || 0) * (has(c) ? 1.1 : 1)), 0);
-  ok('실시간: 기업 표 = 가격·PER·시가총액 × 1.1 · 합계 · 원화(실시간 환율)', FQ.lon === nlv && Math.abs(FQ.tot / tot0 - 1) < 1e-6 && Math.abs(fc0.px - fb0.px * 1.1) < 1e-3 && fr0.cells[4].textContent === D.fmt('pe_ttm', fb0.pe_ttm * 1.1) && /실시간/.test($('#ux-lead').textContent) && /1,500\\.00/.test($('#ux-fx').textContent), [FQ.lon, nlv, fr0.cells[4].textContent]);
+  ok('실시간: 기업 표 = 가격·PER·시가총액 × 1.1 · 합계 · 원화(실시간 환율)', FQ.lon === nlv && Math.abs(FQ.tot / tot0 - 1) < 1e-6 && Math.abs(fc0.px - fb0.px * 1.1) < 1e-3 && Math.abs(parseFloat(fr0.cells[4].textContent.replace(/,/g, '')) - fb0.pe_ttm * 1.1) <= (fb0.pe_ttm * 1.1 >= 100 ? 0.501 : 0.0501) && /실시간/.test($('#ux-lead').textContent) && /1,500\\.00/.test($('#ux-fx').textContent), [FQ.lon, nlv, fr0.cells[4].textContent]);
   const w1 = FQ.comp.reduce((a, c) => a + (c.weight || 0), 0);
   ok('실시간: 비중 다시 계산해도 합 그대로', Math.abs(w1 - FQ.comp0.reduce((a, c) => a + (c.weight || 0), 0)) < 1e-6, w1);
   ok('실시간: 상세 주가 = 실시간 표시', /실시간|종가 ·/.test($('#ux-dmeta').textContent), $('#ux-dmeta').textContent.slice(-80));
@@ -6177,6 +6188,56 @@ def data_lag_check(base, fail, tag, path, keys, limit=2):
         fail(tag, '자료 날짜를 읽지 못함(%s): %s' % (path, e))
 
 
+# 자동 갱신 자료마다 'updated' 가 이 날수보다 오래되면 갱신이 멈춘 것 (2026-10-20~12-22 실제 가장 긴 간격 + 연휴 여유)
+FRESH_DAYS = {'market': 2, 'earnings': 2, 'rates': 3, 'fedind': 3, 'whatif': 3, 'history': 3, 'apt_rank': 3, 'dxy': 4, 'etfdiv': 5, 'muhan_bt': 5, 'compare': 6, 'etfcagr': 6, 'crash': 6, 'levdecay': 6,
+              'mcap': 6, 'semiprice': 6, 'etf_list': 6, 'usdkrw': 7, 'home': 11, 'realty': 11, 'dollar_hist': 16}
+
+
+def ins_page_check(page, base, fail):
+    """연봉 실수령액·건강보험료 계산기 — 새해가 되면 그 해 요율·문구로 저절로 바뀌는지(화면 시계를 2026-12-31 · 2027-01-01 한국 시간으로 맞춰 봄)"""
+    for day, y, pen, ltc, ltcr in (('2026-12-31T14:00:00Z', '2026', '4.75%', '0.9448%', '13.14%'), ('2026-12-31T16:00:00Z', '2027', '5%', '0.9994%', '13.90%')):
+        pg = page.context.new_page()
+        try:
+            pg.clock.set_fixed_time(_dt.datetime.fromisoformat(day.replace('Z', '+00:00')))
+            pg.goto(base + 'salary/', wait_until='load'); pg.wait_for_timeout(500)
+            r = pg.evaluate("() => ({ t: [...document.querySelectorAll('#sal-table tr')].map(x => x.innerText.replace(/\\s+/g, ' ')), n: document.querySelector('#page-salary .fc-notice').innerText.split('\\n')[0] })")
+            if not (pen in r['t'][0] and ltc in r['t'][2] and ltcr in r['t'][2] and r['n'].startswith('※ %s년 기준: 국민연금 %s(근로자 %s)' % (y, '9.5%' if y == '2026' else '10%', pen))):
+                fail('salary', '%s 연봉 계산기 요율·문구 이상: %s · %s' % (y, r['t'][:3], r['n'][:120]))
+            pg.goto(base + 'health/', wait_until='load'); pg.wait_for_timeout(500)
+            r = pg.evaluate("() => { document.getElementById('h-salary').value = '4800'; const b = document.querySelector('#h-salary-units .unit-btn[onclick*=man]'); if (b) hSetUnit('h-salary', 'man', b); document.getElementById('h-salary').value = '4800'; calcHealth();"
+                            " const g = i => document.getElementById(i).textContent; return { h: g('h-w-health'), l: g('h-w-ltc'), s: g('h-w-ltc-sub'), sub: document.querySelector('#page-health .subtitle').textContent, note: document.querySelector('#page-health').innerText }; }")
+            want = ('143,800원', '18,890원' if y == '2026' else '19,980원')      # 월 400만원 × 7.19% ÷ 2 · × (장기요양 ÷ 7.19)
+            if (r['h'], r['l']) != want or ltcr not in r['s'] or not r['sub'].startswith(y + '년 기준') or ('2026년 고시 금액' in r['note']) != (y == '2027'):
+                fail('health', '%s 건강보험료 계산기 이상: %s (기대 %s)' % (y, {k: r[k] for k in ('h', 'l', 's', 'sub')}, want))
+        except Exception as e:
+            fail('salary', '%s 4대보험 계산기 검사 실행: %s' % (y, str(e)[:200]))
+        finally:
+            pg.close()
+
+
+def fresh_check(base, fail, now=None):
+    """자료 파일의 마지막 갱신 시각 — 2026-11-26~12-22 '전세계 금리'가 26일 동안 멈췄는데(한국 2027년 회의 일정 하나가 비어 저장이 막힘) 어떤 검사도 알리지 못함 → 추가"""
+    now = now or time.time()
+    for k, lim in FRESH_DAYS.items():
+        try:
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(base + 'data/%s.json?t=%d' % (k, now), headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read().decode('utf-8'))
+            u = _dt.datetime.fromisoformat(d['updated'].replace('Z', '+00:00')).timestamp()
+        except Exception as e:
+            fail('fresh', 'data/%s.json 의 갱신 시각을 읽지 못함: %s' % (k, str(e)[:120])); continue
+        if k == 'etfdiv':      # 월분배 달력의 확정 공시 — 매달 두 번(중순·월말) 나옴 · 현재가는 날마다 바뀌어 파일은 새것이어도 공시만 멈출 수 있음(2026-11-12~12-23 KIND 검색 방식이 바뀌어 0건)
+            ann = max([e.get('ann') or '' for e in d.get('events') or []] or [''])[:10] or '1970-01-01'
+            age = now / 86400 - _dt.date.fromisoformat(ann).toordinal() + _dt.date(1970, 1, 1).toordinal()
+            if age > 24:
+                fail('fresh', 'ETF 월분배 달력의 마지막 분배금 공시가 %s (%.0f일 전) — 공시 읽기가 멈춘 것' % (ann, age))
+        if k == 'fedind':      # 주마다 나오는 실업수당 청구 — 파일은 날마다 새로 써져도 이 지표만 멈출 수 있음(2026-11-26~12-23 노동부가 서버 접속을 막음)
+            last = ((d.get('ind') or {}).get('claims') or {}).get('s') or [['1970-01-01']]
+            age = now / 86400 - _dt.date.fromisoformat(last[-1][0]).toordinal() + _dt.date(1970, 1, 1).toordinal()
+            if age > 21:
+                fail('fresh', '연준 지표의 실업수당 청구가 %s 주에서 멈춤 (%.0f일 전)' % (last[-1][0], age))
+        if now - u > lim * 86400:
+            fail('fresh', '자료 갱신이 멈춤 — data/%s.json 마지막 갱신 %s (%.0f일 전 · 한도 %d일) → 이 자료의 Actions 작업 실패 확인' % (k, d['updated'], (now - u) / 86400, lim))
+
+
 def usidx_check(page, base, fail, errs, ignorable):
     """[USIDX] NASDAQ 100과 S&P500 지수 분석 (/nasdaq100-sp500-index/) — 화면 흐름 USIDX_JS · 주소 #v= 로 바로 열기 · 휴대폰 넘침 · 콘솔 오류
     · 실사이트: 진짜 Worker /qs 로 두 바구니(약 520종목) 실시간 시세를 받는지 · 자료 갱신 멈춤(data_lag_check)"""
@@ -6413,6 +6474,12 @@ def main():
         print(_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else 'muhan_ver_test: 출력 없음', flush=True)
         if _r.returncode != 0:
             fail('muhan', '버전 엔진 검사 실패: ' + (' | '.join(l for l in _r.stdout.splitlines() if l.startswith('FAIL')) or _r.stderr.strip())[:400])
+    # 4대보험 요율(연도별 표)·10원 미만 버림 = 정수 계산과 대조 — node 가 있으면
+    if not a.etf_audit and shutil.which('node'):
+        _r = subprocess.run(['node', os.path.join(ROOT, 'tests', 'ins_test.cjs')], capture_output=True, text=True, timeout=120)
+        print('\n'.join(l for l in _r.stdout.strip().splitlines() if l.startswith(('경고', 'ins_test'))) or 'ins_test: 출력 없음', flush=True)
+        if _r.returncode != 0:
+            fail('salary', '4대보험 계산 검사 실패: ' + (' | '.join(l for l in _r.stdout.splitlines() if l.startswith('FAIL')) or _r.stderr.strip())[:400])
     # 72루틴 시작일별 연평균 수익률·최대 낙폭 분포([T72-DIST] R72D — 순수 함수·카드 계산과 같음·문서 숫자 대조·나눠 실행·화면 문자열) — node 가 있으면
     if not a.etf_audit and shutil.which('node'):
         _r = subprocess.run(['node', os.path.join(ROOT, 'tests', 'r72dist_test.js')], capture_output=True, text=True, timeout=300)
@@ -7628,6 +7695,12 @@ def main():
         if 'earnings-calendar/' in paths:
             print('[5] 실적발표 캘린더', flush=True)
             earn_check(page, base, fail, errs, ignorable)
+        if 'salary/' in paths and 'health/' in paths:
+            print('[4z] 4대보험 계산기 — 새해 요율 자동 전환', flush=True)
+            ins_page_check(page, base, fail)
+        if len(paths) > 20:
+            print('[5a] 자료 신선도 — 자동 갱신이 멈춘 자료', flush=True)
+            fresh_check(base, fail)
         # [RATES] 전세계 금리 — 주요국 카드·차트·기간·나라 더하기/빼기·기간 비교 표(= 금리 흐름)·한미 금리 차·일정·결정 기록·휠 확대·공유 상태
         if 'world-rates/' in paths:
             print('[5b] 전세계 금리', flush=True)

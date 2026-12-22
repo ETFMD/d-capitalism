@@ -1206,6 +1206,7 @@ def fit_target(D, E, mats, tk, recipes, explain, log, pmode=False):
     M, keys, starts, ends = mt['M'], mt['keys'], mt['starts'], mt['ends']
     # 후보 자격: 상장 15거래일 전부터 자료가 있고(과거를 늘릴 수 있어야) 지금까지 이어짐
     elig = (starts < first - 15) & (ends >= last - 5)
+    lag_ok = (starts < first - 15) & (ends >= last - min(P_LAG_MAX, max(5, (last - first) // 5)))      # 옵션 전략 지수(C:·D:·Z:)용 — 아래 설명
     cidx, didx = mt.get('cidx'), mt.get('didx')
     if cidx is None:                                    # 옵션 전략 지수 열 번호 (한 번만) — C: Cboe · D: 한국거래소
         cidx = mt['cidx'] = np.array([i for i, k in enumerate(keys_of(mt)) if k.startswith('C:')], np.int64)
@@ -1213,6 +1214,11 @@ def fit_target(D, E, mats, tk, recipes, explain, log, pmode=False):
     opt_all = wants_cboe(D, tk)
     cboe_all = (not CBOE_OFF) and opt_all and not tk.startswith('D:')        # 국내 지수(D:)를 재현할 때는 미국 Cboe 지수를 쓰지 않음
     krx_all = (not KRX_OFF) and opt_all and is_kr(tk)                         # 한국거래소 옵션 지수는 국내 상장 옵션 ETF·지수에만
+    # 옵션 전략 지수는 받지 못해 며칠~몇 달 늦어도 후보로 둠(대상 자료의 1/5·약 6달 안) — 맞추는 구간 끝을 그 지수의 마지막 날로 당기므로(아래 cut) 늦은 날이 오차로 잡히지 않음
+    #   2026-12-12: 한국거래소 지수 누리집이 서버 접속을 403 으로 막아 지수가 12-04 에서 멈추자, '5거래일 안' 규칙에 걸려 국내 커버드콜 ETF 의 식이 모두 덜 맞는 식으로 바뀜(166400 추적 오차 4.1% → 10.3%)
+    for ix in (cidx, didx):
+        if len(ix):
+            elig[ix] = lag_ok[ix]
     if not cboe_all and len(cidx):                       # 옵션 전략 지수는 커버드콜·버퍼·옵션 인컴 ETF 에만 (옵션을 쓰지 않는 ETF 에는 우연히 맞는 후보일 뿐 — 시험으로 확인)
         elig[cidx] = False
     if not krx_all and len(didx):

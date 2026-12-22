@@ -623,6 +623,21 @@ def fred_rate(sid):
     return {'d': dd, 'v': vv}
 
 
+def nyfed_extend(o):
+    """지난 DFF {d, v} 뒤로 뉴욕연은 EFFR(영업일)을 이어 붙임 — DFF 는 주말·휴일도 앞 영업일 값으로 채운 매일 자료라 그렇게 메움"""
+    d0 = EPOCH + datetime.timedelta(o['d'][-1])
+    j = json.loads(get('https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json?startDate=%s&endDate=%s' % (d0.isoformat(), datetime.date.today().isoformat())))
+    m = {day(datetime.date.fromisoformat(x['effectiveDate'])): float(x['percentRate']) for x in j.get('refRates') or [] if x.get('type') == 'EFFR' and x.get('percentRate') is not None}
+    if not m:
+        raise ValueError('EFFR 빈 응답')
+    if any(not (-5.0 < v < 30.0) for v in m.values()):
+        raise ValueError('EFFR 값 이상')
+    dd, vv = list(o['d']), list(o['v'])
+    for x in range(dd[-1] + 1, max(m) + 1):
+        dd.append(x); vv.append(m.get(x, vv[-1]))
+    return {'d': dd, 'v': vv}
+
+
 def ecos_fx():
     """한국은행 ECOS 731Y003 원/달러 종가(15:30) — 국내 ETF 종가(15:30)와 같은 시각의 환율 (1990-03 ~)"""
     today = datetime.date.today().strftime('%Y%m%d')
@@ -857,6 +872,12 @@ def update_ecos(cache):
                 log('FRED', sid, len(f['d']), (EPOCH + datetime.timedelta(f['d'][0])).isoformat())
         except Exception as e:
             log('FRED 실패', sid, e)
+            if sid == 'DFF' and old.get('DFF'):               # 연방기금 금리: 같은 값(실효 금리)을 내는 뉴욕연은에서 지난 자료 뒤만 이어 붙임
+                try:
+                    r[sid] = nyfed_extend(old['DFF'])
+                    log('뉴욕연은으로 이음 DFF', len(r[sid]['d']), (EPOCH + datetime.timedelta(r[sid]['d'][-1])).isoformat())
+                except Exception as e2:
+                    log('뉴욕연은 실패', e2)
     if r and r != old:
         json.dump(r, open(rp, 'w', encoding='utf-8'))
     if down:
