@@ -1478,7 +1478,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 .mb-mini{padding:5px 9px;font-size:11.5px;border-radius:8px}
 .mb-vers,.mb-tks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .mb-ver,.mb-tk{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;border-radius:10px;border:1px solid var(--m-bd);background:var(--m-s2);color:var(--m-tx);font:inherit;cursor:pointer;text-align:left;min-width:0}
-.mb-ver b,.mb-tk b{font-size:13px;font-family:var(--mono)}.mb-ver small,.mb-tk small{font-size:10px;color:var(--m-t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mb-ver b,.mb-tk b{font-size:13px;font-family:var(--mono)}.mb-ver small,.mb-tk small{font-size:10px;letter-spacing:-.03em;color:var(--m-t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .mb-ver.on,.mb-tk.on{background:var(--m-ac-s);border-color:var(--m-ac);color:var(--m-ac)}.mb-ver.on small,.mb-tk.on small{color:var(--m-ac)}
 .mb-vdesc{margin-top:8px}
 .mb-seg{display:flex;flex-wrap:wrap;align-items:center;gap:3px;background:var(--m-s2);border:1px solid var(--m-bd);border-radius:10px;padding:3px}
@@ -1571,7 +1571,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   /* 공포탐욕 구성 지표 줄: 이름 160px · 값 120px(영어 150px) — 좁은 화면에서는 이름을 줄이고 값은 글자 폭만큼 */
   .fg-name { flex:0 0 160px; min-width:0; } .fg-val { flex:0 0 120px; } html[lang^="en"] .fg-val { flex-basis:150px; }
   @media (max-width: 480px) { .fg-row { gap:8px !important; } .fg-name { flex-basis:92px; } .fg-val, html[lang^="en"] .fg-val { flex:0 0 auto; } }
-  @media (max-width: 400px) { .fg-name { flex-basis:76px; } .fg-val, html[lang^="en"] .fg-val { flex:0 1 auto; white-space:normal !important; } }
+  @media (max-width: 400px) { .fg-name { flex-basis:82px; } .fg-val, html[lang^="en"] .fg-val { flex:0 1 auto; white-space:normal !important; } }
   .kcmp-head { border:none; background:transparent; margin:0; border-radius:0; padding:4px 0 12px 0; }
   .kcmp-head:hover { background:transparent; border-color:transparent; }
   .kcmp-val { font-family:var(--mono); font-weight:600; margin-left:2px; }
@@ -1706,6 +1706,8 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   html[data-theme="light"] .dv-st.ok, html[data-theme="light"] .dv-y { color:#15803d; }
   @media (max-width: 860px) {
     .dv-kpis { grid-template-columns:1fr 1fr; }
+    .dv-kpi small { white-space:normal; word-break:keep-all; }
+    #dv-k-ann { font-size:15px; line-height:26px; }   /* '12월 11일 16:29' 이 칸에서 잘리지 않게 */
     .dv-card { padding:16px 14px; }
     .dv-day { min-height:58px; padding:4px; }
     .dv-ev { font-size:9.5px; gap:2px; }
@@ -1856,6 +1858,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .wr-kpi-v { font-family:var(--mono); font-size:20px; font-weight:700; color:var(--text); white-space:nowrap; margin-top:2px; }
   .wr-kpi-v small { font-size:12px; font-weight:600; }
   .wr-kpi-c, .wr-kpi-x { font-size:11px; color:var(--text3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wr-kpi-c { white-space:normal; }   /* '→ 2.75%'(정해졌지만 아직 적용 전인 금리)가 좁은 칸에서 잘리지 않게 줄바꿈 */
   .wr-up { color:#f04452; } .wr-dn { color:#3182f6; } .wr-0 { color:var(--text3); }
   .wr-card { padding:20px 24px; margin-bottom:16px; }
   .wr-top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
@@ -2171,6 +2174,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   @media (max-width:640px) {
     .cr-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .cr-kpi { padding:11px 11px 10px; }
+    .cr-kpi-x, .cr-kpi .cr-chip { white-space:normal; }   /* 좁은 칸에서 연도·안내가 잘리지 않게 줄바꿈 */
     .cr-kpi-v { font-size:17px; }
     .cr-card { padding:16px 14px; }
     .cr-chartbox { height:380px; }
@@ -2333,6 +2337,8 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
     .ld-card { padding:15px 14px; }
     .ld-chartbox { height:330px; } .ld-hchart { height:270px; }
     .ld-dr { grid-template-columns:minmax(0,118px) minmax(0,1fr) 66px; font-size:11.5px; }
+    .ld-dr > span:first-child, .ld-pbtn span { white-space:normal; }
+    .ld-dr > span:first-child small { display:block; }
     .ld-vgrid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px 8px; }
     .ld-kpi-v { font-size:17px; }
     .ld-hstat { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -2413,7 +2419,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .sm-tab-v { font-family:var(--mono); font-size:18px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; }
   .sm-tab-v small { font-size:11.5px; font-weight:600; color:var(--text3); font-family:var(--font); }
   .sm-tab-v em { font-style:normal; font-size:11px; font-weight:700; margin-left:6px; padding:1px 6px; border-radius:6px; vertical-align:2px; }
-  .sm-tab-s { font-size:11px; color:var(--text3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sm-tab-s { font-size:11px; color:var(--text3); word-break:keep-all; }
   .sm-lv0 { background:rgba(49,130,246,.13); color:#3182f6; } .sm-lv1 { background:rgba(var(--fg-rgb),.08); color:var(--text2); } .sm-lv2 { background:rgba(240,68,82,.13); color:#f04452; }
   .sm-meta { font-size:12px; color:var(--text3); margin:0 0 14px; line-height:1.7; }
   .sm-meta b { color:var(--text2); font-weight:600; }
@@ -2785,6 +2791,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .er-m-note { font-size:11px; color:var(--text3); line-height:1.7; margin-top:12px; }
   @media (max-width: 760px) {
     .er-kpis { grid-template-columns:1fr 1fr; }
+    .er-kpi small, .er-kpi-v.er-link { white-space:normal; word-break:keep-all; }
     .er-card { padding:16px 14px; }
     .er-tools-r { width:100%; }
     .er-search-wrap { flex:1 1 100%; }
