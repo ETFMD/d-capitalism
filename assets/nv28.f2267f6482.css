@@ -78,3 +78,19 @@
   #nv28-reader .nr-both table { min-width:460px; }
 }
 
+#nv28-reader .nr-math { font-variant-numeric:tabular-nums; font-size:14px; line-height:1.75; word-break:keep-all; overflow-wrap:anywhere; }
+#nv28-reader .nr-math h4 { border-top:1px solid var(--card-border); padding-top:14px; margin:17px 0 7px; color:var(--accent); font-size:16px; }
+#nv28-reader .nr-math h5 { font-size:14px; margin:15px 0 6px; }
+#nv28-reader .nr-math-line, #nv28-reader .nr-check { display:grid; grid-template-columns:minmax(115px,22%) 1fr; gap:12px; padding:8px 10px; align-items:start; }
+#nv28-reader .nr-math-line:nth-of-type(odd), #nv28-reader .nr-check { background:var(--bg3); }
+#nv28-reader .nr-check { grid-template-columns:3.8em 1fr; gap:6px; }
+#nv28-reader .nr-check small { display:block; color:var(--text2); font-size:13px; }
+#nv28-reader .nr-yes { color:var(--accent); }
+#nv28-reader .nr-math span { min-width:0; }
+@media (max-width:620px) {
+  #nv28-reader .nr-sub .nr-sub { padding:8px; }
+  #nv28-reader .nr-math-line { grid-template-columns:1fr; gap:3px; padding:8px; }
+  #nv28-reader .nr-math { font-size:13px; }
+  #nv28-reader .nr-check { gap:4px; padding:8px; grid-template-columns:3em 1fr; }
+}
+
