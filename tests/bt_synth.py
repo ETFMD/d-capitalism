@@ -320,6 +320,20 @@ def fit_selfcheck():
                 lv[i] = lv[a] * (S[i] - call(S[i], K, (calx[b] - calx[i]) / 365.0, sig[i] * l)) / base
         return np.array(lv)
 
+    # 투자전략 시뮬레이터가 상장 전 값을 쓰는 종목: 재현이 필요한 날까지 닿아야 함 (2026-12-23 USD 가 SMH 식으로 바뀌어 1994 → 2000년으로 짧아짐)
+    z = lambda e, st: ((e,), st)
+    st_ = lambda x: x[1]
+    if F.reach_pick([z(.129, 20), z(.150, 10), z(.160, 9)], z(.129, 20), .129, 10, st_, False) != z(.150, 10):
+        out.append('reach_pick: 못 닿는 후보 대신 닿는 후보 중 가장 잘 맞는 것을 고르지 않음')
+    if F.reach_pick([z(.129, 9), z(.120, 20)], z(.129, 9), .120, 10, st_, False) != z(.129, 9):
+        out.append('reach_pick: 이미 닿는 후보를 바꿈')
+    if F.reach_pick([z(.10, 20), z(.16, 9)], z(.10, 20), .10, 10, st_, False) != z(.10, 20) or F.reach_pick([z(.10, 20)], z(.10, 20), .10, 10, st_, True) is not None:
+        out.append('reach_pick: 닿는 후보가 너무 안 맞을 때(1.5배 넘게) 첫 항은 그대로 · 둘째 항은 더하지 않음')
+    now = F.load_recipes(os.path.join(ROOT, 'data', 'etfbt'))
+    for k, lim in F.REACH.items():
+        r = now.get(k) or {}
+        if not r.get('st') or r['st'] > day(_dt.date.fromisoformat(lim)):
+            out.append('상장 전 재현 %s 가 %s 까지 닿지 않음 (시작 %s) — 투자전략 시뮬레이터 상장 전 값을 만들 수 없음' % (k, lim, r.get('st') and F.ymd(r['st'])))
     for P, k, l in (('M', 0.0, 1.0), ('M', 0.05, 0.8), ('W', 0.01, 0.9)):
         a_ = F.zsim_levels(cal, S, sig, P, k, l); b_ = ref(P, k, l)
         if not np.array_equal(np.isnan(a_), np.isnan(b_)):

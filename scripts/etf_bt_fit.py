@@ -37,6 +37,12 @@ TOPK = 30
 TE_H = 21               # 추적오차를 재는 기간(거래일) — 화면에서 고르는 가장 짧은 기간(1개월)
 NEAR_REL, NEAR_ABS = 0.15, 0.0015    # 이만큼 안이면 '오차가 거의 같음' → 더 먼 과거까지 재현되는 후보
 NEAR_GAIN = 365         # 그 후보가 가장 잘 맞는 후보보다 이 날수 이상 더 먼 과거까지 될 때만
+# 투자전략 시뮬레이터(scripts/stratsim_prelist.py)가 상장 전 값을 쓰는 종목 — 재현이 적어도 이 날까지는 닿아야 함
+#   가장 잘 맞는 후보가 거기 못 닿으면, 닿는 후보 중 가장 잘 맞는 것(오차가 REACH_REL 배 안)을 씀. 위 '거의 같음' 규칙(15%)만으로는 매주 새 자료에
+#   따라 오락가락함 (2026-12-23: USD 의 SOXX 식 15.0% ↔ SMH 식 12.9% — SMH 식으로 넘어가며 1994년 → 2000년으로 짧아지고 prelist.csv 갱신이 통째로 멈춤)
+REACH = dict([(k, '1980-01-31') for k in ('U:SPY', 'U:SSO', 'U:SPXL', 'U:IVV', 'U:VOO', 'U:XLK', 'U:TECL', 'U:ROM')] +
+             [(k, '1985-10-01') for k in ('U:QQQ', 'U:QLD', 'U:TQQQ', 'U:SQQQ')] + [(k, '1994-05-04') for k in ('U:SOXX', 'U:SOXL', 'U:USD')])
+REACH_REL = 1.5
 OFFSET_CORR = 0.9       # 이보다 상관이 큰 두 항을 서로 반대 방향(상쇄)으로 쓰지 않음
 CBOE_WMIN, CBOE_WMAX = 0.2, 1.6   # 옵션 전략 지수(C: Cboe · D: 한국거래소) 항의 배수 범위
 ACC_REL, ACC_ABS = 0.92, 0.001       # 항을 더할 때: 오차가 8% 이상 · 0.1%p 이상 줄어야
@@ -1024,6 +1030,15 @@ def main():
     log('끝 %s · %.0fs' % (stats, time.time() - t0))
 
 
+def reach_pick(okz, pick, best, day, start, have):
+    """REACH 종목: 고른 후보(pick)의 재현이 day 까지 못 닿으면 → 닿는 후보 중 오차가 가장 작은 것(best 의 REACH_REL 배 안) ·
+    그런 후보가 없으면 첫 항은 pick 그대로(짧은 재현 — stratsim_prelist.py 가 실패로 알림), 둘째 항부터는 None(더하지 않음)"""
+    if start(pick) <= day:
+        return pick
+    rz = [z for z in okz if start(z) <= day and z[0][0] <= best * REACH_REL]
+    return min(rz, key=lambda z: z[0][0]) if rz else (None if have else pick)
+
+
 def pick_p(recipes, D, E, tk, r, rp):
     """P: 를 넣은 고르기(rp)를 쓸까 — 보통 고르기(r)와 best_select 와 같은 규칙: 교차 검증 오차가 작은 쪽 · 거의 같으면(NEAR_REL·NEAR_ABS)
     1년(NEAR_GAIN) 넘게 더 먼 과거까지 재현되는 쪽 (항을 앞에서부터 하나씩 고르는 방식이라 P: 를 넣은 고르기가 같은 구간에서도 더 나쁜 식에 멈출 수 있어 꼭 견줌)"""
@@ -1415,6 +1430,10 @@ def fit_target(D, E, mats, tk, recipes, explain, log, pmode=False):
             s_best = max(sel_start, kstart(zbest[1][0][0]))
             far = [z for z in near if max(sel_start, kstart(z[1][0][0])) <= s_best - NEAR_GAIN]
             pick = min(far, key=lambda z: (max(sel_start, kstart(z[1][0][0])), z[0][0])) if far else zbest
+            if tk in REACH:
+                pick = reach_pick(okz, pick, best, (datetime.date.fromisoformat(REACH[tk]) - EPOCH).days, lambda z: max(sel_start, kstart(z[1][0][0])), bool(cur_sel))
+                if pick is None:
+                    break                                 # 항을 더하면 필요한 날까지 못 닿음 → 지금 식 그대로
             if os.environ.get('BT_DEBUG'):
                 print('  step', step, 'cur %.4f' % cur_score[0], 'best %.4f' % best, 'near', [(z[1][0][0], z[1][0][1], z[1][0][2], round(z[0][0], 4), ymd(kstart(z[1][0][0]))) for z in sorted(near, key=lambda z: z[0][0])[:12]],
                       '→', pick[1][0], flush=True)
