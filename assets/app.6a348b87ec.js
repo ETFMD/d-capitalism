@@ -18130,14 +18130,14 @@ function mhApp(P) {
       BT.span[pre && DD !== D0 ? 'p' : 'r'] = [DD.d[0], DD.d[n - 1]];   /* 기간설정 날짜 칸의 고를 수 있는 범위 */
       if (per[0] === 'custom') {   /* 기간설정: 시작일 이후 첫 거래일 ~ 끝일 이전 마지막 거래일 (시작일 전날 = 원금 기준일) */
         if (!(/^\d{4}-\d{2}-\d{2}$/.test(cf) && /^\d{4}-\d{2}-\d{2}$/.test(ct))) throw { msg: '위에서 시작일과 끝일을 골라 주세요' };
-        if (cf >= ct) throw { msg: '시작일이 끝일보다 앞이어야 해요' };
+        if (cf > ct) throw { msg: '시작일은 끝일과 같거나 빨라야 해요' };
         if (cf > DD.d[n - 1] || ct < DD.d[1]) throw { msg: '고른 기간에 자료가 없어요 (자료 ' + DD.d[0] + ' ~ ' + DD.d[n - 1] + ')' };
         for (var i2 = 1; i2 < n; i2++) if (DD.d[i2] >= cf) { from = i2; break; }
         for (var j2 = n - 1; j2 >= 1; j2--) if (DD.d[j2] <= ct) { to = j2; break; }
         if (cf < DD.d[0]) r.clip = '자료가 ' + DD.d[0] + '부터라 그때부터 계산했어요' + (P.btPre && !pre ? ' — 더 옛날은 \'상장 전 포함\'을 켜 보세요' : '');
       } else if (per[2] > 0) { var t0 = new Date(DD.d[to] + 'T12:00:00Z'); t0.setUTCFullYear(t0.getUTCFullYear() - per[2]); var ds = t0.toISOString().slice(0, 10); for (var i = 1; i < n; i++) if (DD.d[i] >= ds) { from = i; break; }
         if (P.btRange && DD.d[0] > ds) r.clip = '자료가 ' + DD.d[0] + '부터라 ' + per[1] + '이 안 돼요 — 그때부터 계산했어요'; }
-      if (to - from < 20) throw { msg: per[0] === 'custom' ? '고른 기간이 너무 짧아요 — 거래일 20일 넘게 골라 주세요' : '자료가 너무 짧아요 (' + DD.d[0] + ' ~ ' + DD.d[to] + ')' };
+      if (to < from) throw { msg: per[0] === 'custom' ? '고른 기간에 거래일이 없어요' : '자료가 너무 짧아요 (' + DD.d[0] + ' ~ ' + DD.d[to] + ')' };
       var cap = s.totalCapital > 0 ? s.totalCapital : 10000, o = btOpts(s), fx = F && o.tax ? B.fxFor(DD.d, F) : null, cfg = btCfg(s);
       var base = { from: from, to: to, capital: cap, norm: 'auto', rows: false }, Dn = o.divs ? DD : Object.assign({}, DD, { dv: null });   /* 무한매수법 백테스트(run)와 같은 조건 */
       var oN = Object.assign({}, base, { fee: o.fee / 100, sec: 0.0000206, divTax: 0.15, tax: fx ? { fx: function (i) { return fx[i]; }, method: o.method, harvest: o.harvest } : null }), oG = Object.assign({}, base, { fee: 0, sec: 0, divTax: 0, tax: null });
@@ -20088,7 +20088,7 @@ function mhApp(P) {
       case 'bt-pre': BT.pre = !BT.pre; if (!BT.pre && /^(20y|30y)$/.test(BT.per)) BT.per = 'all';   /* 상장 전 포함 켜기·끄기 — 기간은 그대로(20·30년은 끄면 전체) */
         try { localStorage.setItem(PX + 'bt-pre', BT.pre ? '1' : '0'); localStorage.setItem(PX + 'bt-per', BT.per); } catch (e2) {} render(); break;
       case 'bt-apply': var f1 = ($('mh-bt-cf') || {}).value || '', f2 = ($('mh-bt-ct') || {}).value || '', okd = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= '1900' && x <= '2100'; };
-        if (!okd(f1) || !okd(f2) || f1 >= f2) { var rh = $('mh-bt-rhelp'); if (rh) { rh.className = 'mh-tiny mh-bad'; rh.textContent = !okd(f1) || !okd(f2) ? '시작일과 끝일을 모두 골라 주세요' : '시작일이 끝일보다 앞이어야 해요'; } break; }
+        if (!okd(f1) || !okd(f2) || f1 > f2) { var rh = $('mh-bt-rhelp'); if (rh) { rh.className = 'mh-tiny mh-bad'; rh.textContent = !okd(f1) || !okd(f2) ? '시작일과 끝일을 모두 골라 주세요' : '시작일은 끝일과 같거나 빨라야 해요'; } break; }
         BT.cf = f1; BT.ct = f2; BT.per = 'custom'; try { localStorage.setItem(PX + 'bt-cf', f1); localStorage.setItem(PX + 'bt-ct', f2); localStorage.setItem(PX + 'bt-per', 'custom'); } catch (e2) {} render(); break;
       case 'bt-view': BT.view = v; try { localStorage.setItem(PX + 'bt-view', v); } catch (e2) {} if (MH.sheet && MH.sheet.kind === 'btz') { render(); break; } var be = $('mh-bt'), bk = btKey(s); if (be && BT.cache[bk]) be.innerHTML = btBody(s, BT.cache[bk]); else render(); break;
       case 'bt-fl':   /* 주문 넣는 때 고르기 (P.btFill) — 계산해 둔 결과에서 바꿔 끼움(없는 조합만 새로 계산) */
@@ -20543,7 +20543,7 @@ mhApp({ id: 'muhan', name: '무한매수법', root: 'mh-root', page: 'page-muhan
     if (BUSY) return;
     readInputs(); saveS();
     var tk = tkOf(); if (!/^[A-Z0-9.^-]{1,12}$/.test(tk)) { msg('종목 티커를 확인해 주세요.', 'bad'); return; }
-    if (S.from && S.to && S.from >= S.to) { msg('시작일이 종료일보다 앞이어야 합니다.', 'bad'); return; }
+    if (S.from && S.to && S.from > S.to) { msg('시작일은 종료일과 같거나 빨라야 합니다.', 'bad'); return; }
     BUSY = true; renderSet(); msg('<div class="mb-spin"></div>' + esc(tk) + ' 일봉을 받는 중…' + (S.pre ? ' (상장 전 재현 자료도 받아요 — 처음엔 몇 초 걸릴 수 있어요)' : ''));
     try { history.replaceState(null, '', location.pathname + location.search + hashOf()); } catch (e) {}   /* 주소는 이 화면 그대로 (<base href="../"> 때문에 '#…' 만 주면 사이트 첫 화면 주소가 되어 공유·저장·새로고침이 홈으로 감 — 2026-10-20) */
     var want = S.tax ? B.fxData().catch(function () { return null; }) : Promise.resolve(null), RJ = RJ_NM[S.rej] ? { mode: S.rej, cap: 1.2 } : null, FL = fillOn(S.fill) ? S.fill : null;
@@ -20561,7 +20561,7 @@ mhApp({ id: 'muhan', name: '무한매수법', root: 'mh-root', page: 'page-muhan
     }).then(function (b) {
       var D0 = b[0], F = b[1], P = b[2], D = b[3], note = b[4], alpha = b[5];
       var lo = 1, from = idxFrom(D, S.from, lo), to = idxTo(D, S.to);
-      if (from >= D.d.length || to < from + 5) throw { user: '고른 기간에 자료가 부족해요. (자료 ' + D.d[0] + ' ~ ' + D.d[D.d.length - 1] + ')' };
+      if (from >= D.d.length || to < from) throw { user: '고른 기간에 자료가 부족해요. (자료 ' + D.d[0] + ' ~ ' + D.d[D.d.length - 1] + ')' };
       var cfg = cfgOf(), fx = F ? B.fxFor(D.d, F) : null;
       var base = { from: from, to: to, capital: S.cap, norm: 'auto', rows: true };
       var oNet = Object.assign({}, base, { fee: S.fee / 100, sec: S.fee > 0 || S.sec ? 0.0000206 : 0, divTax: 0.15, tax: S.tax && fx ? { fx: function (i) { return fx[i]; }, method: S.method, harvest: S.harvest } : null, rej: RJ, fill: FL });
@@ -21694,7 +21694,7 @@ if (typeof module !== 'undefined') module.exports = VRE;
       var D0 = q[0], F = q[1];
       var n = D0.d.length, to = n - 1, per = BT_PER.filter(function (p) { return p[0] === BT.per; })[0] || BT_PER[2], from = 0;
       if (per[2] > 0) { var t0 = new Date(D0.d[to] + 'T12:00:00Z'); t0.setUTCFullYear(t0.getUTCFullYear() - per[2]); var ds = t0.toISOString().slice(0, 10); for (var i = 0; i < n; i++) if (D0.d[i] >= ds) { from = i; break; } }
-      if (to - from < 20) throw { msg: '자료가 너무 짧아요 (' + D0.d[0] + ' ~ ' + D0.d[to] + ')' };
+      if (to < from) throw { msg: '자료가 너무 짧아요 (' + D0.d[0] + ' ~ ' + D0.d[to] + ')' };
       var fx = F ? window.MBT.fxFor(D0.d, F) : null, cfg = { type: x.type, G: x.G, band: x.band / 100, limit: x.limit / 100, amt: x.amt, pool0: x.p0 / 100, mode: 'ladder', cycle: 'cal' };
       var base = { from: from, to: to, capital: x.cap, norm: 'auto', rows: false };
       var Rn = E.run(cfg, D0, Object.assign({}, base, { fee: 0.0025, sec: 0.0000206, divTax: 0.15, tax: fx ? { fx: function (k) { return fx[k]; }, method: 'fifo', harvest: false } : null }));
@@ -22186,7 +22186,7 @@ var VBD = (function () {
     if (BUSY) return;
     readInputs(); saveS();
     var tk = tkOf(); if (!/^[A-Z0-9.^-]{1,12}$/.test(tk)) { msg('종목 티커를 확인해 주세요.', 'bad'); return; }
-    if (S.from && S.to && S.from >= S.to) { msg('시작일이 종료일보다 앞이어야 합니다.', 'bad'); return; }
+    if (S.from && S.to && S.from > S.to) { msg('시작일은 종료일과 같거나 빨라야 합니다.', 'bad'); return; }
     if (!(S.band > 0 && S.band < 100) || !(S.G > 0)) { msg('G 는 0보다 크고, 밴드는 0.1~99% 사이여야 해요.', 'bad'); return; }
     BUSY = true; renderSet(); msg('<div class="mb-spin"></div>' + esc(tk) + ' 일봉을 받는 중…' + (S.pre ? ' (상장 전 재현 자료도 받아요 — 처음엔 몇 초 걸릴 수 있어요)' : ''));
     try { history.replaceState(null, '', location.pathname + location.search + hashOf()); } catch (e) {}   /* 주소는 이 화면 그대로 (<base href="../"> 때문에 '#…' 만 주면 사이트 첫 화면 주소가 되어 공유·저장·새로고침이 홈으로 감 — 2026-10-20) */
@@ -22199,7 +22199,7 @@ var VBD = (function () {
         if (J) D = J; else note.push(P ? '상장 전 재현을 이어 붙이지 못해 실제 자료만 썼어요.' : esc(tk) + '는 상장 전 재현 식이 없어 실제 자료만 썼어요.');
       }
       var from = idxFrom(D, S.from), to = idxTo(D, S.to);
-      if (from >= D.d.length || to < from + 20) throw { user: '고른 기간에 자료가 부족해요. (자료 ' + D.d[0] + ' ~ ' + D.d[D.d.length - 1] + ')' };
+      if (from >= D.d.length || to < from) throw { user: '고른 기간에 자료가 부족해요. (자료 ' + D.d[0] + ' ~ ' + D.d[D.d.length - 1] + ')' };
       if (S.mode !== 'simple' && to >= (D.L || 0)) {   /* 체결 판단 자료 (단순 모델은 종가만 씀 · 상장 전 재현 구간은 아래 오차 카드에서) */
         if (!D0.o) note.push('장중 시가·고가·저가 자료를 받지 못해 ' + (D0.src === 'c' ? '이 사이트 시세 자료(종가·분배금)로 계산했고, ' : '') + '지정가 체결을 종가로 판단했어요 — 종가가 매수점 이하면 종가에 매수, 매도점 이상이면 종가에 매도 (실제 시가·고가·저가로 계산한 결과와 연수익 차이는 보통 0.1%p 안팎, 크게는 0.6%p 정도).');
         else { var nb = 0; for (var i = Math.max(from + 1, D.L || 0); i <= to; i++) if (D.o[i] == null) nb++; if (nb > 0) note.push('자료 중 ' + nb.toLocaleString() + '일은 시가·고가·저가가 없거나 서로 맞지 않아 그날은 종가로 체결을 판단했어요.'); }
@@ -22485,7 +22485,7 @@ var VBD = (function () {
    · 사이트 72루틴 백테스트 카드([T72] P.btDist — '총자산·그냥 보유' 그래프 바로 아래)와 자동매매 프로그램(aisma-auto 백테스트 탭 — TQQQ SMA 200 · SOXL SMA 160 시작일별 분포)이 같은 코드를 씀
      → 프로그램은 scripts/sync-engine.js 가 이 블록을 글자 그대로 src/ui/public/r72dist.js 로 복사(npm test 가 같은지 확인) · 여기를 고치면 다시 가져올 것
    · 정의(프로젝트 문서 'claude/72루틴-평균CAGR-분포-자료.md' §2 · 화면 백테스트 카드 MBT.stats 와 같음)
-     · 시작일 s = 첫 매수일(s ≥ 1) · 원금 기준일 = 그 전 거래일 D.d[s−1] · 끝 = 정한 끝 날짜 to · 시작일은 끝 20거래일 전까지(s ≤ to − 20)
+     · 시작일 s = 첫 매수일(s ≥ 1) · 원금 기준일 = 그 전 거래일 D.d[s−1] · 끝 = 정한 끝 날짜 to · 시작일은 종료 거래일까지(s ≤ to)
      · 일수 = 기준일 → 끝 날(달력 일수) · CAGR = (끝 날 평가금 ÷ 원금)^(365.25 ÷ 일수) − 1 · '미납세 차감' = 끝 날 평가금 − 올해 미납 양도세(R.taxDue)
      · MDD = 날마다 평가금(엔진 eq) 최고점 대비 · SOXL 그냥 보유 = 기준일 종가 → 끝 날 종가(세전·수수료 없음 · 카드의 '그냥 보유'와 같음) + 세후(bhNet — 사고팔 때 수수료·SEC · 끝 날 한 번 팔고 양도세 · 문서 §9)
      · 보유 기간 필터 = 일수 ≥ 365.25 × N (표시 단계) · 백분위 = 선형 보간(엑셀 PERCENTILE) · 구간 = 5%p, 아래 포함·위 미포함 · 평균 = 시작일 단순 평균
@@ -22494,14 +22494,14 @@ var VBD = (function () {
 ════════════════════════════════════════════════════════════ */
 var R72D = (function () {
   'use strict';
-  var Y = 365.25, GAP = 20, LN = {};
+  var Y = 365.25, GAP = 0, LN = {};
   function dnum(s) { return Math.round(Date.parse(s + 'T00:00:00Z') / 864e5); }
   function cg(v0, v1, days) { return days > 0 && v0 > 0 && v1 > 0 ? Math.pow(v1 / v0, Y / days) - 1 : null; }
   function dd(a, i0, i1) { var pk = -Infinity, m = 0; for (var i = i0; i <= i1; i++) { if (a[i] > pk) pk = a[i]; var x = a[i] / pk - 1; if (x < m) m = x; } return m; }
   function fin(v) { return typeof v === 'number' && isFinite(v); }
 
   /* ── 계산 ── */
-  /* 시작일 목록 (끝 to 까지 20거래일 넘게 남는 날) — first: 매월 첫 거래일(표본) · rest: 나머지 */
+  /* 시작일 목록 (종료 거래일 포함) — first: 매월 첫 거래일(표본) · rest: 나머지 */
   function plan(d, to) {
     var a = [], b = [], m = '', hi = to - GAP;
     for (var s = 1; s <= hi; s++) { var k = d[s].slice(0, 7); if (k !== m) { a.push(s); m = k; } else b.push(s); }
@@ -22669,8 +22669,8 @@ var R72D = (function () {
   /* 상자 전체 — st: job 상태 · m: { id, end 끝 날짜, first 첫 시작일, set 설정 문구, net 세금·수수료 포함, tax 양도세 포함, act } · u: { hold, tab, due } */
   function html(st, m, u) {
     var h = '<div class="r7d" id="' + esc(m.id) + '"><div class="r7d-hd"><b>시작일에 따라 달라지는 연평균 수익률(CAGR) · 최대 낙폭(MDD)</b><span>시작일 ' + esc(m.first) + '~ · 끝 ' + esc(m.end) + '</span></div>' +
-      '<p class="r7d-sub">SOXL 상장 다음 날부터 끝 날짜 20거래일 전까지 <b>모든 거래일을 시작일</b>로 잡고, 위 백테스트와 같은 설정으로 <b>' + esc(m.end) + '</b>까지 돌린 결과예요. 시작일 한 곳의 값이 아니라 분포로 보세요.</p>';
-    if (!st || st.stage === 'empty') return h + '<p class="r7d-ax">끝 날짜까지 20거래일 넘게 남는 시작일이 없어요 — 끝 날짜를 늦춰 보세요.</p></div>';
+      '<p class="r7d-sub">SOXL 상장 다음 날부터 끝 날짜까지 <b>모든 거래일을 시작일</b>로 잡고, 위 백테스트와 같은 설정으로 <b>' + esc(m.end) + '</b>까지 돌린 결과예요. 시작일 한 곳의 값이 아니라 분포로 보세요.</p>';
+    if (!st || st.stage === 'empty') return h + '<p class="r7d-ax">선택한 기간에 계산할 수 있는 거래일이 없어요.</p></div>';
     if (st.stage === 'err') return h + '<p class="r7d-ax r7d-dn">계산하지 못했어요: ' + esc(st.err) + '</p></div>';
     var rows = st.stage === 'done' ? st.rows : st.first;
     if (st.stage !== 'done') h += pgBar(st);
@@ -22743,7 +22743,7 @@ if (typeof module !== 'undefined') module.exports = R72D;
 /* [/T72-DIST] */
 
 /* ════════════════════════════════════════════════════════════
-   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/ · SMVR 백테스트 /smvr-backtest/ · NV28 백테스트 /nv28-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
+   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/ · SMVR 백테스트 /smvr-backtest/ · ZR000153 백테스트 /zr000153-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
    · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님)
    · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ 는 2026-12-06 사용자 결정으로 공개(투자전략 자료실 · VR 5.0 백테스트 아래) — 이 목록·잠금에서 뺌 · 계정 기록(/udata/r72)도 모든 회원
    · 화면: 처음엔 내용을 감추고(CSS #page-… :not(.adm-ok)) '확인 중' → 관리자면 .adm-ok 를 붙이고 그 화면의 시작 함수(when 으로 맡긴 것)를 실행 · 아니면 안내 상자
@@ -22752,8 +22752,8 @@ if (typeof module !== 'undefined') module.exports = R72D;
    · 이 사이트 코드는 공개 저장소라 화면 코드 자체를 숨기지는 못함 — 막는 것은 '사용'(화면 열기·계정 기록)이다
 ════════════════════════════════════════════════════════════ */
 window.dcAdmin = (function () {
-  var PAGES = ['page-aspeed', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3', 'page-smvr', 'page-nv28'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트'], ['smvr-backtest/', 'SMVR 백테스트'], ['nv28-backtest/', 'NV28 백테스트']];
-  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-smvr': ['SMVR 백테스트', '는'], 'page-nv28': ['NV28 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
+  var PAGES = ['page-aspeed', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3', 'page-smvr', 'page-zr000153'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트'], ['smvr-backtest/', 'SMVR 백테스트'], ['zr000153-backtest/', 'ZR000153 백테스트']];
+  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-smvr': ['SMVR 백테스트', '는'], 'page-zr000153': ['ZR000153 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
   var st = null, q = [];                        /* st: null = 확인 중 · true = 관리자 · false = 아님 */
   var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풂 */
   function cached() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now() && a.user && a.user.admin === true); } catch (e) { return false; } }
@@ -23051,7 +23051,7 @@ var SMB = (function () {
     var K = knobs(p), real = o.mode === 'real', cost = o.fee != null ? o.fee : K.cost, sec = real ? (o.sec || 0) : 0, divTax = real ? (o.divTax || 0) : 0;
     var mRate = K.rate / 12 * (1 - (o.intTax || 0)), initial = o.capital, keep = !!o.rows, N = D.d.length, PX = D.px, DV = real && D.dv ? D.dv : null;
     var LG = o.lag ? 1 : 0, a = Math.max(LG, o.from | 0), b = Math.min(N - 1, o.to != null ? o.to | 0 : N - 1);
-    if (!(a < b)) throw new Error('기간이 너무 짧아요');
+    if (!(a <= b)) throw new Error('선택한 기간에 거래일이 없어요');
     var smaAt = ind(D, 'sma', K.sig, K.win), ohAt = ind(D, 'rsi', K.sig, K.ohw), coolAt = ind(D, 'rsi', K.sig, K.coolw);
     var bgSma = K.bg > 0 ? ind(D, 'sma', K.bga, K.bgw) : null;
     var sigP = PX[K.sig], bgP = PX[K.bga] || PX.qqq;
@@ -23327,7 +23327,7 @@ var SMB = (function () {
 
   /* ── 시작일별 분포 — 시작일 목록(매월 첫 거래일 표본 → 나머지) · 한 시작일 결과 ── */
   function plan(D, s0, to, gap, monthlyOnly) {
-    var a = [], b = [], m = '', hi = to - (gap == null ? 20 : gap);
+    var a = [], b = [], m = '', hi = to - (gap == null ? 1 : gap);
     for (var s = s0; s <= hi; s++) { var k = D.d[s].slice(0, 7); if (k !== m) { a.push(s); m = k; } else if (!monthlyOnly) b.push(s); }
     return { first: a, rest: b, n: a.length + b.length };
   }
@@ -23365,7 +23365,7 @@ var SMBB = (function () {
     var K = knobs(p), real = o.mode === 'real', cost = o.fee != null ? o.fee : K.cost, sec = real ? (o.sec || 0) : 0, divTax = real ? (o.divTax || 0) : 0;
     var mRate = K.rate / 12 * (1 - (o.intTax || 0)), initial = o.capital, keep = !!o.rows, N = D.d.length, PX = D.px, DV = real && D.dv ? D.dv : null;
     var LG = o.lag ? 1 : 0, a = Math.max(LG, o.from | 0), b = Math.min(N - 1, o.to != null ? o.to | 0 : N - 1);
-    if (!(a < b)) throw new Error('기간이 너무 짧아요');
+    if (!(a <= b)) throw new Error('선택한 기간에 거래일이 없어요');
     var smaAt = ind(D, 'sma', K.sig, K.win), ohAt = ind(D, 'rsi', K.sig, K.ohw), coolAt = ind(D, 'rsi', K.sig, K.coolw);
     var bgSma = K.bg > 0 ? ind(D, 'sma', K.bga, K.bgw) : null;
     var sigP = PX[K.sig], bgP = PX[K.bga] || PX.qqq;
@@ -24073,7 +24073,7 @@ var SMVR = (function () {
 function S2PAGE(C) {
   'use strict';
   var I = C.id + '-', root = document.getElementById(I + 'root'); if (!root || typeof SMB === 'undefined') return;
-  var NV = C.nv28 || null, V = NV || C.smvr || null, MIN_GAP = 20;
+  var NV = C.zr000153 || null, V = NV || C.smvr || null, MIN_GAP = 0;
   var LSK = I + 'set', CAP_DEF = NV ? 1000000 : 100000, SEC = 0.0000206, DIV_TAX = 0.15, INT_TAX = 0.154, PER = 50;
   var REAL_ASSETS = C.real;          /* 실제 일봉(etfcagr.json)으로 고를 수 있는 종목 — TQQQ 화면: SQQQ 는 시뮬레이터 자료에만 */
   var PRE_ASSETS = REAL_ASSETS;   /* 상장 전 포함 = 이 종목들의 실제 일봉 앞에 상장 전 재현을 이어 붙임 (SQQQ 는 실제 일봉이 없어 뺌) */
@@ -24257,13 +24257,13 @@ function S2PAGE(C) {
       '<div class="f"><label for="' + I + 'cap">원금 ($)</label><input id="' + I + 'cap" type="number" min="100" step="100" value="' + S.cap + '"></div>' +
       '<div class="f s2-wf"><label for="' + I + 'mode">자료 · 계산</label><select id="' + I + 'mode">' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (S.mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<span class="hint" id="' + I + 'mode-h"></span></div>' +
-      (NV ? '<input type="hidden" id="'+I+'version" value="nv28">' : V ? '<div class="f s2-wf"><label for="'+I+'version">전략</label><select id="'+I+'version">'+V.ids.map(function (id) {
+      (NV ? '<input type="hidden" id="'+I+'version" value="zr000153">' : V ? '<div class="f s2-wf"><label for="'+I+'version">전략</label><select id="'+I+'version">'+V.ids.map(function (id) {
         return '<option value="'+id+'"'+(S.p.version===id?' selected':'')+'>'+V.title(id)+'</option>';
       }).join('')+'</select><span class="hint">전략을 선택하면 현재 기간과 원금으로 다시 계산합니다.</span></div>' : '') +
       (V ? '' : '<div class="f s2-wf"><label for="' + I + 'lag">신호 → 체결</label><select id="' + I + 'lag"><option value="0"' + (S.lag ? '' : ' selected') + '>같은 날 종가 — 장 마감 직전 값으로 판단해 종가 주문 (시뮬레이터와 같음)</option>' +
         '<option value="1"' + (S.lag ? ' selected' : '') + '>다음 거래일 종가 — 종가를 본 뒤 다음 날 체결 (하루 늦게)</option></select>' +
         '<span class="hint">같은 날 종가는 판단에 쓴 바로 그 종가에 사고파는 가정이라, 실제로는 마감 직전(미국 동부 15:50 무렵) 시세로 판단해 장 마감 주문(MOC)을 내야 비슷해집니다 · 하루 늦게로 바꿔 차이를 확인해 보세요</span></div>') +
-      '<div class="s2-secs">' + (NV ? '<button type="button" class="nr-jump" data-nv-open="contents">규칙 전체 보기</button><button type="button" class="nr-jump" data-nv-open="books">가상 계좌 3개</button><button type="button" class="nr-jump" data-nv-open="date">하루씩 계산 보기</button>' : '') +
+      '<div class="s2-secs">' + (NV ? '<button type="button" class="nr-jump" data-nv-open="contents">규칙 전체 보기</button><button type="button" class="nr-jump" data-nv-open="books">가상 계좌 9개</button><button type="button" class="nr-jump" data-nv-open="date">하루씩 계산 보기</button>' : '') +
       '<button type="button" class="s2-link" data-secall="1">모두 펼치기</button><button type="button" class="s2-link" data-secall="0">모두 접기</button></div>';
     var x0 = { fee: S.fee, tax: S.tax, itax: S.itax, bot: S.bot };
     if (V) h += versionSections(SK,S.p.version); else KN.forEach(function (g) {
@@ -24432,11 +24432,11 @@ function S2PAGE(C) {
   function compute(D, P) {
     var fv = V ? V.prepare(D,S.mode).first : SMB.firstValid(D, S.p, S.lag), last = D.d.length - 1;
     if (V && S.tax !== 'none' && !D.fx) { delete DATA.real; msg('환율을 불러오지 못했습니다. 다시 계산하거나 양도세 미포함을 선택해 주세요.',true); return; }
-    if (fv < 0 || fv >= last - 20) { msg('이 설정으로는 계산할 수 있는 기간이 없어요', true); return; }
+    if (fv < 0 || fv > last) { msg('이 설정으로는 계산할 수 있는 기간이 없어요', true); return; }
     var fi = $(I + 'from'), ti = $(I + 'to');
     fi.min = ti.min = D.d[fv]; fi.max = ti.max = D.d[last];
     var to = S.per === 'all' || /^\d+$/.test(S.per) ? last : idxLE(D, S.to), from;
-    if (V && S.per === 'custom' && (S.from > D.d[last] || (S.to && S.to < D.d[fv]) || (S.to && S.from > S.to))) { msg('시작일과 끝일을 확인해 주세요.',true); return; }
+    if (S.per === 'custom' && (S.from > D.d[last] || (S.to && S.to < D.d[fv]) || (S.to && S.from > S.to))) { msg('시작일과 끝일을 확인해 주세요.',true); return; }
     if (to < 0) to = last;
     if (S.per === 'all') from = fv;
     else if (/^\d+$/.test(S.per)) from = idxGE(D, new Date(Date.parse(D.d[last]) - (+S.per) * 365.25 * 864e5).toISOString().slice(0, 10));
@@ -24444,7 +24444,7 @@ function S2PAGE(C) {
     else from = idxGE(D, S.from);
     var note = '';
     if (from < fv) { if (from >= 0 || !S.from) note = ' · 시작일을 고를 수 있는 첫날 ' + D.d[fv] + '로 맞춤'; from = fv; }
-    if (!(to - from >= MIN_GAP)) { msg('기간이 너무 짧아요 (' + MIN_GAP + '거래일 이상)', true); return; }
+    if (from < 0 || from > last || to < from) { msg('선택한 기간에 거래일이 없어요. 시작일과 종료일을 확인해 주세요.', true); return; }
     fi.value = D.d[from]; ti.value = D.d[to]; S.from = D.d[from]; S.to = D.d[to]; save();
     var o = engOpts(D), t0 = performance.now(), R, R0 = null, BO = null;
     /* [BOT] 바닥 분할매수 — 켰고 선행 PER 자료가 있고 시장 밖 종목이 현금·사는 종목이 아니면 SMBB.run + 같은 조건 SMB.run(바닥 분할매수 없이) */
@@ -24498,7 +24498,7 @@ function S2PAGE(C) {
       '<div class="s2-ctl s2-tabs"><span class="s2-seg" id="' + I + 'tab">' + [['year', '연도별'], ['per', '보유 구간별 (' + R.periods.length + ')'], ['day', '일자별']].concat(R.bot ? [['bot', '바닥 분할매수 (' + R.bot.n + ')']] : []).map(function (x) {
         return '<button type="button" data-v="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>' +
       '<button type="button" class="s2-btn" id="' + I + 'csv">CSV 내보내기</button></div><div id="' + I + 'tb"></div>' +
-      (NV ? '<p class="s2-small">NV28 · SOXL·SOXX 종가 체결 · 현금 이자 0% · 당일 정규 주문을 대체한 전량 청산액에 미수 분배금 포함' +
+      (NV ? '<p class="s2-small">ZR000153 · SOXL·SOXX 종가 체결 · 현금 이자 0% · 당일 정규 주문을 대체한 전량 청산액에 미수 분배금 포함' +
         (tx ? ' · 평가금은 실현 손익에 대한 예상 양도세 잔액 차감 후' : ' · 양도세 제외') +
         (R.waitDays ? ' · 세금 납부를 위한 매도 필요 '+R.waitDays+'거래일' : '') +
         ' · 과거 성과는 미래 수익을 보장하지 않습니다.</p></div>' :
@@ -24578,7 +24578,7 @@ function S2PAGE(C) {
     option(buttons[1], to, i - (from.value ? idxGE(D, from.value) : LAST.fv));
     if (buttons[0].disabled || buttons[1].disabled) {
       var note = document.createElement('small');
-      note.textContent = '최소 ' + MIN_GAP + '거래일 간격';
+      note.textContent = '시작일은 종료일과 같거나 빨라야 합니다.';
       menu.appendChild(note);
     }
     root.appendChild(menu);
@@ -24730,7 +24730,7 @@ function S2PAGE(C) {
       '<span class="s2-small">' + n0(idx.length) + '일 · ' + (page + 1) + '/' + pages + '쪽</span></div>';
     if (NV) {
       el.innerHTML = hdr + NV.dayTable(R,D,idx.slice(page*PER,page*PER+PER),{esc:esc,px:px,fq:fq,usd:usd,pct:pct}) +
-        (pages>1 ? pager(pages,idx.length) : '') + '<p class="s2-small">날짜를 누르면 세 장부와 내 모의 계좌의 계산을 함께 볼 수 있습니다. 기준 신호의 3/3은 가상 계좌 세 곳의 동의를 뜻합니다. 신호 25%는 조정 전 신호에서 남긴 비율입니다. 실제 체결 비율은 그래프와 CSV에서 확인할 수 있습니다.</p>';
+        (pages>1 ? pager(pages,idx.length) : '') + '<p class="s2-small">날짜를 누르면 9개 신호 장부와 투자 계좌의 계산을 볼 수 있습니다. 조정 첫 매수는 10일 기준 장부 3개의 동의 수에 따라 예산의 40%, 70%, 100%를 남깁니다. 실제 체결 비율은 그래프와 CSV에서 확인할 수 있습니다.</p>';
       return;
     }
     if (V) {
@@ -24819,7 +24819,7 @@ function S2PAGE(C) {
     var K0 = L.R.K, BO = L.bo, key = JSON.stringify([S.mode, S.lag, S.p, S.cap, S.fee, S.tax, S.itax, !!o.tax, D.d[L.fv], D.d[to], D.d.length, D.d[D.d.length - 1], D.px[K0.sig][D.d.length - 1], D.px[K0.ul][D.d.length - 1]].concat(BO ? [S.bot, L.P.end, L.P.rows.length] : []));
     var st = DIST.c.get(key), ob = BO ? Object.assign({}, o, { bot: BO }) : null;   /* [BOT] 켜면 시작일마다 SMBB.one(바닥 분할매수 + 같은 시작일의 바닥 분할매수 없이) */
     var version = V && L.R.id;
-    if (!st) st = DIST.c.put(key, R72D.job({ plan: SMB.plan(D, L.fv, to, 20, mo), run: function (s) { return V ? V.one(D,version,o,s,to) : BO ? SMBB.one(D, S.p, ob, s, to) : SMB.one(D, S.p, o, s, to); }, paused: paused, update: upd }));
+    if (!st) st = DIST.c.put(key, R72D.job({ plan: SMB.plan(D, L.fv, to, 1, mo), run: function (s) { return V ? V.one(D,version,o,s,to) : BO ? SMBB.one(D, S.p, ob, s, to) : SMB.one(D, S.p, o, s, to); }, paused: paused, update: upd }));
     DIST.st = st;
     DIST.m = { end: D.d[to], first: D.d[L.fv], mo: mo, tax: !!o.tax, ul: NM[L.R.K.ul], bot: !!BO,
       set: (V ? V.title(version)+' · ' : '') + '원금 ' + usd(S.cap).replace('.00', '') + ' · ' + (S.mode === 'check' ? '규칙 검증(실제 일봉 · 1주 단위)' : (NV ? NV.includePre(S.mode) : S.mode === 'pre') ? (NV ? '상장 전 포함(합성 구간 소수 주 · 상장 뒤 당시 1주 단위)' : '상장 전 포함(재현 가격 + 실제 일봉 · 1주 단위)') : S.mode !== 'sim' ? '실전(실제 일봉 · 1주 단위)' : '시뮬레이터 검증용(시뮬레이터 자료 · 소수 주)') + (S.lag ? ' · 하루 늦게 체결' : '') + ' · 수수료 ' + S.fee + '%' + (o.mode === 'real' ? ' + SEC · 분배금 원천징수 15%' : '') +
@@ -24881,8 +24881,8 @@ function S2PAGE(C) {
   function dhtml() {
     var st = DIST.st, m = DIST.m, u = DIST.u;
     var h = '<div class="r7d" id="' + I + 'dbox"><div class="r7d-hd"><b>시작일에 따라 달라지는 연평균 수익률(CAGR) · 최대 낙폭(MDD)</b><span>시작일 ' + esc(m.first) + '~ · 끝 ' + esc(m.end) + '</span></div>' +
-      '<p class="r7d-sub">고를 수 있는 첫날부터 끝 날짜 20거래일 전까지 <b>' + (m.mo ? '매월 첫 거래일' : '모든 거래일') + '을 시작일</b>로 잡고, 위 백테스트와 같은 조건으로 <b>' + esc(m.end) + '</b>까지 돌린 결과예요. 시작일 한 곳의 값이 아니라 분포로 보세요.</p>';
-    if (!st || st.stage === 'empty') return h + '<p class="r7d-ax">끝 날짜까지 20거래일 넘게 남는 시작일이 없어요.</p></div>';
+      '<p class="r7d-sub">고를 수 있는 첫날부터 종료일 직전 거래일까지 <b>' + (m.mo ? '매월 첫 거래일' : '모든 거래일') + '을 시작일</b>로 잡고, 위 백테스트와 같은 조건으로 <b>' + esc(m.end) + '</b>까지 돌린 결과예요. 시작일 한 곳의 값이 아니라 분포로 보세요.</p>';
+    if (!st || st.stage === 'empty') return h + '<p class="r7d-ax">연평균 수익률 분포는 서로 다른 두 거래일이 있을 때 표시합니다.</p></div>';
     if (st.stage === 'err') return h + '<p class="r7d-ax r7d-dn">계산하지 못했어요: ' + esc(st.err) + '</p></div>';
     var rows = st.stage === 'done' ? st.rows : st.first;
     if (st.stage !== 'done') h += '<div class="r7d-pg"></div>';
@@ -25228,17 +25228,17 @@ if (typeof SMB !== 'undefined') {
     var Ds = {}, fvs = {}, d0 = '', d1 = '9999';
     act.forEach(function (i) { var s = ST[i], D = dataOf(g, s), fv = SMB.firstValid(D, s.p, S.lag); Ds[i] = D; fvs[i] = fv;
       if (fv < 0) return; if (D.d[fv] > d0) d0 = D.d[fv]; var e = D.d[D.d.length - 1]; if (e < d1) d1 = e; });
-    if (act.some(function (i) { return fvs[i] < 0; }) || !(d0 < d1)) { msg('이 설정으로는 계산할 수 있는 기간이 없어요', true); return; }
+    if (act.some(function (i) { return fvs[i] < 0; }) || !(d0 <= d1)) { msg('이 설정으로는 계산할 수 있는 기간이 없어요', true); return; }
     var Dm = Ds[act[0]], fi = $('s3-from'), ti = $('s3-to');
     fi.min = ti.min = d0; fi.max = ti.max = d1;
     var from = d0, to = d1;
     if (/^\d+$/.test(S.per)) { var x = new Date(Date.parse(d1) - (+S.per) * 365.25 * 864e5).toISOString().slice(0, 10); if (x > from) from = x; }
-    else if (S.per === 'custom') { if (S.from && S.from > from) from = S.from; if (S.to && S.to < to && S.to > from) to = S.to; if (S.from && S.from < d0) note += ' · 시작일을 고를 수 있는 첫날 ' + d0 + '로 맞춤'; }
+    else if (S.per === 'custom') { if (S.from && S.from > from) from = S.from; if (S.to && S.to < to) to = S.to; if (S.from && S.from < d0) note += ' · 시작일을 고를 수 있는 첫날 ' + d0 + '로 맞춤'; }
     var A = [], bad = '';
     ST.forEach(function (s, i) {
       if (!(S.w[i] > 0)) { A.push(null); return; }
       var D = Ds[i], a = idxGE(D, from), b = idxLE(D, to);
-      if (a < 0 || b < 0 || b - a < 20) bad = '기간이 너무 짧아요 (20거래일 이상)';
+      if (a < 0 || b < a || a >= D.d.length || from > to) { bad = '선택한 기간에 공통 거래일이 없어요. 시작일과 종료일을 확인해 주세요.'; A.push(null); return; }
       var bo = null;
       if (s.C.bot && S.bot === 'on') {
         if (!P || P.err) note += ' · ' + ((P && P.err) || '선행 PER 자료 없음') + ' — SOXL 바닥 분할매수 없이 계산';
@@ -25545,6 +25545,7 @@ if (typeof SMB !== 'undefined') {
     var D = S.dv === 'on' ? X.D : Object.assign({}, X.D, { dv: null }), last = D.d.length - 1;
     var fi = $('tb-from'), ti = $('tb-to'); fi.min = ti.min = D.d[1]; fi.max = ti.max = D.d[last];
     var to = S.per === 'all' || /^\d+$/.test(S.per) ? last : idxLE(D, S.to), from;
+    if (S.per === 'custom' && ((S.to && S.to < D.d[1]) || S.from > D.d[last] || (S.to && S.from > S.to))) { msg('시작일과 종료일을 확인해 주세요.',true); return; }
     if (to < 1) to = last;
     if (S.per === 'all') from = 1;
     else if (/^\d+$/.test(S.per)) { var t0 = new Date(D.d[last] + 'T12:00:00Z'); t0.setUTCFullYear(t0.getUTCFullYear() - (+S.per)); from = idxGE(D, t0.toISOString().slice(0, 10)); }
@@ -25552,7 +25553,7 @@ if (typeof SMB !== 'undefined') {
     else from = idxGE(D, S.from);
     var note = X.note ? ' · ' + X.note : '';
     if (from < 1) { from = 1; if (S.from) note += ' · 시작일을 자료 첫 거래일 다음 날 ' + D.d[1] + '로 맞춤'; }
-    if (!(to - from >= 20)) { msg('기간이 너무 짧아요 (20거래일 이상)', true); return; }
+    if (from < 0 || from > last || to < from) { msg('선택한 기간에 거래일이 없어요.', true); return; }
     fi.value = D.d[from]; ti.value = D.d[to]; S.from = D.d[from]; S.to = D.d[to]; save();
     var o = engOpts(D, X.F), cfg = cfg72(), t1 = performance.now(), R;
     try { R = MHV.run(cfg, D, Object.assign({ from: from, to: to }, o)); } catch (e) { msg('계산하지 못했어요: ' + ((e && e.message) || e), true); return; }
@@ -25732,7 +25733,7 @@ if (typeof SMB !== 'undefined') {
     R72D.inject();
     var D0 = S.dv === 'on' ? L.X.D0 : Object.assign({}, L.X.D0, { dv: null }), to = -1;
     for (var j = D0.d.length - 1; j >= 1; j--) if (D0.d[j] <= L.D.d[L.to]) { to = j; break; }
-    if (to < 21) { box.innerHTML = '<p class="s2-small">끝 날짜가 SOXL 상장 뒤 20거래일이 안 돼 시작일별 분포는 계산하지 않아요 (상장 뒤 실제 일봉만 씀)</p>'; return; }
+    if (to < 1) { box.innerHTML = '<p class="s2-small">시작일별 분포에 쓸 SOXL 상장 후 일봉이 없습니다.</p>'; return; }
     var fx0 = S.tax !== 'none' && L.X.F ? window.MBT.fxFor(D0.d, L.X.F) : null, cfg = L.cfg;
     var o = { fee: S.fee / 100, sec: SEC, divTax: 0.15, norm: 'auto', tax: fx0 ? { fx: function (i) { return fx0[i]; }, method: S.tax, harvest: S.hv === 'on' } : null,
               rej: S.rj === 'none' ? null : { mode: S.rj, cap: 1.2 }, fill: S.fl === 'none' ? null : S.fl };
