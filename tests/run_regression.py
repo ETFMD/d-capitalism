@@ -1327,7 +1327,47 @@ def raw_body(raw):
     return re.sub(r'<script\b.*?</script>|<style\b.*?</style>|<!--.*?-->', '', raw, flags=re.S)
 
 
-def seo_raw_check(path, raw, fail, route):
+def earn_summary_ok(block, data):
+    """실적 비수기에도 실제 확정 일정과 최근 발표가 빠지거나 중복되면 실패한다."""
+    if not block or not data or any(len(data.get(m) or []) < 50 for m in ('kr', 'us')):
+        return False
+    today = _dt.date.fromisoformat(data['today'])
+    upcoming, recent = {}, []
+    for mk in ('kr', 'us'):
+        for company in data[mk]:
+            name = (company.get('ko') if mk == 'us' else None) or company['n']
+            rank = company.get('r') or 999
+            nx, ls = company.get('nx') or {}, company.get('ls') or {}
+            if nx.get('d') and nx.get('k') in ('conf', 'ir'):
+                day = _dt.date.fromisoformat(nx['d'])
+                if 0 <= (day - today).days <= 14:
+                    upcoming.setdefault(day, {'kr': [], 'us': []})[mk].append((rank, name))
+            if ls.get('d') and isinstance(ls.get('sp'), (float, int)):
+                day = _dt.date.fromisoformat(ls['d'])
+                if 0 <= (today - day).days <= 14:
+                    recent.append((day, mk, rank, name, ls['sp']))
+
+    def label(day):
+        return f"{day.month}.{day.day}({'월화수목금토일'[day.weekday()]})"
+
+    expected = []
+    for day, groups in sorted(upcoming.items()):
+        expected.append([label(day)] + [', '.join(name for _, name in sorted(groups[mk], key=lambda x: x[0])) or '—' for mk in ('kr', 'us')])
+    recent.sort(key=lambda x: (-x[0].toordinal(), x[1], x[2]))
+    for day, _, _, name, sp in recent[:20]:
+        value = round(sp / 100 * 100, 1)
+        expected.append([label(day), name, ('+' if value > 0 and round(sp, 1) else '') + f'{value or 0:.1f}%'.replace('-', '−')])
+
+    actual = []
+    for body in re.findall(r'<tbody>(.*?)</tbody>', block, re.S):
+        for row in re.findall(r'<tr>(.*?)</tr>', body, re.S):
+            actual.append([html.unescape(cell.split('<br')[0]).strip() for cell in re.findall(r'<td\b[^>]*>(.*?)</td>', row, re.S)])
+    return (actual == expected and ('확정해 알린 발표 일정이 없습니다' in block) == (not upcoming)
+            and len(re.findall(r'<li>', block)) == (3 if recent else 1)
+            and '발표일이 확정된 기업은' in block and 'data/earnings.json' in block)
+
+
+def seo_raw_check(path, raw, fail, route, earn_data=None):
     """[ADSENSE·SEO] 처음 받은 HTML(스크립트 실행 전 · 검색엔진·애드센스 심사가 보는 그대로)
     · 애드센스 스크립트: 관리자 잠금 화면·routes.json "noads"(회원 게시판)에는 없고 나머지에는 있음
     · robots: 관리자 = noindex, nofollow · "noindex" = noindex, follow · 그 밖에는 없음
@@ -1388,7 +1428,8 @@ def seo_raw_check(path, raw, fail, route):
         b = re.search(r'<!--AUTOSUM:%s-->(.*?)<!--/AUTOSUM-->' % key, raw, re.S)
         t = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', b.group(1))) if b else ''
         rows = len(re.findall(r'<tr>', b.group(1))) if b else 0
-        if len(t) < 600 or rows < 4 or not re.search(r'\d{4}년 \d{1,2}월 \d{1,2}일', t) or re.search(r'NaN|None|undefined|Infinity', t):
+        enough = earn_summary_ok(b.group(1) if b else '', earn_data) if key == 'earn' else len(t) >= 600 and rows >= 4
+        if not enough or not re.search(r'\d{4}년 \d{1,2}월 \d{1,2}일', t) or re.search(r'NaN|None|undefined|Infinity', t):
             fail(path, '자동 요약 [AUTOSUM:%s] 이 비었거나 이상함 (글자 %d · 표 %d줄)' % (key, len(t), rows))
     if r.get('hub') and r.get('group') in HUB_GUIDE:
         b = re.search(r'<section class="guide hub-guide"[^>]*>(.*?)</section>', raw, re.S)
@@ -6696,6 +6737,12 @@ def main():
         # 1·2. 전 경로 × 화면 폭
         print('[1] 전 경로 %d개 × 화면 폭 %d개' % (len(paths), len(widths)), flush=True)
         RT = {r['path'] + '/': r for r in routes}
+        earn_data = None
+        if any(r.get('tab') == 'earn' for r in routes):
+            try:
+                earn_data = page.request.get(base + 'data/earnings.json').json()
+            except Exception as exc:
+                fail('earnings-calendar', '실적 요약 대조 자료를 가져오지 못함 %s' % exc)
         for path in paths:
             errs.clear()
             page.set_viewport_size({'width': 1440, 'height': 900})
@@ -6705,7 +6752,7 @@ def main():
             except Exception:
                 raw = ''
             if raw:
-                seo_raw_check(path, raw, fail, RT.get(path))   # 처음 받은 HTML (광고·robots·h1·og:image·자동 요약·허브 해설)
+                seo_raw_check(path, raw, fail, RT.get(path), earn_data)   # 처음 받은 HTML (광고·robots·h1·og:image·자동 요약·허브 해설)
             else:
                 fail(path, '처음 받은 HTML 을 읽지 못함')
             page.wait_for_timeout(1200)
@@ -6897,7 +6944,11 @@ def main():
         for r in [x for x in routes if x['tab'] in AUTOSUM_OF]:
             page.goto(base + r['path'] + '/', wait_until='load'); page.wait_for_timeout(300)
             a = page.evaluate("() => { const s = document.querySelector('.auto-sum'); return s ? { vis: !!s.offsetParent, rows: s.querySelectorAll('tbody tr').length, li: s.querySelectorAll('.in-auto li').length } : null; }")
-            if not a or not a['vis'] or a['rows'] < 4 or a['li'] < 2:
+            if r['tab'] == 'earn':
+                enough = bool(a) and earn_summary_ok(page.locator('.auto-sum').first.inner_html(), earn_data)
+            else:
+                enough = bool(a) and a['rows'] >= 4 and a['li'] >= 2
+            if not a or not a['vis'] or not enough:
                 fail(r['path'], '자료 화면 자동 요약(.auto-sum)이 안 보이거나 비어 있음: %s' % a)
         print('[2-3] 관리자 전용 화면 잠금 · 자산 속도 시뮬레이터 · SMA 200 백테스트 · SOXL SMA 160 백테스트 · SPXL SMA 200 백테스트 · 3종 SMA 백테스트', flush=True)
         admin_lock_check(page, base, fail, routes)
