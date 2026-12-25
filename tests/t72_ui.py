@@ -372,7 +372,10 @@ BT_JS = """async (live) => {""" + PRE + """
     const cf = $('#mh-bt #mh-bt-cf'), ct = $('#mh-bt #mh-bt-ct');
     ok('기간설정: 날짜 칸 두 개 · 처음엔 보던 결과의 기간', cf && ct && cf.value === D.d[1] && ct.value === D.d[D.d.length - 1] && r && r.st === 'ok' && r.from === D.d[1], JSON.stringify([cf && cf.value, ct && ct.value, r && r.from]));
     $('#mh-bt #mh-bt-cf').value = '2020-01-01'; $('#mh-bt #mh-bt-ct').value = '2019-01-01'; click('#mh-bt [data-act="bt-apply"]'); await W(80);
-    ok('시작일이 끝일보다 뒤면 안내 · 계산 안 함', /시작일이 끝일보다 앞이어야/.test($('#mh-bt-rhelp').textContent) && T.bt.cf !== '2020-01-01', $('#mh-bt-rhelp').textContent);
+    ok('시작일이 끝일보다 뒤면 안내 · 계산 안 함', /시작일은 끝일과 같거나 빨라야/.test($('#mh-bt-rhelp').textContent) && T.bt.cf !== '2020-01-01', $('#mh-bt-rhelp').textContent);
+    const singleDay72 = D.d[D.d.length - 1];
+    $('#mh-bt #mh-bt-cf').value = singleDay72; $('#mh-bt #mh-bt-ct').value = singleDay72; click('#mh-bt [data-act="bt-apply"]'); await W(100); r = await waitCard();
+    ok('기간설정에서 시작일과 끝일이 같은 거래일이면 하루를 계산', r && r.st === 'ok' && r.from === singleDay72 && r.to === singleDay72 && r.ch.d.length === 1 && Number.isFinite(r.net.final), JSON.stringify([r && r.st, r && r.from, r && r.to]));
     $('#mh-bt #mh-bt-cf').value = '2015-01-01'; $('#mh-bt #mh-bt-ct').value = '2020-12-31'; click('#mh-bt [data-act="bt-apply"]'); await W(100); r = await waitCard();
     { let f = 1, t = D.d.length - 1; for (let i = 1; i < D.d.length; i++) if (D.d[i] >= '2015-01-01') { f = i; break; } for (let j = D.d.length - 1; j >= 1; j--) if (D.d[j] <= '2020-12-31') { t = j; break; }
       const b2 = { from: f, to: t, capital: cap, norm: 'auto', rows: false }, R2 = MHV.run(c, Dn, Object.assign({}, b2, { fee: o.fee / 100, sec: 0.0000206, divTax: 0.15, tax: fx ? { fx: i => fx[i], method: o.method, harvest: o.harvest } : null }));

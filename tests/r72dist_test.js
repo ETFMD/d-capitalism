@@ -1,11 +1,11 @@
 /* 72루틴 시작일별 분포([T72-DIST] R72D) 검사 — node tests/r72dist_test.js [--full]  (run_regression.py 가 자동 실행)
    · src/index.html 의 MHE · MHV · MBT · R72D 를 그대로 꺼내 씀 (브라우저·자동매매 프로그램과 같은 코드)
-   · ① 순수 함수: 백분위(선형 보간 = 엑셀 PERCENTILE) · 5%p 구간(아래 포함·위 미포함 · 경계값 · 음수) · 보유 기간 필터(365.25 × N 경계) · 시작일 목록(매월 첫 거래일 · 끝 20거래일 전)
+   · ① 순수 함수: 백분위(선형 보간 = 엑셀 PERCENTILE) · 5%p 구간(아래 포함·위 미포함 · 경계값 · 음수) · 보유 기간 필터(365.25 × N 경계) · 시작일 목록(매월 첫 거래일 · 끝일 포함)
    · ② 시작일 하나(R72D.one) = 화면 백테스트 카드 계산(MHV.run → MBT.stats) — 수수료·양도세(선입선출·이동평균·연말 절세)·세금 없음·분배금 끔·주문 거부·주문 넣는 때
    · ③ 프로젝트 문서 'claude/72루틴-평균CAGR-분포-자료.md' 숫자와 대조 (끝 2026-10-14 · 수수료 0.1% · 양도세 선입선출 · 원금 $100,000)
        매월 첫 거래일 표본(§10): 보유 ≥ 1년 188곳 평균 46.18% · p10 35.41% · 중앙 46.25% · p90 58.04% · 최저 23.74% · 최고 78.67%  (±0.3%p — 시세 자료가 나중에 분할 등으로 다시 맞춰져도 견디게)
        (2026-10-22 양도세 납부일 5/31 → 5/1 로 문서 숫자를 같은 스크립트로 다시 계산 — 예전 5/31 기준: 평균 45.13% · p10 33.69% · 중앙 44.30% · p90 58.44% · 최저 23.80% · 최고 78.82%)
-       --full: 모든 시작일 4,154곳(§3·§5·§5-2) — 보유 ≥ 1년 3,923곳 평균 45.27% · 중앙 44.30% · 구간별 개수 · MDD 평균 −51.7% (약 15초)
+       --full: 모든 시작일 4,174곳(끝일까지 포함) — 보유 ≥ 1년 3,923곳 평균 46.31% · 중앙 46.09% · 구간별 개수 · MDD 평균 −51.0% (약 15초)
    · ④ 나눠 실행(job): 표본 먼저 → 모든 시작일 · 쉼 · 멈춤 · 오류 / 보관(cache): 새 계산을 넣으면 끝나지 않은 다른 계산은 멈춤
    · ⑤ 화면 문자열: 탭 4개 · 숫자 없음/오류 안내 · 글자 이스케이프 · NaN·undefined 없음 · 무한매수법 용어 없음
    실패가 있으면 'FAIL …' 줄과 종료 코드 1 */
@@ -51,8 +51,10 @@ function cfg72() {   /* [T72] lock 과 같은 설정 (vcfg) */
   const F = await MBT.fxData(), fx = MBT.fxFor(D.d, F), cfg = cfg72(), last = D.d.length - 1;
   const pl = R72D.plan(D.d, last);
   const firstOfMonth = pl.first.every((s, i) => s === 1 || D.d[s].slice(0, 7) !== D.d[s - 1].slice(0, 7)) && pl.first.every((s, i) => !i || D.d[s].slice(0, 7) !== D.d[pl.first[i - 1]].slice(0, 7));
-  check('시작일 목록: 1 ~ 끝 − 20거래일 · 매월 첫 거래일 먼저(표본) · 빠짐·겹침 없음', pl.n === last - 20 && pl.first[0] === 1 && firstOfMonth &&
-    new Set(pl.first.concat(pl.rest)).size === pl.n && Math.max(...pl.first.concat(pl.rest)) === last - 20 && R72D.plan(D.d, 20).n === 0 && R72D.plan(D.d, 21).n === 1, [pl.n, last, pl.first.length]);
+  check('시작일 목록: 전일 종가가 있는 첫날부터 끝일까지 · 매월 첫 거래일 먼저(표본) · 빠짐·겹침 없음', pl.n === last && pl.first[0] === 1 && firstOfMonth &&
+    pl.first.length + pl.rest.length === pl.n && new Set(pl.first.concat(pl.rest)).size === pl.n &&
+    Math.min(...pl.first.concat(pl.rest)) === 1 && Math.max(...pl.first.concat(pl.rest)) === last &&
+    [0, 1, 2, 19, 20, 21].every(t => R72D.plan(D.d, t).n === t), [pl.n, last, pl.first.length]);
 
   /* ② 시작일 하나 = 카드 계산 (MHV.run → MBT.stats) */
   const base = (o, x) => Object.assign({ fee: o.fee / 100, sec: 0.0000206, divTax: 0.15, norm: 'auto', tax: o.tax ? { fx: i => fx[i], method: o.method || 'fifo', harvest: !!o.harvest } : null }, x || {});
@@ -62,7 +64,7 @@ function cfg72() {   /* [T72] lock 과 같은 설정 (vcfg) */
     ['세금·수수료 없음(미포함 보기)', { fee: 0, sec: 0, divTax: 0, norm: 'auto', tax: null }]].concat(hasO ? [['주문 거부 한도로 낮춰 넣기 + 정규장 시작 전', base({ fee: 0.25, tax: 1 }, { rej: { mode: 'clamp', cap: 1.2 }, fill: 'open' })]] : []);
   const Dnd = Object.assign({}, D, { dv: null });
   const bad2 = [];
-  for (const [nm, o] of cases) for (const s of [1, 77, 1500, 3000, pl.n - 300, pl.n]) for (const DD of [D, Dnd]) {
+  for (const [nm, o] of cases) for (const s of [1, 77, 1500, 3000, pl.n - 300, pl.n - 20, pl.n - 1, pl.n]) for (const DD of [D, Dnd]) {
     const r = R72D.one(MHV, cfg, DD, o, s, last, 100000), R = MHV.run(cfg, DD, Object.assign({}, o, { from: s, to: last, capital: 100000, rows: false })), st = MBT.stats(R, DD, 100000);
     const due = MBT.cagr(100000, st.final - st.taxDue, st.days);
     if (!(r.days === st.days && near(r.cagr, st.cagr, 1e-12) && near(r.mdd, st.mdd, 1e-12) && near(r.bh, st.bh.cagr, 1e-12) && near(r.bhMdd, st.bh.mdd, 1e-12) && near(r.due, due, 1e-12) && r.d === D.d[s]))
@@ -74,10 +76,10 @@ function cfg72() {   /* [T72] lock 과 같은 설정 (vcfg) */
   /* SOXL 그냥 보유 세후 = 문서 부록 E(build_dataset.js) 계산 그대로 — 수수료 사고팔 때 · SEC · 양도세 22% × (원화 차익 − 250만 원) · 세금·수수료 없는 보기는 세전과 같음 */
   const bhDoc = (o, s, t) => { const P = 100000, c0 = D.c[s - 1], c1 = D.c[t], days = MBT.dnum(D.d[t]) - MBT.dnum(D.d[s - 1]), sh = P / (1 + (o.fee || 0)) / c0, pr = sh * c1 * (1 - (o.fee || 0) - (o.sec || 0));
     const tax = o.tax ? 0.22 * Math.max(0, pr * fx[t] - P * fx[s - 1] - 2500000) / fx[t] : 0; return Math.pow((pr - tax) / P, 365.25 / days) - 1; };
-  for (const [nm, o] of cases) for (const s of [1, 77, 1500, 3000, pl.n - 300, pl.n]) { const r = R72D.one(MHV, cfg, D, o, s, last, 100000);
+  for (const [nm, o] of cases) for (const s of [1, 77, 1500, 3000, pl.n - 300, pl.n - 20, pl.n - 1, pl.n]) { const r = R72D.one(MHV, cfg, D, o, s, last, 100000);
     if (!near(r.bhN, bhDoc(o, s, last), 1e-12) || (!o.fee && !o.tax && !near(r.bhN, r.bh, 1e-12))) bad2.push('세후 보유 ' + nm + ' s=' + s + ' ' + JSON.stringify([r.bhN, bhDoc(o, s, last), r.bh])); }
   check('MHV.RATE·DED = 양도세 22% · 공제 250만 원 (세후 보유 계산에 씀)', MHV.RATE === 0.22 && MHV.DED === 2500000, [MHV.RATE, MHV.DED]);
-  check('시작일 하나 = 화면 백테스트 카드 계산(MHV.run → MBT.stats) · SOXL 그냥 보유 세후 = 문서 부록 E — 짧은 기간 50곳 + ' + cases.length + '가지 조건 × 시작일 6곳 × 분배금 켬/끔' + (hasO ? '' : ' (시가 없어 주문 거부·넣는 때 빼고)'), !bad2.length, bad2.slice(0, 3).join(' | '));
+  check('시작일 하나 = 화면 백테스트 카드 계산(MHV.run → MBT.stats) · SOXL 그냥 보유 세후 = 문서 부록 E — 짧은 기간 50곳 + ' + cases.length + '가지 조건 × 시작일 8곳 × 분배금 켬/끔' + (hasO ? '' : ' (시가 없어 주문 거부·넣는 때 빼고)'), !bad2.length, bad2.slice(0, 3).join(' | '));
 
   /* ③ 문서 숫자 대조 — 끝 2026-10-14 · 수수료 0.1% · 양도세 선입선출 · $100,000 */
   const to = D.d.indexOf('2026-10-14');
@@ -86,7 +88,7 @@ function cfg72() {   /* [T72] lock 과 같은 설정 (vcfg) */
     const o = base({ fee: 0.1, tax: 1 }), P2 = R72D.plan(D.d, to);
     const mon = P2.first.map(s => R72D.one(MHV, cfg, D, o, s, to, 100000)), M1 = R72D.summ(R72D.hold(mon, 1), 'cagr'), pp = v => (v * 100).toFixed(2);
     check('문서 §10 매월 첫 거래일 표본(보유 ≥ 1년): 188곳 · 평균 46.18% · p10 35.41% · 중앙 46.25% · p90 58.04% · 최저 23.74% · 최고 78.67% (±0.3%p)',
-      P2.n === 4154 && P2.first.length === 199 && M1.n === 188 && [[M1.mean, 0.4618], [M1.p10, 0.3541], [M1.med, 0.4625], [M1.p90, 0.5804], [M1.min, 0.2374], [M1.max, 0.7867]].every(x => near(x[0], x[1], 0.003)),
+      P2.n === 4174 && P2.first.length === 200 && M1.n === 188 && [[M1.mean, 0.4618], [M1.p10, 0.3541], [M1.med, 0.4625], [M1.p90, 0.5804], [M1.min, 0.2374], [M1.max, 0.7867]].every(x => near(x[0], x[1], 0.003)),
       [P2.n, P2.first.length, M1.n, pp(M1.mean), pp(M1.p10), pp(M1.med), pp(M1.p90), pp(M1.min), pp(M1.max)]);
     if (FULL) {
       const t0 = Date.now(), all = P2.first.concat(P2.rest).sort((a, b) => a - b).map(s => R72D.one(MHV, cfg, D, o, s, to, 100000)), y1 = R72D.hold(all, 1);
@@ -139,7 +141,7 @@ function cfg72() {   /* [T72] lock 과 같은 설정 (vcfg) */
   check('화면: 보유 기간 조건에 맞는 시작일 없음 → 안내', /보유 10년 이상인 시작일이 없어요/.test(R72D.html(full, m, { hold: 10, tab: 'cagr' })));
   check('화면: 계산 중(표본 전) → 진행 막대만 · 표본 단계 → 진행 막대 + 표본 숫자', /r7d-pg/.test(R72D.html({ stage: 'run', rows: [], first: null, n: 9, nf: 3, i: 1 }, m, { hold: 1, tab: 'cagr' })) && !/r7d-kv/.test(R72D.html({ stage: 'run', rows: [], first: null, n: 9, nf: 3, i: 1 }, m, { hold: 1, tab: 'cagr' })) &&
     /정밀 계산 중/.test(R72D.html({ stage: 'more', rows: [], first: st1.first, n: 9, nf: 3, i: 5 }, m, { hold: 1, tab: 'cagr' })) && /\(표본\)/.test(R72D.html({ stage: 'more', rows: [], first: st1.first, n: 9, nf: 3, i: 5 }, m, { hold: 1, tab: 'cagr' })));
-  check('화면: 오류 글자 이스케이프 · 시작일 없음 안내', R72D.html({ stage: 'err', err: '<img>' }, m, { hold: 1 }).includes('&lt;img&gt;') && /시작일이 없어요/.test(R72D.html({ stage: 'empty' }, m, { hold: 1 })));
+  check('화면: 오류 글자 이스케이프 · 시작일 없음 안내', R72D.html({ stage: 'err', err: '<img>' }, m, { hold: 1 }).includes('&lt;img&gt;') && /계산할 수 있는 거래일이 없어요/.test(R72D.html({ stage: 'empty' }, m, { hold: 1 })));
   check('화면: 한계 문구(같은 자료로 고른 설정 · 시작일이 겹침 · 끝 날짜 · 수익 약속 아님)', /같은 기간 자료를 보고 고른 설정/.test(tabs[0]) && /독립된 시험이 아니에요/.test(tabs[0]) && /끝 날짜 하루의 종가/.test(tabs[0]) && /수익을 약속하지 않아요/.test(tabs[0]));
 
   console.log((bad ? 'FAIL ' : '') + 'r72dist: ' + ok + '개 통과 · ' + bad + '개 실패' + (FULL ? ' (--full)' : ''));
