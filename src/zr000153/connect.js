@@ -12,7 +12,12 @@ const ready=()=>window.dcAdmin&&window.dcAdmin.ok()&&window.dcAuth&&window.dcAut
 async function confirmAdmin(){
   if(!ready())throw Error('로그인 정보를 확인한 뒤 다시 시도해 주세요.');
   let result;
-  try{result=await window.dcAuth.api('GET','/auth/me');}
+  try{
+    // 지난 로그인 정보로 먼저 화면이 열리는 경우에도 서버 주소가 준비된 뒤 확인한다.
+    await window.dcAuth.ready();
+    if(!window.__counterEP||!ready())throw Error();
+    result=await window.dcAuth.api('GET','/auth/me');
+  }
   catch(e){throw Error('관리자 권한을 확인하지 못했습니다. 로그인과 인터넷 연결을 확인해 주세요.');}
   if(!ready()||result?.user?.admin!==true||result.user.id!==window.dcAuth.get().user.id||
      (owner!==null&&owner!==result.user.id))throw Error('관리자 계정으로 다시 로그인해 주세요.');

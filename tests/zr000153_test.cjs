@@ -13,6 +13,7 @@ assert.ok(!routes.some(r=>r.path==='nv28-backtest'||r.tab==='nv28'));
 assert.ok(page.includes('#page-zr000153:not(.adm-ok)') && page.includes("['zr000153-backtest/', 'ZR000153 백테스트']"));
 assert.ok(page.includes('<!--MOD:zr000153-->') && !page.includes('<!--MOD:nv28-->'));
 assert.ok(!page.includes('20거래일 넘게')&&!page.includes('MIN_GAP = 20')&&!page.includes('to - from < 20'));
+assert.ok(loader.includes('await window.dcAuth.ready()')&&loader.indexOf('await window.dcAuth.ready()')<loader.indexOf("api('GET','/auth/me')"));
 assert.ok(loader.includes("api('GET','/auth/me')")&&loader.includes('window.dcAdmin.when'));
 assert.ok(loader.indexOf('if(hash!==fingerprint)')>0&&loader.indexOf('document.head.appendChild(script)')>loader.indexOf('if(hash!==fingerprint)'));
 assert.ok(!loader.includes('localStorage.')&&!loader.includes('sessionStorage.')&&!loader.includes('fetch('));
