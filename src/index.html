@@ -5053,7 +5053,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
     </div></div>
     <div class="card fc-in ost-trades"><p class="card-title" style="margin-bottom:12px;">올해 판 해외주식</p>
 <div class="fc-field"><span>입력 방식</span><div class="mode-toggle fc-seg" data-name="ost-mode"><button type="button" class="mode-btn active" data-v="row">종목별 (달러·환율)</button><button type="button" class="mode-btn" data-v="sum">원화 손익 합계</button></div></div>
-<div id="ost-row-box"><div class="ost-scroll"><div class="ost-head"><span>종목</span><span>매수금액($)</span><span>매수 환율</span><span>매도금액($)</span><span>매도 환율</span><span>수수료($)</span><span>원화 손익</span><span></span></div><div id="ost-rows"><div class="ost-row"><input type="text" class="ost-name" placeholder="종목" aria-label="종목" value="AAPL"><span class="fc-input"><input type="text" inputmode="decimal" data-k="buy" data-fc="ost" value="10,000" aria-label="매수금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="buyfx" data-fc="ost" value="1,300" aria-label="매수 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sell" data-fc="ost" value="15,000" aria-label="매도금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sellfx" data-fc="ost" value="1,400" aria-label="매도 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="fee" data-fc="ost" value="20" aria-label="수수료(달러)"></span><span class="ost-gl">—</span><button type="button" class="ost-del" aria-label="이 종목 삭제">×</button></div><div class="ost-row"><input type="text" class="ost-name" placeholder="종목" aria-label="종목" value="TSLA"><span class="fc-input"><input type="text" inputmode="decimal" data-k="buy" data-fc="ost" value="8,000" aria-label="매수금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="buyfx" data-fc="ost" value="1,350" aria-label="매수 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sell" data-fc="ost" value="6,000" aria-label="매도금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sellfx" data-fc="ost" value="1,420" aria-label="매도 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="fee" data-fc="ost" value="10" aria-label="수수료(달러)"></span><span class="ost-gl">—</span><button type="button" class="ost-del" aria-label="이 종목 삭제">×</button></div></div></div><button type="button" id="ost-add" class="ost-add">+ 종목 추가</button><p class="fc-note">같은 해(1월 1일~12월 31일 결제분)에 판 종목을 모두 넣으세요. 환율은 매수·매도 각 결제일의 기준환율, 수수료는 매도 환율로 환산합니다.</p></div>
+<div id="ost-row-box"><div class="ost-scroll"><div class="ost-head"><span>종목</span><span>매수금액($)</span><span>매수 환율</span><span>매도금액($)</span><span>매도 환율</span><span>수수료($)</span><span>원화 손익</span><span></span></div><div id="ost-rows"><div class="ost-row"><input type="text" class="ost-name" placeholder="종목" aria-label="종목" value="AAPL"><span class="fc-input"><input type="text" inputmode="decimal" data-k="buy" data-fc="ost" value="10,000" aria-label="매수금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="buyfx" data-fc="ost" value="1,300" aria-label="매수 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sell" data-fc="ost" value="15,000" aria-label="매도금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sellfx" data-fc="ost" value="1,400" aria-label="매도 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="fee" data-fc="ost" value="20" aria-label="수수료(달러)"></span><span class="ost-gl">—</span><button type="button" class="ost-del" aria-label="이 종목 삭제">×</button></div><div class="ost-row"><input type="text" class="ost-name" placeholder="종목" aria-label="종목" value="TSLA"><span class="fc-input"><input type="text" inputmode="decimal" data-k="buy" data-fc="ost" value="8,000" aria-label="매수금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="buyfx" data-fc="ost" value="1,350" aria-label="매수 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sell" data-fc="ost" value="6,000" aria-label="매도금액(달러)"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="sellfx" data-fc="ost" value="1,420" aria-label="매도 환율"></span><span class="fc-input"><input type="text" inputmode="decimal" data-k="fee" data-fc="ost" value="10" aria-label="수수료(달러)"></span><span class="ost-gl">—</span><button type="button" class="ost-del" aria-label="이 종목 삭제">×</button></div></div></div><button type="button" id="ost-add" class="ost-add">+ 종목 추가</button><p class="fc-note">매도 대금 결제일이 같은 해(1월 1일~12월 31일)에 속하는 종목을 모두 넣으세요. 환율은 매수·매도 각 결제일의 기준환율, 수수료는 매도 환율로 환산합니다.</p></div>
 <div id="ost-sum-box" style="display:none;"><label class="fc-field"><span>매도 이익 합계 (수수료 뺀 원화)</span><small class="fc-hint">증권사 양도소득 조회의 이익 종목 합계</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ost-gain" value="10,000,000" data-fc="ost" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ost-gain" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ost-gain" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ost-gain" data-unit="won">원</button></span></span></label><label class="fc-field"><span>매도 손실 합계 (원화)</span><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ost-loss" value="2,000,000" data-fc="ost" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ost-loss" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ost-loss" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ost-loss" data-unit="won">원</button></span></span></label></div>
 
     </div>
@@ -5067,7 +5067,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
       <div>
 <div class="card fc-hero"><p class="fc-hero-label" id="ost-label">납부할 해외주식 양도소득세 (지방소득세 포함)</p><p class="fc-hero-val" id="ost-pay">—</p><p class="fc-hero-sub" id="ost-pay-sub">—</p><div class="fc-kpis"><div><p id="ost-k1-l">양도소득금액</p><b id="ost-k-income">—</b></div><div><p id="ost-k2-l">공제 합계</p><b id="ost-k-ded">—</b></div><div><p id="ost-k3-l">실효세율</p><b id="ost-k-eff">—</b></div></div></div>
 <div class="card" style="margin-top:16px;"><p class="card-title" style="margin-bottom:12px;">계산 내역</p><div class="table-scroll"><table class="cagr-table fc-table fc-wrap"><tbody id="ost-table"></tbody></table></div></div>
-<div class="notice fc-notice">※ 해외주식 양도소득세 = (양도소득금액 − 기본공제 250만원) × 20% + 지방소득세 2% (소득세법 제103조·제104조). 같은 해에 판 해외주식(국내 대주주·비상장 주식 포함)의 이익과 손실은 합쳐서 계산하고, 남은 손실은 다음 해로 넘어가지 않습니다.<br>※ 2026년 1월 1일~12월 31일에 판 주식은 2027년 5월 1일~31일에 주소지 관할 세무서(홈택스)에 직접 신고·납부합니다. 증권사 무료 신고대행 서비스를 이용할 수도 있습니다.<br>※ 국내시장 복귀계좌(RIA): 2025년 12월 23일 이전부터 보유한 해외주식을 RIA 계좌에서 팔아 국내 주식·국내 주식형 펀드에 1년 이상 투자하면 양도소득금액에서 매도 시기별 100%·80%·50%를 공제합니다 (매도금액 1인 5천만원 한도, 2026.3.31 국회 통과).</div>
+<div class="notice fc-notice">※ 해외주식 양도소득세 = (양도소득금액 − 기본공제 250만원) × 20% + 지방소득세 2% (소득세법 제103조·제104조). 같은 해에 매도 대금이 결제된 해외주식(국내 대주주·비상장 주식 포함)의 이익과 손실은 합쳐서 계산하고, 남은 손실은 다음 해로 넘어가지 않습니다.<br>※ 귀속 연도는 원칙적으로 거래일이 아닌 <b>매도 대금 결제일</b>을 기준으로 합니다(소득세법 제98조). 2026년 1월 1일~12월 31일에 매도 대금이 결제된 주식은 2026년 귀속으로, 2027년 5월 1일~31일에 주소지 관할 세무서(홈택스)에 직접 신고·납부합니다. 증권사 무료 신고대행 서비스를 이용할 수도 있습니다.<br>※ 연말에 매도하면 다음 해에 결제될 수 있습니다. 시장·증권사별 연말 매매 마감 공지에서 연내 결제 가능한 마지막 거래일을 확인하세요.<br>※ 국내시장 복귀계좌(RIA): 2025년 12월 23일 이전부터 보유한 해외주식을 RIA 계좌에서 팔아 국내 주식·국내 주식형 펀드에 1년 이상 투자하면 양도소득금액에서 매도 시기별 100%·80%·50%를 공제합니다 (매도금액 1인 5천만원 한도, 2026.3.31 국회 통과).</div>
       </div>
     </div>
     <!-- [GUIDE:stocktax] 계산 원리 · 예시 · 자주 묻는 질문 (검색엔진·이용자용 설명글) -->
@@ -14440,7 +14440,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
       <h2 id="g-etfdiv-h">ETF 분배 일정은 이렇게 읽습니다</h2>
       <p class="g-lead">월분배 ETF는 매달 정해진 <b>기준일</b>에 ETF를 가진 사람에게 분배금을 줍니다. 주식은 산 날로부터 2영업일 뒤에 내 것이 되므로, 기준일에 주주 명부에 오르려면 <b>분배락일 전날(마지막 매수일)</b>까지 사야 합니다.</p>
       <div class="g-grid">
-        <article class="g-card"><h3>날짜 용어</h3><ul class="g-list"><li><b>공시일</b> — 운용사(일반사무관리회사)가 한국거래소에 분배금을 확정해 알린 날</li><li><b>마지막 매수일</b> — 이날 장 마감까지 사야 분배금을 받음 (분배락일 전 영업일)</li><li><b>분배락일</b> — 이날부터 사면 이번 분배금을 받지 못함. 보통 분배금만큼 기준가가 낮아짐</li><li><b>기준일</b> — 분배금을 받을 사람을 확정하는 날 (분배락일 다음 영업일)</li><li><b>지급일</b> — 증권 계좌에 분배금이 들어오는 날 (보통 기준일 2영업일 뒤)</li></ul></article>
+        <article class="g-card"><h3>날짜 용어</h3><ul class="g-list"><li><b>공시일</b> — 운용사(일반사무관리회사)가 한국거래소에 분배금을 확정해 알린 날</li><li><b>마지막 매수일</b> — 이날 장 마감까지 사야 분배금을 받음 (분배락일 전 영업일)</li><li><b>분배락일</b> — 이날부터 사면 이번 분배금을 받지 못함. 보통 분배금만큼 기준가가 낮아짐</li><li><b>기준일</b> — 분배금을 받을 사람을 확정하는 날 (분배락일 다음 영업일)</li><li><b>지급일</b> — 증권 계좌에 분배금이 들어오는 날. 지급일은 종목·운용사·회차에 따라 다르므로 해당 회차의 분배금 확정 공시에서 확인하세요.</li></ul></article>
         <article class="g-card"><h3>숫자 읽는 법</h3><ul class="g-list"><li><b>분배율</b> = 1좌당 분배금 ÷ 분배락 전 종가 — 이번 한 번의 분배 비율</li><li><b>연 분배율</b> = 최근 1년 분배금 합계 ÷ 현재가 — 1년 동안 받은 분배금 비율</li><li><b>과세표준</b> = 1좌당 분배금 중 세금이 붙는 부분. 국내 주식 매매차익 등 비과세 부분은 빠지므로 분배금보다 작을 수 있고, 이 금액의 15.4%가 원천징수됩니다</li><li>분배금은 매달 달라지며, 지난 분배금이 앞으로의 분배금을 보장하지 않습니다</li></ul></article>
       </div>
       <div class="g-card g-faqs"><h3>자주 묻는 질문</h3><details class="g-faq"><summary>공시는 언제 반영되나요?</summary><div class="g-ans"><p>한국거래소 KIND에 'ETF이익금분배신고(분배금안내)' 공시가 올라오면 장중에는 15분 안팎, 그 밖의 시간에는 몇 시간 안에 이 표에 '확정'으로 반영됩니다. 보통 월말 기준일 ETF는 기준일 2~3영업일 전, 15일 기준일 ETF는 그보다 며칠 앞서 공시됩니다.</p></div></details><details class="g-faq"><summary>분배락일에 사면 분배금을 못 받나요?</summary><div class="g-ans"><p>네. 분배금을 받으려면 마지막 매수일(분배락일 전 영업일) 장 마감까지 사야 합니다. 분배락일에 팔아도 이번 분배금은 받습니다.</p></div></details><details class="g-faq"><summary>과세표준이 비어 있는 종목은 왜 그런가요?</summary><div class="g-ans"><p>1좌당 과세표준액은 거래소 공시에 들어 있지 않고 각 운용사가 홈페이지에 따로 올립니다. 이 표는 KODEX·TIGER·RISE·ACE·SOL·PLUS·KIWOOM·KoAct·WON·TIME·DAISHIN 운용사 자료(일부는 FunETF)를 자동으로 모아 표시하며, 보통 분배금 공시 후 며칠 안에 채워집니다. HANARO·1Q·FOCUS는 과세표준을 공개하지 않고, 운용사 홈페이지가 자동 수집을 막거나 응답하지 않는 동안(2026년 10월 말부터 TIGER, 12월부터 SOL·RISE 일부)에도 비어 있습니다. 비어 있는 금액은 운용사 홈페이지나 증권사에서 확인해 주세요. 다시 받을 수 있게 되면 자동으로 채워집니다.</p></div></details><details class="g-faq"><summary>월분배 ETF는 어떻게 골랐나요?</summary><div class="g-ans"><p>국내 상장 ETF 전체의 분배 이력을 매일 확인해, 최근 6개월 동안 4개월 이상 분배했거나 상장 초기부터 매달 분배한 종목을 월분배 ETF로 넣습니다. 새로 상장한 월분배 ETF는 두 번째 분배가 나오면 자동으로 추가됩니다.</p></div></details></div>
@@ -20391,7 +20391,7 @@ var FC = (function () {
              limit: limit, binding: binding, monthlyPay: payY / 12, dsrUsed: o.income > 0 ? ((o.existingAnnual || 0) + limit * annuityFactor(rateS, years)) / o.income : 0 };
   }
 
-  return { floor10: floor10, insurance: insurance, insRates: insRates, INS_Y: INS_Y, wageDeduction: wageDeduction, wageCredit: wageCredit, simpleTaxBase: simpleTaxBase, tableCell: tableCell, childCut: childCut, incomeTax: incomeTax, salary: salary,
+  return { floor10: floor10, insurance: insurance, nowYm: nowYm, insRates: insRates, INS_Y: INS_Y, wageDeduction: wageDeduction, wageCredit: wageCredit, simpleTaxBase: simpleTaxBase, tableCell: tableCell, childCut: childCut, incomeTax: incomeTax, salary: salary,
            retirementTax: retirementTax, serviceDeduction: serviceDeduction, convDeduction: convDeduction, progressiveTax: progressiveTax,
            brokerage: brokerage, BROKER: BROKER, mortgage: mortgage, LTV: LTV, STRESS: STRESS, STRESS_SHARE: STRESS_SHARE, annuityFactor: annuityFactor };
 })();
@@ -20420,15 +20420,14 @@ var FC = (function () {
   }
   function pct(v, d) { var t = (v * 100).toFixed(d == null ? 2 : d); if (t.indexOf('.') >= 0) t = t.replace(/\.?0+$/, ''); return t + '%'; }
   function seg(name) { var b = document.querySelector('.fc-seg[data-name="' + name + '"] .mode-btn.active'); return b ? b.getAttribute('data-v') : null; }
-  function ym() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   function fillSelect(id, items, def) {
     var s = $(id); if (!s || s.options.length) return;
     s.innerHTML = items.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === def ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
   }
 
   /* data-ins="…" 칸 = 오늘 날짜의 4대보험 요율 (FC.insRates) — HTML 에는 2026년 값이 적혀 있고, 새해가 되면 저절로 그 해 값으로 바뀜 */
-  function insPaint() {
-    var r = FC.insRates(), t = function (v, d) { return String(+v.toFixed(d == null ? 4 : d)); }, n = function (v) { return v.toLocaleString('ko-KR') + '원'; };
+  function insPaint(ymd) {
+    var r = FC.insRates(ymd), t = function (v, d) { return String(+v.toFixed(d == null ? 4 : d)); }, n = function (v) { return v.toLocaleString('ko-KR') + '원'; };
     var V = { y: r.y, pension: t(r.pension * 200) + '%', pensionE: t(r.pension * 100) + '%', health: t(r.hPct) + '%', healthE: t(r.health * 100) + '%', ltc: t(r.ltcInc) + '%', ltcR: (r.ltcRatio * 100).toFixed(2) + '%',
       employ: t(r.employ * 100) + '%', capNote: r.capY < r.y ? ' 보험료 상한·하한은 ' + r.capY + '년 고시 금액이며, ' + r.y + '년 고시가 나오면 바꿉니다.' : '' };
     Array.prototype.forEach.call(document.querySelectorAll('[data-ins]'), function (e) { var v = V[e.getAttribute('data-ins')]; if (v != null && e.textContent !== String(v)) e.textContent = v; });
@@ -20438,12 +20437,12 @@ var FC = (function () {
 
   /* ── 연봉 실수령액 ── */
   function salary() {
-    var IV = insPaint();
+    var month = FC.nowYm(), IV = insPaint(month);
     fillSelect('sal-family', Array.from({ length: 11 }, function (_, i) { return [String(i + 1), (i + 1) + '명' + (i === 0 ? ' (본인만)' : '')]; }), '1');
     fillSelect('sal-kids', Array.from({ length: 8 }, function (_, i) { return [String(i), i + '명']; }), '0');
     var fam = +$('sal-family').value, kids = +$('sal-kids').value;
     if (kids > fam - 1) { fam = Math.min(11, kids + 1); $('sal-family').value = String(fam); }
-    var opt = { annual: man('sal-annual'), severanceIncluded: seg('sal-sev') === '1', nontax: man('sal-nontax'), family: fam, kids: kids, ratio: +seg('sal-ratio') || 100, ymd: ym() };
+    var opt = { annual: man('sal-annual'), severanceIncluded: seg('sal-sev') === '1', nontax: man('sal-nontax'), family: fam, kids: kids, ratio: +seg('sal-ratio') || 100, ymd: month };
     var r = FC.salary(opt);
     if (!(opt.annual > 0)) { setT('sal-net', '—'); setT('sal-net-sub', '연봉을 입력하세요'); return; }
     var i = r.ins, t = r.tax;
@@ -34486,12 +34485,21 @@ function mhApp(P) {
   }
 
   /* ── 미국 시간 헬퍼 ── */
-  function nyParts(d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d || new Date());
+  function nyParts(d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d || new Date());
     var g = function (t) { return (p.filter(function (x) { return x.type === t; })[0] || {}).value || ''; };
-    return { date: g('year') + '-' + g('month') + '-' + g('day'), wd: g('weekday'), min: Number(g('hour')) % 24 * 60 + Number(g('minute')) }; }
-  function closeSettling(d) { var n = nyParts(d); return n.wd !== 'Sat' && n.wd !== 'Sun' && n.min >= 960 && n.min < 975 || localStorage.getItem(PX + 'debug-settling') === '1'; }
-  function marketState(d) { var n = nyParts(d); if (n.wd === 'Sat' || n.wd === 'Sun') return 'CLOSED';
-    return n.min >= 240 && n.min < 570 ? 'PRE' : n.min >= 570 && n.min < 960 ? 'REGULAR' : n.min >= 960 && n.min < 1200 ? 'POST' : 'CLOSED'; }
+    return { date: g('year') + '-' + g('month') + '-' + g('day'), min: Number(g('hour')) % 24 * 60 + Number(g('minute')) }; }
+  function closeSettling(d) {
+    var n = nyParts(d), close = nyCloseMinute(n.date);
+    return (close != null && n.min >= close && n.min < close + 15) || localStorage.getItem(PX + 'debug-settling') === '1';
+  }
+  function marketState(d) {
+    var n = nyParts(d), close = nyCloseMinute(n.date);
+    if (close == null || n.min < 240) return 'CLOSED';
+    if (n.min < 570) return 'PRE';
+    if (n.min < close) return 'REGULAR';
+    /* 실시간 세션 정보가 없으면 조기 폐장일의 연장 거래는 추정하지 않고 종가를 사용 */
+    return close === 960 && n.min < 1200 ? 'POST' : 'CLOSED';
+  }
   function isEDT(d) { return (new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' }).formatToParts(d || new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0] || {}).value === 'EDT'; }
   /* 뉴욕증권거래소 정규 휴장일 (새해·마틴 루서 킹·대통령의 날·성금요일·메모리얼·준틴스(2022~)·독립기념일·노동절·추수감사절·성탄절 — 토요일이면 전날 · 일요일이면 다음 날 · 새해가 토요일이면 대체 없음)
      · 조기 폐장(미국 동부 13:00): 7월 3일이 월~목 · 추수감사절 다음 날 · 12월 24일이 월~목 — NYSE 2026~2028 발표 달력과 같음 (임시 휴장은 모름) */
@@ -34511,18 +34519,24 @@ function mhApp(P) {
   function nyEarly(ds) { var y = +ds.slice(0, 4), w = new Date(ds + 'T12:00:00Z').getUTCDay(), md = ds.slice(5);
     if ((md === '07-03' || md === '12-24') && w >= 1 && w <= 4) return true;
     var n1 = new Date(Date.UTC(y, 10, 1)).getUTCDay(), tg = 1 + (4 - n1 + 7) % 7 + 21; return md === '11-' + ('0' + (tg + 1)).slice(-2); }   /* 추수감사절(11월 넷째 목요일) 다음 날 */
-  function nyNextBiz(ds) { var t = new Date(ds + 'T12:00:00Z'), s2; do { t.setUTCDate(t.getUTCDate() + 1); s2 = t.toISOString().slice(0, 10); } while (t.getUTCDay() === 0 || t.getUTCDay() === 6 || nyHoliday(s2)); return s2; }
+  /* 미국 동부 자정부터 정규장 마감까지의 분. 휴장일은 마감 없음 */
+  function nyCloseMinute(ds) {
+    var wd = new Date(ds + 'T12:00:00Z').getUTCDay();
+    if (wd === 0 || wd === 6 || nyHoliday(ds)) return null;
+    return nyEarly(ds) ? 780 : 960;
+  }
+  function nyNextBiz(ds) { var t = new Date(ds + 'T12:00:00Z'), s2; do { t.setUTCDate(t.getUTCDate() + 1); s2 = t.toISOString().slice(0, 10); } while (nyCloseMinute(s2) == null); return s2; }
   /* 다음(또는 지금) 정규장 마감 before 분 전 — {ds 미국 날짜, early 조기 폐장, et '15:30', kst '10/16(금) 04:30', now 지금 그 시간대(마감 before 분 전 ~ 마감), t0, t1} */
   function closeBefore(ms, before) {
-    var n = nyParts(new Date(ms)), ds = n.date, cm = function (x) { return nyEarly(x) ? 780 : 960; };
-    if (n.wd === 'Sat' || n.wd === 'Sun' || nyHoliday(ds) || n.min >= cm(ds)) ds = nyNextBiz(ds);
-    var c = cm(ds), m0 = c - before, off = isEDT(new Date(ds + 'T16:00:00Z')) ? 4 : 5, p2 = function (v) { return ('0' + v).slice(-2); };
+    var n = nyParts(new Date(ms)), ds = n.date, c = nyCloseMinute(ds);
+    if (c == null || n.min >= c) { ds = nyNextBiz(ds); c = nyCloseMinute(ds); }
+    var m0 = c - before, off = isEDT(new Date(ds + 'T16:00:00Z')) ? 4 : 5, p2 = function (v) { return ('0' + v).slice(-2); };
     var t0 = Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) + m0 * 60e3 + off * 3600e3, k = new Date(t0 + 9 * 3600e3);
     return { ds: ds, early: c === 780, et: p2(Math.floor(m0 / 60)) + ':' + p2(m0 % 60), kst: (k.getUTCMonth() + 1) + '/' + k.getUTCDate() + '(' + '일월화수목금토'.charAt(k.getUTCDay()) + ') ' + p2(k.getUTCHours()) + ':' + p2(k.getUTCMinutes()),
              now: ms >= t0 && ms < t0 + before * 60e3, t0: t0, t1: t0 + before * 60e3 };
   }
   /* 확정 종가만 (오늘 미국장 마감 전 일봉 제외) */
-  function settledOnly(list) { var n = nyParts(); var afterClose = n.min >= 960;
+  function settledOnly(list) { var n = nyParts(), close = nyCloseMinute(n.date), afterClose = close != null && n.min >= close;
     var seen = {}; return list.filter(function (p) { if (seen[p.date]) return false; seen[p.date] = 1; return p.date < n.date || (p.date === n.date && afterClose); })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
 
