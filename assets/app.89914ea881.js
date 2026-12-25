@@ -4310,7 +4310,7 @@ var FC = (function () {
              limit: limit, binding: binding, monthlyPay: payY / 12, dsrUsed: o.income > 0 ? ((o.existingAnnual || 0) + limit * annuityFactor(rateS, years)) / o.income : 0 };
   }
 
-  return { floor10: floor10, insurance: insurance, insRates: insRates, INS_Y: INS_Y, wageDeduction: wageDeduction, wageCredit: wageCredit, simpleTaxBase: simpleTaxBase, tableCell: tableCell, childCut: childCut, incomeTax: incomeTax, salary: salary,
+  return { floor10: floor10, insurance: insurance, nowYm: nowYm, insRates: insRates, INS_Y: INS_Y, wageDeduction: wageDeduction, wageCredit: wageCredit, simpleTaxBase: simpleTaxBase, tableCell: tableCell, childCut: childCut, incomeTax: incomeTax, salary: salary,
            retirementTax: retirementTax, serviceDeduction: serviceDeduction, convDeduction: convDeduction, progressiveTax: progressiveTax,
            brokerage: brokerage, BROKER: BROKER, mortgage: mortgage, LTV: LTV, STRESS: STRESS, STRESS_SHARE: STRESS_SHARE, annuityFactor: annuityFactor };
 })();
@@ -4339,15 +4339,14 @@ var FC = (function () {
   }
   function pct(v, d) { var t = (v * 100).toFixed(d == null ? 2 : d); if (t.indexOf('.') >= 0) t = t.replace(/\.?0+$/, ''); return t + '%'; }
   function seg(name) { var b = document.querySelector('.fc-seg[data-name="' + name + '"] .mode-btn.active'); return b ? b.getAttribute('data-v') : null; }
-  function ym() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   function fillSelect(id, items, def) {
     var s = $(id); if (!s || s.options.length) return;
     s.innerHTML = items.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === def ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
   }
 
   /* data-ins="…" 칸 = 오늘 날짜의 4대보험 요율 (FC.insRates) — HTML 에는 2026년 값이 적혀 있고, 새해가 되면 저절로 그 해 값으로 바뀜 */
-  function insPaint() {
-    var r = FC.insRates(), t = function (v, d) { return String(+v.toFixed(d == null ? 4 : d)); }, n = function (v) { return v.toLocaleString('ko-KR') + '원'; };
+  function insPaint(ymd) {
+    var r = FC.insRates(ymd), t = function (v, d) { return String(+v.toFixed(d == null ? 4 : d)); }, n = function (v) { return v.toLocaleString('ko-KR') + '원'; };
     var V = { y: r.y, pension: t(r.pension * 200) + '%', pensionE: t(r.pension * 100) + '%', health: t(r.hPct) + '%', healthE: t(r.health * 100) + '%', ltc: t(r.ltcInc) + '%', ltcR: (r.ltcRatio * 100).toFixed(2) + '%',
       employ: t(r.employ * 100) + '%', capNote: r.capY < r.y ? ' 보험료 상한·하한은 ' + r.capY + '년 고시 금액이며, ' + r.y + '년 고시가 나오면 바꿉니다.' : '' };
     Array.prototype.forEach.call(document.querySelectorAll('[data-ins]'), function (e) { var v = V[e.getAttribute('data-ins')]; if (v != null && e.textContent !== String(v)) e.textContent = v; });
@@ -4357,12 +4356,12 @@ var FC = (function () {
 
   /* ── 연봉 실수령액 ── */
   function salary() {
-    var IV = insPaint();
+    var month = FC.nowYm(), IV = insPaint(month);
     fillSelect('sal-family', Array.from({ length: 11 }, function (_, i) { return [String(i + 1), (i + 1) + '명' + (i === 0 ? ' (본인만)' : '')]; }), '1');
     fillSelect('sal-kids', Array.from({ length: 8 }, function (_, i) { return [String(i), i + '명']; }), '0');
     var fam = +$('sal-family').value, kids = +$('sal-kids').value;
     if (kids > fam - 1) { fam = Math.min(11, kids + 1); $('sal-family').value = String(fam); }
-    var opt = { annual: man('sal-annual'), severanceIncluded: seg('sal-sev') === '1', nontax: man('sal-nontax'), family: fam, kids: kids, ratio: +seg('sal-ratio') || 100, ymd: ym() };
+    var opt = { annual: man('sal-annual'), severanceIncluded: seg('sal-sev') === '1', nontax: man('sal-nontax'), family: fam, kids: kids, ratio: +seg('sal-ratio') || 100, ymd: month };
     var r = FC.salary(opt);
     if (!(opt.annual > 0)) { setT('sal-net', '—'); setT('sal-net-sub', '연봉을 입력하세요'); return; }
     var i = r.ins, t = r.tax;
@@ -18405,12 +18404,21 @@ function mhApp(P) {
   }
 
   /* ── 미국 시간 헬퍼 ── */
-  function nyParts(d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d || new Date());
+  function nyParts(d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d || new Date());
     var g = function (t) { return (p.filter(function (x) { return x.type === t; })[0] || {}).value || ''; };
-    return { date: g('year') + '-' + g('month') + '-' + g('day'), wd: g('weekday'), min: Number(g('hour')) % 24 * 60 + Number(g('minute')) }; }
-  function closeSettling(d) { var n = nyParts(d); return n.wd !== 'Sat' && n.wd !== 'Sun' && n.min >= 960 && n.min < 975 || localStorage.getItem(PX + 'debug-settling') === '1'; }
-  function marketState(d) { var n = nyParts(d); if (n.wd === 'Sat' || n.wd === 'Sun') return 'CLOSED';
-    return n.min >= 240 && n.min < 570 ? 'PRE' : n.min >= 570 && n.min < 960 ? 'REGULAR' : n.min >= 960 && n.min < 1200 ? 'POST' : 'CLOSED'; }
+    return { date: g('year') + '-' + g('month') + '-' + g('day'), min: Number(g('hour')) % 24 * 60 + Number(g('minute')) }; }
+  function closeSettling(d) {
+    var n = nyParts(d), close = nyCloseMinute(n.date);
+    return (close != null && n.min >= close && n.min < close + 15) || localStorage.getItem(PX + 'debug-settling') === '1';
+  }
+  function marketState(d) {
+    var n = nyParts(d), close = nyCloseMinute(n.date);
+    if (close == null || n.min < 240) return 'CLOSED';
+    if (n.min < 570) return 'PRE';
+    if (n.min < close) return 'REGULAR';
+    /* 실시간 세션 정보가 없으면 조기 폐장일의 연장 거래는 추정하지 않고 종가를 사용 */
+    return close === 960 && n.min < 1200 ? 'POST' : 'CLOSED';
+  }
   function isEDT(d) { return (new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' }).formatToParts(d || new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0] || {}).value === 'EDT'; }
   /* 뉴욕증권거래소 정규 휴장일 (새해·마틴 루서 킹·대통령의 날·성금요일·메모리얼·준틴스(2022~)·독립기념일·노동절·추수감사절·성탄절 — 토요일이면 전날 · 일요일이면 다음 날 · 새해가 토요일이면 대체 없음)
      · 조기 폐장(미국 동부 13:00): 7월 3일이 월~목 · 추수감사절 다음 날 · 12월 24일이 월~목 — NYSE 2026~2028 발표 달력과 같음 (임시 휴장은 모름) */
@@ -18430,18 +18438,24 @@ function mhApp(P) {
   function nyEarly(ds) { var y = +ds.slice(0, 4), w = new Date(ds + 'T12:00:00Z').getUTCDay(), md = ds.slice(5);
     if ((md === '07-03' || md === '12-24') && w >= 1 && w <= 4) return true;
     var n1 = new Date(Date.UTC(y, 10, 1)).getUTCDay(), tg = 1 + (4 - n1 + 7) % 7 + 21; return md === '11-' + ('0' + (tg + 1)).slice(-2); }   /* 추수감사절(11월 넷째 목요일) 다음 날 */
-  function nyNextBiz(ds) { var t = new Date(ds + 'T12:00:00Z'), s2; do { t.setUTCDate(t.getUTCDate() + 1); s2 = t.toISOString().slice(0, 10); } while (t.getUTCDay() === 0 || t.getUTCDay() === 6 || nyHoliday(s2)); return s2; }
+  /* 미국 동부 자정부터 정규장 마감까지의 분. 휴장일은 마감 없음 */
+  function nyCloseMinute(ds) {
+    var wd = new Date(ds + 'T12:00:00Z').getUTCDay();
+    if (wd === 0 || wd === 6 || nyHoliday(ds)) return null;
+    return nyEarly(ds) ? 780 : 960;
+  }
+  function nyNextBiz(ds) { var t = new Date(ds + 'T12:00:00Z'), s2; do { t.setUTCDate(t.getUTCDate() + 1); s2 = t.toISOString().slice(0, 10); } while (nyCloseMinute(s2) == null); return s2; }
   /* 다음(또는 지금) 정규장 마감 before 분 전 — {ds 미국 날짜, early 조기 폐장, et '15:30', kst '10/16(금) 04:30', now 지금 그 시간대(마감 before 분 전 ~ 마감), t0, t1} */
   function closeBefore(ms, before) {
-    var n = nyParts(new Date(ms)), ds = n.date, cm = function (x) { return nyEarly(x) ? 780 : 960; };
-    if (n.wd === 'Sat' || n.wd === 'Sun' || nyHoliday(ds) || n.min >= cm(ds)) ds = nyNextBiz(ds);
-    var c = cm(ds), m0 = c - before, off = isEDT(new Date(ds + 'T16:00:00Z')) ? 4 : 5, p2 = function (v) { return ('0' + v).slice(-2); };
+    var n = nyParts(new Date(ms)), ds = n.date, c = nyCloseMinute(ds);
+    if (c == null || n.min >= c) { ds = nyNextBiz(ds); c = nyCloseMinute(ds); }
+    var m0 = c - before, off = isEDT(new Date(ds + 'T16:00:00Z')) ? 4 : 5, p2 = function (v) { return ('0' + v).slice(-2); };
     var t0 = Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) + m0 * 60e3 + off * 3600e3, k = new Date(t0 + 9 * 3600e3);
     return { ds: ds, early: c === 780, et: p2(Math.floor(m0 / 60)) + ':' + p2(m0 % 60), kst: (k.getUTCMonth() + 1) + '/' + k.getUTCDate() + '(' + '일월화수목금토'.charAt(k.getUTCDay()) + ') ' + p2(k.getUTCHours()) + ':' + p2(k.getUTCMinutes()),
              now: ms >= t0 && ms < t0 + before * 60e3, t0: t0, t1: t0 + before * 60e3 };
   }
   /* 확정 종가만 (오늘 미국장 마감 전 일봉 제외) */
-  function settledOnly(list) { var n = nyParts(); var afterClose = n.min >= 960;
+  function settledOnly(list) { var n = nyParts(), close = nyCloseMinute(n.date), afterClose = close != null && n.min >= close;
     var seen = {}; return list.filter(function (p) { if (seen[p.date]) return false; seen[p.date] = 1; return p.date < n.date || (p.date === n.date && afterClose); })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
 
