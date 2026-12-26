@@ -5190,6 +5190,7 @@ def fedind_check(page, base, fail, errs, ignorable, local):
     # 실시간 선물
     if not o['live'] or o['rowsLive'] < len(d['fut']['rows']) - 1:
         fail('fedind', '실시간 선물 시세를 받지 못함 (live %s · %d/%d)' % (o['live'], o['rowsLive'], len(d['fut']['rows'])))
+    decisions = [m for m in d['meet'] if m.get('note') != '통화정책 전략 회의']
     P = o['path']
     if local and P and abs(P['rows'][0][1] - bump[d['fut']['rows'][0][1]]) > 1e-9:
         fail('fedind', '화면 계산이 실시간(가짜) 시세가 아닌 자료 값을 씀 %s' % P['rows'][:2])
@@ -5200,9 +5201,9 @@ def fedind_check(page, base, fail, errs, ignorable, local):
         T = d['tgt'][-1]; mid0 = (T[1] + T[2]) / 2; spread = P['effr'] - mid0
         mine = _fi_path(P['rows'], P['meets'], P['effr'])
         nyd = _dt.datetime.now(_Z('America/New_York'))
-        want_m = [m['d'] for m in d['meet'] if m['d'] > nyd.date().isoformat() or (m['d'] == nyd.date().isoformat() and nyd.hour < 14)]
+        want_m = [m['d'] for m in decisions if m['d'] > nyd.date().isoformat() or (m['d'] == nyd.date().isoformat() and nyd.hour < 14)]
         if P['meets'] != want_m:
-            fail('fedind', '경로 계산에 쓴 회의 목록 ≠ 앞으로 회의(미국 동부 14시 전 포함) %s / %s' % (P['meets'][:3], want_m[:3]))
+            fail('fedind', '경로 계산에 쓴 회의 목록 ≠ 앞으로 금리 결정(미국 동부 14시 전 포함) %s / %s' % (P['meets'][:3], want_m[:3]))
         got = [(x['d'], x['mid']) for x in P['P']]
         exp = [(dd, post - spread) for dd, post in mine if dd in [g[0] for g in got]]
         if len(got) < 6 or [g[0] for g in got] != [e[0] for e in exp] or any(abs(g[1] - e[1]) > 1e-9 for g, e in zip(got, exp)):
@@ -5227,7 +5228,7 @@ def fedind_check(page, base, fail, errs, ignorable, local):
     if not o['kpis'] or ('%.2f~%.2f%%' % (T[1], T[2])) not in o['kpis'][0]:
         fail('fedind', '기준금리 카드 ≠ 자료 %s / %s' % (o['kpis'][:1], T))
     now = _dt.datetime.now(_dt.timezone.utc)
-    nxt = next((m for m in d['meet'] if _dt.datetime(*map(int, m['d'].split('-')), 14, tzinfo=_Z('America/New_York')) > now - _dt.timedelta(hours=1)), None)
+    nxt = next((m for m in decisions if _dt.datetime(*map(int, m['d'].split('-')), 14, tzinfo=_Z('America/New_York')) > now - _dt.timedelta(hours=1)), None)
     if nxt:
         kt = _dt.datetime(*map(int, nxt['d'].split('-')), 14, tzinfo=_Z('America/New_York')).astimezone(_Z('Asia/Seoul'))
         want = '%d월 %d일(%s) %02d:%02d' % (kt.month, kt.day, '월화수목금토일'[kt.weekday()], kt.hour, kt.minute)

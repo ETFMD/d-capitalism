@@ -929,7 +929,8 @@ def autosum_fedind():
     e = r.get('effr') or {}
     li.append(f'{ymd_ko(td)} 기준 미국 연준 기준금리(연방기금 목표 범위)는 {t[1]:.2f}~{t[2]:.2f}%' + (f', 실효금리는 {e["v"]:.2f}%({ymd_dot(e["d"])})' if e else '')
               + (f'이며 마지막 변경은 {ymd_ko(t[0])} {abs(ch):.2f}%p {"인상" if ch > 0 else "인하"}입니다.' if prev else '입니다.'))
-    nx = next((m for m in r.get('meet', []) if m['d'] >= td.isoformat()), None)
+    nx = next((m for m in r.get('meet', [])
+               if m.get('note') != '통화정책 전략 회의' and m['d'] >= td.isoformat()), None)
     if nx:
         li.append(f'다음 FOMC 금리 결정은 미국 동부 기준 {ymd_ko(nx["d"])}(오후 2시)' + (' — 위원들의 경제 전망·점도표(SEP)도 함께 발표되는 회의' if nx['sep'] else '')
                   + '입니다. 회의별 인상·동결·인하 확률은 위 \'시장이 예상하는 금리 경로\'에서 연방기금 선물 시세로 실시간 계산합니다.')
