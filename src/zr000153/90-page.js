@@ -34,7 +34,7 @@ function csvRows(R,D,{q,f,fq,usd}){
   for(const k of ['SOXL','SOXX'])for(const h of ['매수 주','매도 주','매수 비율(%)','매도 비율(%)','보유 주'])header.push(k+' '+h);
   header.push('거래 전 총자산','수수료와 SEC','분배금 입금','납부한 양도세','예상 양도세 잔액','현금','총자산','낙폭(%)','전량 청산액');
   return [header.join(',')].concat(R.rows.map(r=>{
-    const i=r.i,cells=['ZR000153',D.d[i],phaseName(r),q(describe(r,fq,usd)),D.px.soxl[i],D.px.soxx[i],f(r.ma,6),f(r.vol*100,5)];
+    const i=r.i,cells=['SLVRG',D.d[i],phaseName(r),q(describe(r,fq,usd)),D.px.soxl[i],D.px.soxx[i],f(r.ma,6),f(r.vol*100,5)];
     for(const k of ['soxl','soxx']){
       const buy=r.b.find(x=>x.k===k),sell=r.s.find(x=>x.k===k);
       const share=x=>x&&r.tradeEquity>0?f(x.amt/r.tradeEquity*100,7):0;
@@ -78,7 +78,7 @@ function notice(D,to,mode){
   if(D.kr.k[to]>D.lastFX)items.push('미고시 결제일에는 최근 환율을 임시 적용');
   return items.length?' · '+items.join(' · '):'';
 }
-const ZR000153={show,phaseName,ids:['zr000153'],title:()=>'ZR000153',rules,modes,isStudy,includePre,notice,prepare,getData,run,one,dayTable,csvRows};
+const SLVRG={show,phaseName,ids:['zr000153'],title:()=>'SLVRG',rules,modes,isStudy,includePre,notice,prepare,getData,run,one,dayTable,csvRows};
 if(typeof document!=='undefined'&&typeof S2PAGE==='function'){
   // 관리자 메뉴의 이전 표시 상태와 현재 로그인 상태가 다를 수 있어 계산 전에 확인한다.
   const panel=document.getElementById('zr000153-root');
@@ -103,10 +103,10 @@ if(typeof document!=='undefined'&&typeof S2PAGE==='function'){
     }finally{opening=false;}
     panel.textContent='';
     S2PAGE({
-      id:'zr000153',page:'page-zr000153',render:'zr000153Render',debug:'ZR000153debug',zr000153:ZR000153,
+      id:'zr000153',page:'page-zr000153',render:'zr000153Render',debug:'ZR000153debug',zr000153:SLVRG,
       modes:modes.map(m=>m[0]),real:['soxl','soxx'],need:['soxl','soxx'],
-      title:'ZR000153 백테스트 <span class="s2-sub">SOXL · SOXX · 현금 운용 · 수수료·양도세 포함</span>',
-      defTitle:'ZR000153 · 상장 뒤 실제 일봉 · 원금 $1,000,000 · 편도 수수료 0.1% · 양도세 이동평균',
+      title:'SLVRG 백테스트 <span class="s2-sub">SOXL · SOXX · 현금 운용 · 수수료·양도세 포함</span>',
+      defTitle:'SLVRG · 상장 뒤 실제 일봉 · 원금 $1,000,000 · 편도 수수료 0.1% · 양도세 이동평균',
       warn:'과거 자료로 여러 규칙을 비교해 선택한 전략입니다. 실제 체결과 향후 결과가 달라질 수 있습니다'
     });
   }

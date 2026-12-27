@@ -418,9 +418,9 @@
       "admin": true,
       "tab": "zr000153",
       "group": "invest",
-      "title": "ZR000153 백테스트",
-      "short": "ZR000153 백테스트",
-      "desc": "ZR000153의 SOXL·SOXX·현금 운용 성과, 낙폭, 전고점 회복 기간과 일별 거래를 확인합니다."
+      "title": "SLVRG 백테스트",
+      "short": "SLVRG 백테스트",
+      "desc": "SLVRG의 SOXL·SOXX·현금 운용 성과, 낙폭, 전고점 회복 기간과 일별 거래를 확인합니다."
     },
     {
       "path": "vr",

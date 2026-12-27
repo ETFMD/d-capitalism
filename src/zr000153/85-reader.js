@@ -1,7 +1,7 @@
 // 화면에서 선택한 기간의 날짜만 조회한다. 날짜를 바꿔도 백테스트 시작일은 바뀌지 않는다.
 function makeReader(root){
   const box=root.querySelector('#zr000153-reader');
-  box.innerHTML='<section id="zr000153-date" tabindex="-1" aria-labelledby="zr000153-audit-title"><div class="nr-kicker">ZR000153 · 하루씩 계산 보기</div>'+
+  box.innerHTML='<section id="zr000153-date" tabindex="-1" aria-labelledby="zr000153-audit-title"><div class="nr-kicker">SLVRG · 하루씩 계산 보기</div>'+
     '<h2 id="zr000153-audit-title">같은 날, 아홉 장부는 왜 다른 답을 냈을까요?</h2>'+
     '<p>날짜를 고르면 어제까지 들고 있던 주식과 오늘 걸어 놓은 가격, 장이 끝난 뒤 실제로 샀다고 계산한 수량을 확인할 수 있습니다. 여기서 날짜를 옮겨도 백테스트 기간은 그대로입니다.</p>'+
     '<div class="nr-actions nr-tools"><label for="zr000153-inspect">거래일</label>'+button('prev','이전')+'<input type="date" id="zr000153-inspect">'+button('next','다음')+button('diff','의견이 다른 날')+button('buy','매수한 날')+button('sell','매도한 날')+jump('math','가상 계좌 계산식')+jump('contents','규칙 목차')+'</div>'+
