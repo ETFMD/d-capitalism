@@ -372,7 +372,7 @@ const warmup={d0:8889,dd:"113111131111311114111311113111131111311114111311113111
 ]}
 
 /* ═══ 01-market.js ═══ */
-// ZR000153 · 가격과 환율은 공통 자료를 사용한다. 매매 기간을 바꾸어도 신호용 지표는 이전 기록에서 이어진다.
+// SLVRG · 가격과 환율은 공통 자료를 사용한다. 매매 기간을 바꾸어도 신호용 지표는 이전 기록에서 이어진다.
 const {abs,min,max,ceil,floor,sqrt}=Math;
 const dateOf=n=>new Date(n*86400000).toISOString().slice(0,10);
 const STAMP='2010-03-11', FIRST='1996-01-02', ONE='2001-07-13';
@@ -386,7 +386,7 @@ const tax=a=>max(0,a-DED)*RATE;
 
 function dataFor(series,F){
   const L=series.soxl,X=series.soxx;
-  if(!F||!F.d||!F.v||!F.d.length||F.d.length!==F.v.length)throw Error('ZR000153 신호용 원/달러 환율을 받지 못했습니다. 잠시 뒤 다시 계산해 주세요.');
+  if(!F||!F.d||!F.v||!F.d.length||F.d.length!==F.v.length)throw Error('SLVRG 신호용 원/달러 환율을 받지 못했습니다. 잠시 뒤 다시 계산해 주세요.');
   if(!L||!X||L.d[0]!==STAMP||X.d[0]!==ONE)throw Error('SOXL·SOXX 상장 첫날 자료가 없습니다.');
   for(const h of [L,X]){
     if(h.c.length!==h.d.length||!h.dv||h.dv.length!==h.d.length)throw Error('일봉 길이가 다릅니다.');
@@ -787,7 +787,7 @@ function match(q,limit,close){
 /* ═══ 04-account.js ═══ */
 // 기준 자료 생성 당시 거래일 배열로 확정된 지급 간격. 새 분배락은 기본 35거래일을 적용한다.
 const payShift={'2006-12-21':34,'2012-09-25':33,'2024-12-17':34,'2024-12-23':34};
-// ZR000153의 고객 계좌. 기본값은 연구 기준인 이동평균, 각 기간 첫날 보유 없이 시작한다.
+// SLVRG의 고객 계좌. 기본값은 연구 기준인 이동평균, 각 기간 첫날 보유 없이 시작한다.
 function position(){
   return {q:0,cost:0,usd:0,est:0,entry:0,since:0,add:0,sold:0,aux:false,special:false,parts:[],period:null};
 }
@@ -808,7 +808,7 @@ function prepare(D,mode){
 }
 function run(D,id,o,a,z,detail){
   const b=D.b;
-  if(id!=='zr000153'||!Number.isInteger(a)||!Number.isInteger(z)||a<b.start||z>=b.n||a>z)throw Error('ZR000153 기간을 확인해 주세요.');
+  if(id!=='zr000153'||!Number.isInteger(a)||!Number.isInteger(z)||a<b.start||z>=b.n||a>z)throw Error('SLVRG 기간을 확인해 주세요.');
   if(!D.core)prepare(D);
   const {t,s}=D.core,cap=o.capital,fee=o.fee,sec=o.sec,rate=o.divTax;
   if(!(cap>=100&&cap<=1e12&&fee>=0&&fee<=.05&&sec>=0&&sec<=.01&&rate>=0&&rate<=1))throw Error('원금·수수료 설정을 확인해 주세요.');
@@ -959,7 +959,7 @@ function chapterHTML(ch){
 }
 function contentsHTML(){
   return '<section id="zr000153-contents" tabindex="-1" aria-labelledby="zr000153-detail-title">'+
-    '<div class="nr-kicker">ZR000153 · 규칙 '+chapters.length+'장</div><h2 id="zr000153-detail-title">신호부터 매수와 매도까지</h2>'+
+    '<div class="nr-kicker">SLVRG · 규칙 '+chapters.length+'장</div><h2 id="zr000153-detail-title">신호부터 매수와 매도까지</h2>'+
     '<p>숫자를 직접 따라 해 보려면 날짜별 계산을 열어 두세요. 각 장에는 쉬운 설명과 실제로 쓰는 조건, 계산식이 함께 있습니다.</p>'+
     '<div class="nr-actions nr-topics">'+topics.map(([k,t])=>jump(k,t)).join('')+'</div>'+
     '<div class="nr-actions nr-tools"><label for="zr000153-search">규칙 찾기</label><input type="search" id="zr000153-search" placeholder="예) 약세, 85%, 세금" autocomplete="off">'+button('clear','지우기')+button('all','모든 장 펼치기')+button('none','모든 장 접기')+'<span id="zr000153-count" role="status"></span></div>'+
@@ -1048,7 +1048,7 @@ function dayHTML({D,R,from},i){
 // 화면에서 선택한 기간의 날짜만 조회한다. 날짜를 바꿔도 백테스트 시작일은 바뀌지 않는다.
 function makeReader(root){
   const box=root.querySelector('#zr000153-reader');
-  box.innerHTML='<section id="zr000153-date" tabindex="-1" aria-labelledby="zr000153-audit-title"><div class="nr-kicker">ZR000153 · 하루씩 계산 보기</div>'+
+  box.innerHTML='<section id="zr000153-date" tabindex="-1" aria-labelledby="zr000153-audit-title"><div class="nr-kicker">SLVRG · 하루씩 계산 보기</div>'+
     '<h2 id="zr000153-audit-title">같은 날, 아홉 장부는 왜 다른 답을 냈을까요?</h2>'+
     '<p>날짜를 고르면 어제까지 들고 있던 주식과 오늘 걸어 놓은 가격, 장이 끝난 뒤 실제로 샀다고 계산한 수량을 확인할 수 있습니다. 여기서 날짜를 옮겨도 백테스트 기간은 그대로입니다.</p>'+
     '<div class="nr-actions nr-tools"><label for="zr000153-inspect">거래일</label>'+button('prev','이전')+'<input type="date" id="zr000153-inspect">'+button('next','다음')+button('diff','의견이 다른 날')+button('buy','매수한 날')+button('sell','매도한 날')+jump('math','가상 계좌 계산식')+jump('contents','규칙 목차')+'</div>'+
@@ -1191,7 +1191,7 @@ function csvRows(R,D,{q,f,fq,usd}){
   for(const k of ['SOXL','SOXX'])for(const h of ['매수 주','매도 주','매수 비율(%)','매도 비율(%)','보유 주'])header.push(k+' '+h);
   header.push('거래 전 총자산','수수료와 SEC','분배금 입금','납부한 양도세','예상 양도세 잔액','현금','총자산','낙폭(%)','전량 청산액');
   return [header.join(',')].concat(R.rows.map(r=>{
-    const i=r.i,cells=['ZR000153',D.d[i],phaseName(r),q(describe(r,fq,usd)),D.px.soxl[i],D.px.soxx[i],f(r.ma,6),f(r.vol*100,5)];
+    const i=r.i,cells=['SLVRG',D.d[i],phaseName(r),q(describe(r,fq,usd)),D.px.soxl[i],D.px.soxx[i],f(r.ma,6),f(r.vol*100,5)];
     for(const k of ['soxl','soxx']){
       const buy=r.b.find(x=>x.k===k),sell=r.s.find(x=>x.k===k);
       const share=x=>x&&r.tradeEquity>0?f(x.amt/r.tradeEquity*100,7):0;
@@ -1235,7 +1235,7 @@ function notice(D,to,mode){
   if(D.kr.k[to]>D.lastFX)items.push('미고시 결제일에는 최근 환율을 임시 적용');
   return items.length?' · '+items.join(' · '):'';
 }
-const ZR000153={show,phaseName,ids:['zr000153'],title:()=>'ZR000153',rules,modes,isStudy,includePre,notice,prepare,getData,run,one,dayTable,csvRows};
+const SLVRG={show,phaseName,ids:['zr000153'],title:()=>'SLVRG',rules,modes,isStudy,includePre,notice,prepare,getData,run,one,dayTable,csvRows};
 if(typeof document!=='undefined'&&typeof S2PAGE==='function'){
   // 관리자 메뉴의 이전 표시 상태와 현재 로그인 상태가 다를 수 있어 계산 전에 확인한다.
   const panel=document.getElementById('zr000153-root');
@@ -1260,10 +1260,10 @@ if(typeof document!=='undefined'&&typeof S2PAGE==='function'){
     }finally{opening=false;}
     panel.textContent='';
     S2PAGE({
-      id:'zr000153',page:'page-zr000153',render:'zr000153Render',debug:'ZR000153debug',zr000153:ZR000153,
+      id:'zr000153',page:'page-zr000153',render:'zr000153Render',debug:'ZR000153debug',zr000153:SLVRG,
       modes:modes.map(m=>m[0]),real:['soxl','soxx'],need:['soxl','soxx'],
-      title:'ZR000153 백테스트 <span class="s2-sub">SOXL · SOXX · 현금 운용 · 수수료·양도세 포함</span>',
-      defTitle:'ZR000153 · 상장 뒤 실제 일봉 · 원금 $1,000,000 · 편도 수수료 0.1% · 양도세 이동평균',
+      title:'SLVRG 백테스트 <span class="s2-sub">SOXL · SOXX · 현금 운용 · 수수료·양도세 포함</span>',
+      defTitle:'SLVRG · 상장 뒤 실제 일봉 · 원금 $1,000,000 · 편도 수수료 0.1% · 양도세 이동평균',
       warn:'과거 자료로 여러 규칙을 비교해 선택한 전략입니다. 실제 체결과 향후 결과가 달라질 수 있습니다'
     });
   }

@@ -22757,7 +22757,7 @@ if (typeof module !== 'undefined') module.exports = R72D;
 /* [/T72-DIST] */
 
 /* ════════════════════════════════════════════════════════════
-   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/ · SMVR 백테스트 /smvr-backtest/ · ZR000153 백테스트 /zr000153-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
+   [ADMIN] 관리자 전용 화면 (자산 속도 시뮬레이터 /asset-speed/ · TQQQ SMA 200 백테스트 /tqqq-sma200/ · SOXL SMA 160 백테스트 /soxl-sma160/ · SPXL SMA 200 백테스트 /spxl-sma200/ · 3종 SMA 백테스트 /sma3-backtest/ · SMVR 백테스트 /smvr-backtest/ · SLVRG 백테스트 /zr000153-backtest/) — 사이트 운영자(현경흠) 계정으로 로그인했을 때만 열림
    · 판단: Worker /auth/me 의 user.admin (worker/src/auth.js ADMIN_UIDS — 회원 번호로 판단, 닉네임 아님)
    · 72루틴 /72/ · 72루틴 백테스트 /72-backtest/ 는 2026-12-06 사용자 결정으로 공개(투자전략 자료실 · VR 5.0 백테스트 아래) — 이 목록·잠금에서 뺌 · 계정 기록(/udata/r72)도 모든 회원
    · 화면: 처음엔 내용을 감추고(CSS #page-… :not(.adm-ok)) '확인 중' → 관리자면 .adm-ok 를 붙이고 그 화면의 시작 함수(when 으로 맡긴 것)를 실행 · 아니면 안내 상자
@@ -22766,8 +22766,8 @@ if (typeof module !== 'undefined') module.exports = R72D;
    · 이 사이트 코드는 공개 저장소라 화면 코드 자체를 숨기지는 못함 — 막는 것은 '사용'(화면 열기·계정 기록)이다
 ════════════════════════════════════════════════════════════ */
 window.dcAdmin = (function () {
-  var PAGES = ['page-aspeed', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3', 'page-smvr', 'page-zr000153'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트'], ['smvr-backtest/', 'SMVR 백테스트'], ['zr000153-backtest/', 'ZR000153 백테스트']];
-  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-smvr': ['SMVR 백테스트', '는'], 'page-zr000153': ['ZR000153 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
+  var PAGES = ['page-aspeed', 'page-sma200', 'page-soxl160', 'page-spxl200', 'page-sma3', 'page-smvr', 'page-zr000153'], LINKS = [['asset-speed/', '자산 속도 시뮬레이터'], ['tqqq-sma200/', 'TQQQ SMA 200 백테스트'], ['soxl-sma160/', 'SOXL SMA 160 백테스트'], ['spxl-sma200/', 'SPXL SMA 200 백테스트'], ['sma3-backtest/', '3종 SMA 백테스트'], ['smvr-backtest/', 'SMVR 백테스트'], ['zr000153-backtest/', 'SLVRG 백테스트']];
+  var NAME = { 'page-aspeed': ['자산 속도 시뮬레이터', '는'], 'page-sma200': ['TQQQ SMA 200 백테스트', '는'], 'page-soxl160': ['SOXL SMA 160 백테스트', '는'], 'page-spxl200': ['SPXL SMA 200 백테스트', '는'], 'page-smvr': ['SMVR 백테스트', '는'], 'page-zr000153': ['SLVRG 백테스트', '는'], 'page-sma3': ['3종 SMA 백테스트', '는'] };   /* 잠금 안내 이름 · 조사 */
   var st = null, q = [];                        /* st: null = 확인 중 · true = 관리자 · false = 아님 */
   var TEST = window.__dcAdminTest === 1;        /* 회귀 검사 전용 탭(tests/run_regression.py 가 따로 연 탭의 시작 스크립트)만 — 화면 잠금만 풂 */
   function cached() { try { var a = JSON.parse(localStorage.getItem('dc_auth') || 'null'); return !!(a && a.token && a.exp * 1000 > Date.now() && a.user && a.user.admin === true); } catch (e) { return false; } }
@@ -24512,7 +24512,7 @@ function S2PAGE(C) {
       '<div class="s2-ctl s2-tabs"><span class="s2-seg" id="' + I + 'tab">' + [['year', '연도별'], ['per', '보유 구간별 (' + R.periods.length + ')'], ['day', '일자별']].concat(R.bot ? [['bot', '바닥 분할매수 (' + R.bot.n + ')']] : []).map(function (x) {
         return '<button type="button" data-v="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>' +
       '<button type="button" class="s2-btn" id="' + I + 'csv">CSV 내보내기</button></div><div id="' + I + 'tb"></div>' +
-      (NV ? '<p class="s2-small">ZR000153 · SOXL·SOXX 종가 체결 · 현금 이자 0% · 당일 정규 주문을 대체한 전량 청산액에 미수 분배금 포함' +
+      (NV ? '<p class="s2-small">SLVRG · SOXL·SOXX 종가 체결 · 현금 이자 0% · 당일 정규 주문을 대체한 전량 청산액에 미수 분배금 포함' +
         (tx ? ' · 평가금은 실현 손익에 대한 예상 양도세 잔액 차감 후' : ' · 양도세 제외') +
         (R.waitDays ? ' · 세금 납부를 위한 매도 필요 '+R.waitDays+'거래일' : '') +
         ' · 과거 성과는 미래 수익을 보장하지 않습니다.</p></div>' :
