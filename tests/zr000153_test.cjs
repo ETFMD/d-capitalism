@@ -7,7 +7,7 @@ const html=read('src/index.html'),folder=path.join(root,'src','zr000153');
 const shared=html.slice(html.indexOf('var SMB = (function'),html.indexOf("if (typeof module !== 'undefined') module.exports = SMB;"));
 
 const engine=fs.readdirSync(folder).filter(f=>f.endsWith('.js')).sort().map(f=>read('src/zr000153/'+f)).join('\n');
-const {SMB,N}=new Function(shared+'\nreturn (function(){\n'+engine+'\nreturn {SMB,N:ZR000153};})();')();
+const {SMB,N}=new Function(shared+'\nreturn (function(){\n'+engine+'\nreturn {SMB,N:SLVRG};})();')();
 const raw=JSON.parse(read('data/etfcagr.json')).series;
 const dates=x=>{let n=x.d0;return [n,...x.dd.map(j=>n+=j)]};
 function series(s){
@@ -25,8 +25,11 @@ assert.equal(D.lastFX,'2026-12-18');
 assert.equal(D.d[3992],'2010-03-11');
 assert.equal(D.d[420],'1996-01-02');
 const route=JSON.parse(read('scripts/routes.json')).routes.filter(r=>r.tab==='zr000153'||r.path==='zr000153-backtest');
-assert.equal(route.length,1);assert.equal(route[0].admin,true);assert.equal(route[0].short,'ZR000153 백테스트');
-assert.ok(html.includes('#page-zr000153:not(.adm-ok)')&&html.includes("['zr000153-backtest/', 'ZR000153 백테스트']")&&html.includes('<!--MOD:zr000153-->'));
+assert.equal(N.title(), 'SLVRG');
+assert.equal(route[0].title, 'SLVRG 백테스트');
+assert.ok(html.includes('SLVRG는 SOXL 레버리지를 뜻합니다.'));
+assert.equal(route.length,1);assert.equal(route[0].admin,true);assert.equal(route[0].short,'SLVRG 백테스트');
+assert.ok(html.includes('#page-zr000153:not(.adm-ok)')&&html.includes("['zr000153-backtest/', 'SLVRG 백테스트']")&&html.includes('<!--MOD:zr000153-->'));
 const signed=(r,k)=>(r.b.find(f=>f.k===k)?.q||0)-(r.s.find(f=>f.k===k)?.q||0);
 const near=(v,y)=>assert.ok(Math.abs(v-y)<=Math.max(1e-7,Math.abs(y)*1e-12),v+' / '+y);
 function verify(r,d){
@@ -66,4 +69,4 @@ for(const [from,to] of [[420,3991],[3992,8212],[420,8212],[6500,6500],[6501,6502
 }
 assert.throws(()=>N.run(D,'zr000153',opts,5001,5000,true));
 assert.throws(()=>N.run(D,'zr000153',opts,200,201,true));
-console.log('PASS · ZR000153 관리자 화면과 상장 전후 일별 장부, 하루·이틀·열흘');
+console.log('PASS · SLVRG 관리자 화면과 상장 전후 일별 장부, 하루·이틀·열흘');

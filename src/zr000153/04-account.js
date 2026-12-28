@@ -1,6 +1,6 @@
 // 기준 자료 생성 당시 거래일 배열로 확정된 지급 간격. 새 분배락은 기본 35거래일을 적용한다.
 const payShift={'2006-12-21':34,'2012-09-25':33,'2024-12-17':34,'2024-12-23':34};
-// ZR000153의 고객 계좌. 기본값은 연구 기준인 이동평균, 각 기간 첫날 보유 없이 시작한다.
+// SLVRG의 고객 계좌. 기본값은 연구 기준인 이동평균, 각 기간 첫날 보유 없이 시작한다.
 function position(){
   return {q:0,cost:0,usd:0,est:0,entry:0,since:0,add:0,sold:0,aux:false,special:false,parts:[],period:null};
 }
@@ -21,7 +21,7 @@ function prepare(D,mode){
 }
 function run(D,id,o,a,z,detail){
   const b=D.b;
-  if(id!=='zr000153'||!Number.isInteger(a)||!Number.isInteger(z)||a<b.start||z>=b.n||a>z)throw Error('ZR000153 기간을 확인해 주세요.');
+  if(id!=='zr000153'||!Number.isInteger(a)||!Number.isInteger(z)||a<b.start||z>=b.n||a>z)throw Error('SLVRG 기간을 확인해 주세요.');
   if(!D.core)prepare(D);
   const {t,s}=D.core,cap=o.capital,fee=o.fee,sec=o.sec,rate=o.divTax;
   if(!(cap>=100&&cap<=1e12&&fee>=0&&fee<=.05&&sec>=0&&sec<=.01&&rate>=0&&rate<=1))throw Error('원금·수수료 설정을 확인해 주세요.');

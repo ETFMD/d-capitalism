@@ -38,7 +38,7 @@ function chapterHTML(ch){
 }
 function contentsHTML(){
   return '<section id="zr000153-contents" tabindex="-1" aria-labelledby="zr000153-detail-title">'+
-    '<div class="nr-kicker">ZR000153 · 규칙 '+chapters.length+'장</div><h2 id="zr000153-detail-title">신호부터 매수와 매도까지</h2>'+
+    '<div class="nr-kicker">SLVRG · 규칙 '+chapters.length+'장</div><h2 id="zr000153-detail-title">신호부터 매수와 매도까지</h2>'+
     '<p>숫자를 직접 따라 해 보려면 날짜별 계산을 열어 두세요. 각 장에는 쉬운 설명과 실제로 쓰는 조건, 계산식이 함께 있습니다.</p>'+
     '<div class="nr-actions nr-topics">'+topics.map(([k,t])=>jump(k,t)).join('')+'</div>'+
     '<div class="nr-actions nr-tools"><label for="zr000153-search">규칙 찾기</label><input type="search" id="zr000153-search" placeholder="예) 약세, 85%, 세금" autocomplete="off">'+button('clear','지우기')+button('all','모든 장 펼치기')+button('none','모든 장 접기')+'<span id="zr000153-count" role="status"></span></div>'+

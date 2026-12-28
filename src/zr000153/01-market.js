@@ -1,4 +1,4 @@
-// ZR000153 · 가격과 환율은 공통 자료를 사용한다. 매매 기간을 바꾸어도 신호용 지표는 이전 기록에서 이어진다.
+// SLVRG · 가격과 환율은 공통 자료를 사용한다. 매매 기간을 바꾸어도 신호용 지표는 이전 기록에서 이어진다.
 const {abs,min,max,ceil,floor,sqrt}=Math;
 const dateOf=n=>new Date(n*86400000).toISOString().slice(0,10);
 const STAMP='2010-03-11', FIRST='1996-01-02', ONE='2001-07-13';
@@ -12,7 +12,7 @@ const tax=a=>max(0,a-DED)*RATE;
 
 function dataFor(series,F){
   const L=series.soxl,X=series.soxx;
-  if(!F||!F.d||!F.v||!F.d.length||F.d.length!==F.v.length)throw Error('ZR000153 신호용 원/달러 환율을 받지 못했습니다. 잠시 뒤 다시 계산해 주세요.');
+  if(!F||!F.d||!F.v||!F.d.length||F.d.length!==F.v.length)throw Error('SLVRG 신호용 원/달러 환율을 받지 못했습니다. 잠시 뒤 다시 계산해 주세요.');
   if(!L||!X||L.d[0]!==STAMP||X.d[0]!==ONE)throw Error('SOXL·SOXX 상장 첫날 자료가 없습니다.');
   for(const h of [L,X]){
     if(h.c.length!==h.d.length||!h.dv||h.dv.length!==h.d.length)throw Error('일봉 길이가 다릅니다.');
