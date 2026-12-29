@@ -9,13 +9,13 @@ on:
     paths: ['src/index.html', 'index.html', '*/index.html', 'en/**', 'assets/**', 'scripts/routes.json', 'scripts/etf_bt_fit.py', 'tests/**', 'worker/src/**', '.github/workflows/regression.yml']
 
 concurrency:
-  group: regression
+  group: regression-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40   # 2026-12-01 25 → 40: 전체 검사가 23~25분 걸려 시간 초과로 취소되는 일이 생김(11-30 두 번)
+    timeout-minutes: 75   # 전체 검사 42분 기록. 설치·재시도 시간을 포함한다.
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
@@ -31,5 +31,10 @@ jobs:
           sudo apt-get install -y -q fonts-noto-cjk
       - name: 검사기 자체 확인 (일부러 넣은 넘침·오류를 잡는지)
         run: python tests/run_regression.py --selftest
+      - name: 양도세·연말정산·FOMC 화면 및 RIA 독립 산식 검증
+        run: |
+          python tests/yearend_ui.py
+          python tests/fed_yearend_ui.py
+          python tests/ria_ui.py
       - name: 회귀 테스트
         run: python tests/run_regression.py
