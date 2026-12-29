@@ -863,6 +863,12 @@ def main():
         age = (TODAY - D(by[k]['last'])).days
         if age > 21:
             errs.append('%s 자료가 %d일 전 것' % (k, age))
+    for c in countries:           # 주요국 밖: 원본(BIS 등)이 한 나라만 늦게 싣는 일이 있음(2026-12 모로코 — BIS 마지막 8월 31일)
+        if c['c'] in CORE or c['end']:   # → 그 한 나라 때문에 51개 나라 저장을 막지 않고 기록만(화면에는 기준일이 그대로 보임)
+            continue
+        age = (TODAY - D(c['last'])).days
+        if age > 120:
+            errs.append('%s 자료가 %d일 전 것 (원본 갱신 멈춤)' % (c['c'], age)); log('오래된 자료', c['c'], c['last'])
 
     data = {
         'updated': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
