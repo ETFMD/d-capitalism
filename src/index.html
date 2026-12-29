@@ -3472,6 +3472,15 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
   .fc-notice { margin-top:16px; font-size:11px; line-height:1.8; }
   /* [TAX] 세금 계산기 — 해외주식 종목별 입력 줄 */
   .ost-trades { margin-bottom:20px; } .ost-trades .fc-seg { max-width:420px; }
+  #ost-ria-box { font-size:13px; line-height:1.65; color:var(--text2); overflow-wrap:anywhere; }
+  #ost-ria-box fieldset { min-width:0; padding:0; margin:12px 0; border:none; }
+  #ost-ria-box legend, #ost-ria-status { color:var(--text); font-weight:600; }
+  #ost-ria-box .fc-row2 { grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); }
+  #ost-ria-box .fc-input:focus-within, #ost-ria-box select:focus, #ost-ria-box summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #ost-ria-box summary { cursor:pointer; text-decoration:underline; }
+  #ost-ria-box input, #ost-ria-box select { font-size:16px; min-height:30px; }
+  #ost-ria-box select { min-width:0; max-width:100%; }
+  #ost-table td { overflow-wrap:anywhere; white-space:normal; }
   .ost-scroll { overflow-x:auto; margin-bottom:8px; }
   .ost-head, .ost-row { display:grid; grid-template-columns:70px repeat(5, minmax(78px,1fr)) 104px 26px; gap:6px; align-items:center; min-width:640px; }
   .ost-head { font-size:10px; color:var(--text3); padding:0 2px 6px; }
@@ -5060,14 +5069,53 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
     <div class="layout">
       <div class="card fc-in">
 <label class="fc-field"><span>같은 해 국내 대주주·비상장 주식 양도로 이미 쓴 기본공제</span><small class="fc-hint">없으면 0 — 기본공제 250만원은 국내 과세 대상 주식과 합쳐서 한 번</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ost-used" value="0" data-fc="ost" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ost-used" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ost-used" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ost-used" data-unit="won">원</button></span></span></label>
-<p class="fc-sec-title">국내시장 복귀계좌(RIA) 공제 — 2026년 매도분 한시</p>
-<label class="fc-check" style="margin-bottom:12px;"><input type="checkbox" id="ost-ria" data-fc="ost"> RIA 계좌로 해외주식을 팔아 국내 주식·펀드에 재투자했어요</label>
-<div id="ost-ria-box" style="display:none;"><label class="fc-field"><span>매도 시기 (공제율)</span><select id="ost-ria-when" data-fc="ost"><option value="1">2026년 5월 31일까지 — 100%</option><option value="0.8">2026년 7월 31일까지 — 80%</option><option value="0.5" selected>2026년 12월 31일까지 — 50%</option></select></label><label class="fc-field"><span>RIA 계좌 매도금액 (원화)</span><small class="fc-hint">1인당 5천만원까지 인정 — 넘으면 비례해서 공제</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ost-ria-sale" value="30,000,000" data-fc="ost" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ost-ria-sale" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ost-ria-sale" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ost-ria-sale" data-unit="won">원</button></span></span></label><label class="fc-field"><span>그 매도분의 양도차익 (원화)</span><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ost-ria-gain" value="5,000,000" data-fc="ost" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ost-ria-gain" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ost-ria-gain" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ost-ria-gain" data-unit="won">원</button></span></span></label></div>
+<p class="fc-sec-title">국내시장 복귀계좌(RIA) 공제</p>
+<label class="fc-check" style="margin-bottom:12px;"><input type="checkbox" id="ost-ria" data-fc="ost" aria-controls="ost-ria-box"> 2026년 RIA 매도분의 공제액 추정하기</label>
+<div id="ost-ria-box" style="display:none;">
+<p>위 연간 손익에는 RIA 거래도 한 번만 포함하세요. 아래 금액은 공제 계산에만 씁니다. 모든 금융기관의 본인 거래를 기간별로 더해 원 단위 정수로 입력하세요. 주식은 국내 결제일, 납입·환매 등은 금융기관 명세의 해당 일자를 확인하세요.</p>
+<p class="fc-sec-title">① RIA에서 판 적격 주식</p>
+<p>매도대금에는 손실 거래도 포함하고, 이익은 손실을 빼기 전 양수만 더하세요. 손실만 있으면 이익에 0을, 거래 없는 기간은 두 칸 모두 빈칸으로 두세요.</p>
+<fieldset><legend>1~5월 · 100%</legend><div class="fc-row2">
+<label class="fc-field"><span>RIA 매도대금 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-sale-0" data-fc="ost" data-raw aria-label="1~5월 · 100% RIA 매도대금 (원)" aria-describedby="ost-ria-status"></span></label>
+<label class="fc-field"><span>RIA 이익 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-gain-0" data-fc="ost" data-raw aria-label="1~5월 · 100% RIA 이익 (원)" aria-describedby="ost-ria-status"></span></label>
+</div></fieldset>
+<fieldset><legend>6~7월 · 80%</legend><div class="fc-row2">
+<label class="fc-field"><span>RIA 매도대금 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-sale-1" data-fc="ost" data-raw aria-label="6~7월 · 80% RIA 매도대금 (원)" aria-describedby="ost-ria-status"></span></label>
+<label class="fc-field"><span>RIA 이익 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-gain-1" data-fc="ost" data-raw aria-label="6~7월 · 80% RIA 이익 (원)" aria-describedby="ost-ria-status"></span></label>
+</div></fieldset>
+<fieldset><legend>8~12월 · 50%</legend><div class="fc-row2">
+<label class="fc-field"><span>RIA 매도대금 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-sale-2" data-fc="ost" data-raw aria-label="8~12월 · 50% RIA 매도대금 (원)" aria-describedby="ost-ria-status"></span></label>
+<label class="fc-field"><span>RIA 이익 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-gain-2" data-fc="ost" data-raw aria-label="8~12월 · 50% RIA 이익 (원)" aria-describedby="ost-ria-status"></span></label>
+</div></fieldset>
+<label class="fc-field"><span>전 금융기관 RIA 합산 납입액 (원)</span><small class="fc-hint">1인 5천만원 한도입니다. 비워 두면 매도대금 합계로 가정합니다. 환전액이 다르면 증권사가 확인한 한도 사용액을 입력하세요.</small><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-deposit" data-fc="ost" data-raw aria-describedby="ost-ria-status"></span></label>
+<p class="fc-sec-title">② RIA 밖의 대상 거래</p>
+<details><summary>어떤 거래를 포함하나요?</summary>
+<p>일반 계좌 외에 ISA·연금·IRP·DC·신탁 등도 확인하세요. 국외상장주식과 법정 대체재산만 합산합니다. 국내 상장 상품도 해외 종목 가격·지수(변동성 지수 포함)를 추종하는 ETF·ETN이나 국외상장주식 투자 비중이 60% 이상인 대상 펀드라면 포함될 수 있습니다. 펀드의 비중 산정 기간과 상품별 해당 여부는 금융기관에 확인하세요.</p></details>
+<label class="fc-field"><span>2026년 전체 RIA 외 거래 확인</span><select id="ost-ria-outside" data-fc="ost" aria-controls="ost-ria-flows">
+<option value="unknown">아직 모름</option><option value="none">대상 거래 없음</option><option value="entered">대상 거래 입력</option>
+</select></label>
+<div id="ost-ria-flows" style="display:none;">
+<p>이익이나 순매수액 대신 산 금액과 판 금액을 각각 입력하세요. 거래가 없는 칸만 비워 두세요. 빈칸은 0원으로 합산합니다.</p>
+<fieldset><legend>1~5월 · 100%</legend><div class="fc-row2">
+<label class="fc-field"><span>취득·납입 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-buy-0" data-fc="ost" data-raw aria-label="1~5월 · 100% 취득·납입 (원)" aria-describedby="ost-ria-status"></span></label>
+<label class="fc-field"><span>양도·환매 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-redeem-0" data-fc="ost" data-raw aria-label="1~5월 · 100% 양도·환매 (원)" aria-describedby="ost-ria-status"></span></label>
+</div></fieldset>
+<fieldset><legend>6~7월 · 80%</legend><div class="fc-row2">
+<label class="fc-field"><span>취득·납입 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-buy-1" data-fc="ost" data-raw aria-label="6~7월 · 80% 취득·납입 (원)" aria-describedby="ost-ria-status"></span></label>
+<label class="fc-field"><span>양도·환매 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-redeem-1" data-fc="ost" data-raw aria-label="6~7월 · 80% 양도·환매 (원)" aria-describedby="ost-ria-status"></span></label>
+</div></fieldset>
+<fieldset><legend>8~12월 · 50%</legend><div class="fc-row2">
+<label class="fc-field"><span>취득·납입 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-buy-2" data-fc="ost" data-raw aria-label="8~12월 · 50% 취득·납입 (원)" aria-describedby="ost-ria-status"></span></label>
+<label class="fc-field"><span>양도·환매 (원)</span><span class="fc-input"><input type="text" inputmode="numeric" id="ost-ria-redeem-2" data-fc="ost" data-raw aria-label="8~12월 · 50% 양도·환매 (원)" aria-describedby="ost-ria-status"></span></label>
+</div></fieldset>
+</div>
+<p id="ost-ria-status" role="status" aria-atomic="true"></p>
+</div>
       </div>
       <div>
 <div class="card fc-hero"><p class="fc-hero-label" id="ost-label">납부할 해외주식 양도소득세 (지방소득세 포함)</p><p class="fc-hero-val" id="ost-pay">—</p><p class="fc-hero-sub" id="ost-pay-sub">—</p><div class="fc-kpis"><div><p id="ost-k1-l">양도소득금액</p><b id="ost-k-income">—</b></div><div><p id="ost-k2-l">공제 합계</p><b id="ost-k-ded">—</b></div><div><p id="ost-k3-l">실효세율</p><b id="ost-k-eff">—</b></div></div></div>
 <div class="card" style="margin-top:16px;"><p class="card-title" style="margin-bottom:12px;">계산 내역</p><div class="table-scroll"><table class="cagr-table fc-table fc-wrap"><tbody id="ost-table"></tbody></table></div></div>
-<div class="notice fc-notice">※ 해외주식 양도소득세 = (양도소득금액 − 기본공제 250만원) × 20% + 지방소득세 2% (소득세법 제103조·제104조). 같은 해에 매도 대금이 결제된 해외주식(국내 대주주·비상장 주식 포함)의 이익과 손실은 합쳐서 계산하고, 남은 손실은 다음 해로 넘어가지 않습니다.<br>※ 귀속 연도는 원칙적으로 거래일이 아닌 <b>매도 대금 결제일</b>을 기준으로 합니다(소득세법 제98조). 2026년 1월 1일~12월 31일에 매도 대금이 결제된 주식은 2026년 귀속으로, 2027년 5월 1일~31일에 주소지 관할 세무서(홈택스)에 직접 신고·납부합니다. 증권사 무료 신고대행 서비스를 이용할 수도 있습니다.<br>※ 연말에 매도하면 다음 해에 결제될 수 있습니다. 시장·증권사별 연말 매매 마감 공지에서 연내 결제 가능한 마지막 거래일을 확인하세요.<br>※ 국내시장 복귀계좌(RIA): 2025년 12월 23일 이전부터 보유한 해외주식을 RIA 계좌에서 팔아 국내 주식·국내 주식형 펀드에 1년 이상 투자하면 양도소득금액에서 매도 시기별 100%·80%·50%를 공제합니다 (매도금액 1인 5천만원 한도, 2026.3.31 국회 통과).</div>
+<div class="notice fc-notice">※ 해외주식 양도소득세 = (양도소득금액 − 기본공제 250만원) × 20% + 지방소득세 2% (소득세법 제103조·제104조). 같은 해에 매도 대금이 결제된 해외주식(국내 대주주·비상장 주식 포함)의 이익과 손실은 합쳐서 계산하고, 남은 손실은 다음 해로 넘어가지 않습니다.<br>※ 귀속 연도는 원칙적으로 거래일이 아닌 <b>매도 대금 결제일</b>을 기준으로 합니다(소득세법 제98조). 2026년 1월 1일~12월 31일에 매도 대금이 결제된 주식은 2026년 귀속으로, 2027년 5월 1일~31일에 주소지 관할 세무서(홈택스)에 직접 신고·납부합니다. 증권사 무료 신고대행 서비스를 이용할 수도 있습니다.<br>※ 연말에 매도하면 다음 해에 결제될 수 있습니다. 시장·증권사별 연말 매매 마감 공지에서 연내 결제 가능한 마지막 거래일을 확인하세요.<br>※ RIA는 2025년 12월 23일 보유 수량 요건과 2026년 적격 매도, 납입일부터 1년간 납입금 인출 제한 등 요건을 충족한다고 가정합니다. 중도 인출 시 추징될 수 있습니다. 실제 신고 전 금융기관의 국외상장주식등거래명세서와 소득공제신청서를 확인하세요. 조세특례제한법 제91조의26 및 시행령 제93조의12 기준 추정치입니다.</div>
       </div>
     </div>
     <!-- [GUIDE:stocktax] 계산 원리 · 예시 · 자주 묻는 질문 (검색엔진·이용자용 설명글) -->
@@ -5075,10 +5123,10 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
       <h2 id="g-stocktax-h">해외주식 양도소득세는 이렇게 계산합니다</h2>
       <p class="g-lead">미국 주식·해외 ETF처럼 해외 증시에 상장된 주식을 팔아 이익이 나면, 1년 동안의 이익과 손실을 합친 금액에서 250만원을 빼고 22%(양도소득세 20% + 지방소득세 2%)를 냅니다. 원화로 계산하므로 주가뿐 아니라 환율 변화도 손익에 들어갑니다.</p>
       <div class="g-grid">
-        <article class="g-card"><h3>계산 원리</h3><ul class="g-list"><li><b>종목별 손익</b> = 매도금액 × 매도 결제일 환율 − 매수금액 × 매수 결제일 환율 − 수수료 등 필요경비</li><li><b>양도소득금액</b> = 같은 해(1~12월 결제분) 이익 합계 − 손실 합계</li><li><b>과세표준</b> = 양도소득금액 − RIA 공제 − 기본공제 250만원</li><li><b>납부세액</b> = 과세표준 × 20% (양도소득세) + 그 10% (지방소득세)</li><li><b>RIA 공제</b> = RIA 매도분 양도차익 × 공제율(5월까지 100%·7월까지 80%·12월까지 50%) — 매도금액 5천만원 초과 시 5천만원 비율만큼</li><li>배당금은 양도소득이 아니라 <b>배당소득</b>이라 따로 과세됩니다 (배당소득세 계산기 참고).</li></ul></article>
+        <article class="g-card"><h3>계산 원리</h3><ul class="g-list"><li><b>종목별 손익</b> = 매도금액 × 매도 결제일 환율 − 매수금액 × 매수 결제일 환율 − 수수료 등 필요경비</li><li><b>양도소득금액</b> = 같은 해(1~12월 결제분) 이익 합계 − 손실 합계</li><li><b>과세표준</b> = 양도소득금액 − 남은 기본공제(연 250만원) − RIA 공제</li><li><b>납부세액</b> = 과세표준 × 20% (양도소득세) + 그 10% (지방소득세)</li><li><b>RIA 공제</b> = 기간별 RIA 이익 가중합 × 조정비율. 손익 통산 후 남은 기본공제를 뺀 금액이 상한입니다. 2026년 1~5월 100%, 6~7월 80%, 8~12월 50%를 각 금액에 적용합니다.</li><li><b>조정비율</b> = 1 − (A − B) ÷ C (최소 0%, 최대 100%). A와 B는 RIA 밖의 대상 취득·납입액과 양도·환매액, C는 RIA 매도대금의 가중합입니다. 비율은 표시할 때만 반올림하고 조정 후 공제액은 원 미만을 버려 추정합니다.</li><li>배당금은 양도소득이 아니라 <b>배당소득</b>이라 따로 과세됩니다 (배당소득세 계산기 참고).</li></ul></article>
         <article class="g-card"><h3>계산 예시</h3><div class="table-scroll"><table class="g-tbl"><thead><tr><th>항목</th><th>값</th></tr></thead><tbody><tr><td>AAPL 이익 (10,000달러 → 15,000달러, 환율 1,300 → 1,400원, 수수료 20달러)</td><td>+7,972,000원</td></tr><tr><td>TSLA 손실 (8,000달러 → 6,000달러, 환율 1,350 → 1,420원, 수수료 10달러)</td><td>−2,294,200원</td></tr><tr><td>양도소득금액 (통산)</td><td>5,677,800원</td></tr><tr><td>기본공제</td><td>−2,500,000원</td></tr><tr><td>과세표준</td><td>3,177,800원</td></tr><tr><td>양도소득세 20% + 지방소득세 2%</td><td>635,560원 + 63,556원</td></tr><tr><td><b>납부할 세금</b></td><td><b>699,116원</b></td></tr></tbody></table></div><p class="g-cap">계산기의 처음 입력값과 같은 예시입니다. 손실 종목을 같은 해에 함께 팔아 이익과 통산하면 세금이 줄어듭니다.</p></article>
       </div>
-      <div class="g-card g-faqs"><h3>자주 묻는 질문</h3><details class="g-faq"><summary>손실 난 종목은 언제 팔아야 세금이 줄어드나요?</summary><div class="g-ans"><p>해외주식 양도소득은 <b>1월 1일~12월 31일 결제분</b>을 한 해로 묶어 계산합니다. 이익을 실현한 해에 손실 종목도 함께 팔면 손익이 통산되어 세금이 줄고, 남은 손실은 다음 해로 넘어가지 않습니다. 미국 주식은 거래일 다음 영업일에 결제되므로 연말에는 결제일을 기준으로 해를 따져야 합니다.</p></div></details><details class="g-faq"><summary>환율은 언제 기준으로 적용하나요?</summary><div class="g-ans"><p>매수금액은 매수 결제일, 매도금액은 매도 결제일의 기준환율로 각각 원화로 바꿉니다. 그래서 달러로는 이익이 없어도 환율이 오르면 원화 기준 이익이 생겨 세금이 나올 수 있고, 그 반대도 가능합니다.</p></div></details><details class="g-faq"><summary>250만원 기본공제는 국내 주식과 따로 받나요?</summary><div class="g-ans"><p>기본공제 250만원은 해외주식과 국내 과세 대상 주식(대주주 상장주식·비상장주식 등)의 양도소득을 합쳐 1년에 한 번 받습니다. 국내 상장주식을 소액주주로 장내에서 판 경우는 원래 양도소득세 대상이 아니므로 기본공제와 관계없습니다.</p></div></details><details class="g-faq"><summary>가족에게 증여한 뒤 팔면 세금이 줄어드나요?</summary><div class="g-ans"><p>배우자에게 6억원 안에서 증여하면 취득가액이 증여 당시 가격으로 올라가 양도세가 줄어드는 효과가 있었지만, 2025년 1월 1일 이후 증여분부터는 증여받고 <b>1년 안에</b> 팔면 원래 증여자가 산 가격으로 계산하는 이월과세가 적용됩니다. 1년이 지난 뒤 팔아야 효과가 있습니다.</p></div></details><details class="g-faq"><summary>국내 증시에 상장된 미국 ETF도 이 세금인가요?</summary><div class="g-ans"><p>아닙니다. 국내 증권거래소에 상장된 해외지수 ETF(예: 국내 상장 S&amp;P500 ETF)는 매매차익이 <b>배당소득</b>(15.4%)으로 과세되고, 해외주식 양도소득세 대상이 아닙니다. 이 계산기는 해외 증시에 직접 상장된 주식·ETF용입니다.</p></div></details></div>
+      <div class="g-card g-faqs"><h3>자주 묻는 질문</h3><details class="g-faq"><summary>손실 난 종목은 언제 팔아야 세금이 줄어드나요?</summary><div class="g-ans"><p>해외주식 양도소득은 <b>1월 1일~12월 31일 결제분</b>을 한 해로 묶어 계산합니다. 이익을 실현한 해에 손실 종목도 함께 팔면 손익이 통산되어 세금이 줄고, 남은 손실은 다음 해로 넘어가지 않습니다. 미국 현지 주식 결제는 일반적으로 T+1이지만, 국내 증권사의 결제 처리와 연말 최종 체결 마감은 다를 수 있습니다. 연말에는 이용 증권사의 공지에서 거래 세션별 마감과 국내 결제일을 확인하세요.</p></div></details><details class="g-faq"><summary>환율은 언제 기준으로 적용하나요?</summary><div class="g-ans"><p>매수금액은 매수 결제일, 매도금액은 매도 결제일의 기준환율로 각각 원화로 바꿉니다. 그래서 달러로는 이익이 없어도 환율이 오르면 원화 기준 이익이 생겨 세금이 나올 수 있고, 그 반대도 가능합니다.</p></div></details><details class="g-faq"><summary>250만원 기본공제는 국내 주식과 따로 받나요?</summary><div class="g-ans"><p>기본공제 250만원은 해외주식과 국내 과세 대상 주식(대주주 상장주식·비상장주식 등)의 양도소득을 합쳐 1년에 한 번 받습니다. 국내 상장주식을 소액주주로 장내에서 판 경우는 원래 양도소득세 대상이 아니므로 기본공제와 관계없습니다.</p></div></details><details class="g-faq"><summary>가족에게 증여한 뒤 팔면 세금이 줄어드나요?</summary><div class="g-ans"><p>배우자에게 6억원 안에서 증여하면 취득가액이 증여 당시 가격으로 올라가 양도세가 줄어드는 효과가 있었지만, 2025년 1월 1일 이후 증여분부터는 증여받고 <b>1년 안에</b> 팔면 원래 증여자가 산 가격으로 계산하는 이월과세가 적용됩니다. 1년이 지난 뒤 팔아야 효과가 있습니다.</p></div></details><details class="g-faq"><summary>국내 증시에 상장된 미국 ETF도 이 세금인가요?</summary><div class="g-ans"><p>아닙니다. 국내 증권거래소에 상장된 해외지수 ETF(예: 국내 상장 S&amp;P500 ETF)는 매매차익이 <b>배당소득</b>(15.4%)으로 과세되고, 해외주식 양도소득세 대상이 아닙니다. 이 계산기는 해외 증시에 직접 상장된 주식·ETF용입니다.</p></div></details></div>
     </section>
     <!-- [/GUIDE:stocktax] -->
   </div><!-- /page-stocktax -->
@@ -9528,7 +9576,7 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 </div></details>
 <details class="inc-sec" data-sec="house"><summary><span class="inc-sec-t">월세 · 주택자금 <small>청약·전세대출·주담대</small></span><span class="inc-sec-v" id="ye-sum-house">입력 없음</span><span class="acc-arrow" aria-hidden="true">▼</span></summary><div class="inc-sec-in">
 <label class="fc-check" style="margin-bottom:10px;"><input type="checkbox" id="ye-homeless" data-fc="ye" checked> <span>무주택 세대주 (또는 세대주의 배우자) <small class="fc-hint" style="display:block;margin:2px 0 0;">청약 소득공제·주택임차차입금 공제·월세 세액공제 요건</small></span></label>
-<label class="fc-field"><span>월세 (1년 합계)</span><small class="fc-hint">총급여 8천만원 이하 · 국민주택규모(85㎡) 이하 또는 기준시가 4억원 이하 · 전입신고 필수</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-rent" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-rent" data-unit="won">원</button></span></span></label>
+<label class="fc-field"><span>월세 (1년 합계)</span><small class="fc-hint">총급여 8천만원 이하 · 전입신고 필수<br>주택 요건은 국민주택규모 이하 또는 기준시가 4억원 이하입니다. 기본공제 대상 자녀(입양자·위탁아동 포함)와 손자녀가 합계 3명 이상이면 주거전용면적 100㎡ 이하 또는 기준시가 4억원 이하입니다.</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-rent" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-rent" data-unit="won">원</button></span></span></label>
 <label class="fc-field"><span>주택청약종합저축 납입액</span><small class="fc-hint">총급여 7천만원 이하 무주택 세대주 · 연 300만원 한도 40% 소득공제</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-subs" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-subs" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-subs" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-subs" data-unit="won">원</button></span></span></label>
 <label class="fc-field"><span>전세자금대출 원리금 상환액</span><small class="fc-hint">주택임차차입금 · 상환액의 40%, 청약과 합쳐 400만원 한도</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-lease" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-lease" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-lease" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-lease" data-unit="won">원</button></span></span></label>
 <label class="fc-field"><span>주택담보대출 이자 (장기주택저당차입금)</span><small class="fc-hint">취득 당시 기준시가 6억원 이하 · 무주택 또는 1주택 세대주</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-mort" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-mort" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-mort" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-mort" data-unit="won">원</button></span></span></label>
@@ -14947,11 +14995,11 @@ body:has(.mh-sheet-bg) .dsh-fab,body:has(.mh-sheet-bg) .kk-fabs,body:has(.mh-ove
 
     <div class="card fi-card" data-share-skip>
       <div class="fi-top">
-        <span class="acc-title">다가오는 발표 <small>한국 시간 · 미국 서머타임 반영</small></span>
+        <span class="acc-title">다가오는 일정 <small>발표는 한국 시간 · 미국 서머타임 반영</small></span>
       </div>
       <div class="fi-tbl-wrap">
         <table class="fi-tbl fi-mob" aria-label="다가오는 지표 발표와 FOMC 일정">
-          <thead><tr><th>한국 시간</th><th>발표</th><th>예상</th><th>지난 값</th></tr></thead>
+          <thead><tr><th>일시</th><th>일정</th><th>예상</th><th>지난 값</th></tr></thead>
           <tbody id="fi-cal"></tbody>
         </table>
       </div>
@@ -20708,8 +20756,44 @@ var TAX = (function () {
 
   /* ── 1. 해외주식 양도소득세 (소득세법 제94조·제103조·제104조, 조세특례제한법 국내시장 복귀계좌) ──
      trades: [{buy, sell, fee}] 원화 금액 (각 결제일 기준환율로 환산한 값)
-     ria: {sale: RIA 계좌 매도금액, gain: 그 매도분 양도차익, rate: 공제율 0/0.5/0.8/1} */
+     ria.periods: 1~5월, 6~7월, 8~12월 순서로 {sale, gain, buy, redeem} 원화 합계 */
   var OS_DEDUCT = 2.5e6, RIA_CAP = 5e7;
+  function riaAdjustment(ria, totalGain, available) {
+    // 조특법 시행령 제93조의12 제2~5항. null은 미입력, 숫자 0은 확인한 금액.
+    var periods = ria.periods, weights = [10, 8, 5], sale = 0, gains = 0;
+    var a = 0, b = 0, c = 0, nominal = 0, entered = ria.outside === 'entered';
+    function invalid(message) { return { error: message }; }
+    function amount(v) { return v == null || (Number.isSafeInteger(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER / 60); }
+    if (!Array.isArray(periods) || periods.length !== 3) return invalid('기간별 금액을 다시 확인하세요.');
+    for (var i = 0; i < 3; i++) {
+      var p = periods[i] || {}, w = weights[i];
+      if (![p.sale, p.gain, entered ? p.buy : null, entered ? p.redeem : null].every(amount))
+        return invalid('금액은 0 이상의 원 단위 정수로 입력하고 자릿수를 확인하세요.');
+      if ((p.sale && p.gain == null) || (p.gain != null && !p.sale))
+        return invalid('거래가 있는 기간의 RIA 매도대금과 이익을 모두 입력하세요. 손실만 있으면 이익은 0입니다.');
+      if (p.gain > p.sale) return invalid('기간별 RIA 이익은 매도대금을 초과할 수 없습니다.');
+      sale += p.sale || 0;
+      gains += p.gain || 0;
+      c += (p.sale || 0) * w;
+      nominal += (p.gain || 0) * w;
+      if (entered) {
+        a += (p.buy || 0) * w;
+        b += (p.redeem || 0) * w;
+      }
+    }
+    if (!c) return invalid('조정비율 계산에 필요한 RIA 매도대금을 입력하세요.');
+    if (gains > Math.round(totalGain)) return invalid('RIA 이익이 위 연간 매도 이익 합계보다 큽니다. 전체 손익을 확인하세요.');
+    var deposit = ria.deposit == null ? sale : ria.deposit;
+    if (!amount(deposit) || !deposit || deposit > RIA_CAP)
+      return invalid('전 금융기관의 RIA 납입 한도 사용액을 확인하세요. 0원 초과 5천만원 이하의 확인된 금액이 필요합니다.');
+    if (!entered && ria.outside !== 'none') return invalid('RIA 밖의 대상 거래를 확인해야 조정비율과 예상 세액을 계산할 수 있습니다.');
+    if (entered && !a && !b) return invalid('RIA 밖의 대상 금액을 입력하거나 대상 거래 없음을 선택하세요.');
+    // 0.1원 단위로 합산하고 비율을 반올림하지 않는다. 곱셈은 안전한 정수 범위를 넘을 수 있다.
+    var numerator = Math.min(c, Math.max(0, c - (a - b)));
+    var adjusted = Number(BigInt(nominal) * BigInt(numerator) / (BigInt(10) * BigInt(c)));
+    return { a: a / 10, b: b / 10, c: c / 10, nominal: nominal / 10, ratio: numerator / c,
+             deduction: Math.min(adjusted, fl(available)) };
+  }
   function overseasStock(o) {
     var gain = 0, loss = 0;
     (o.trades || []).forEach(function (t) {
@@ -20717,16 +20801,14 @@ var TAX = (function () {
       if (g >= 0) gain += g; else loss += -g;
     });
     var income = Math.max(0, gain - loss);                       /* 양도소득금액 (같은 해 손익 통산) */
-    var ria = o.ria || {}, riaBase = 0, riaDed = 0;
-    if (nz(ria.gain) && nz(ria.rate)) {
-      riaBase = nz(ria.gain) * (nz(ria.sale) > RIA_CAP ? RIA_CAP / nz(ria.sale) : 1);   /* 매도금액 5천만원 한도 → 초과분은 비례 */
-      riaDed = Math.min(income, riaBase * ria.rate);
-    }
     var used = Math.min(nz(o.usedDeduction), OS_DEDUCT);          /* 같은 해 국내 대주주·비상장 주식 양도로 이미 쓴 기본공제 */
-    var basic = Math.min(OS_DEDUCT - used, income - riaDed);
-    var base = Math.max(0, income - riaDed - basic);
+    var basic = Math.min(OS_DEDUCT - used, income);
+    var detail = o.ria ? riaAdjustment(o.ria, gain, income - basic) : null;
+    if (detail && detail.error) return { total: null, ria: detail };
+    var riaDed = detail ? detail.deduction : 0;
+    var base = Math.max(0, income - basic - riaDed);
     var tax = fl(base * 0.20), local = fl(tax * 0.10);
-    return { gain: gain, loss: loss, income: income, riaDed: fl(riaDed), basic: basic, base: base, tax: tax, local: local, total: tax + local,
+    return { gain: gain, loss: loss, income: income, ria: detail, riaDed: riaDed, basic: basic, base: base, tax: tax, local: local, total: tax + local,
              effective: income > 0 ? (tax + local) / income : 0 };
   }
 
@@ -21070,10 +21152,29 @@ var TAX = (function () {
       trades.push({ buy: 0, sell: amt('ost-gain'), fee: 0 });
       trades.push({ buy: amt('ost-loss'), sell: 0, fee: 0 });
     }
-    var on = chk('ost-ria');
+    var on = chk('ost-ria'), outside = $('ost-ria-outside').value;
     show('ost-ria-box', on);
-    var r = TAX.overseasStock({ trades: trades, usedDeduction: amt('ost-used'),
-      ria: on ? { sale: amt('ost-ria-sale'), gain: amt('ost-ria-gain'), rate: +$('ost-ria-when').value } : null });
+    show('ost-ria-flows', outside === 'entered');
+    function amount(key) {
+      var v = $('ost-ria-' + key).value.trim();
+      if (!v) return null;
+      return /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(v) ? Number(v.replace(/,/g, '')) : NaN;
+    }
+    var ria = on ? { outside: outside, deposit: amount('deposit'), periods: [0, 1, 2].map(function (i) {
+      return { sale: amount('sale-' + i), gain: amount('gain-' + i), buy: amount('buy-' + i), redeem: amount('redeem-' + i) };
+    }) } : null;
+    var r = TAX.overseasStock({ trades: trades, usedDeduction: amt('ost-used'), ria: ria });
+    var d = r.ria;
+    setT('ost-label', on ? 'RIA 반영 예상 세액 (지방소득세 포함)' : '납부할 해외주식 양도소득세 (지방소득세 포함)');
+    if (d && d.error) {
+      setT('ost-ria-status', d.error);
+      ['ost-pay', 'ost-k-income', 'ost-k-ded', 'ost-k-eff'].forEach(function (id) { setT(id, '—'); });
+      setT('ost-pay-sub', d.error);
+      setH('ost-table', '');
+      return;
+    }
+    function weighted(v) { return v.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '원'; }
+    setT('ost-ria-status', on ? '조정비율 ' + pct(d.ratio, 4) + ' · 적용 공제 ' + won(r.riaDed) + ' · 예상 세액 ' + won(r.total) : '');
     setT('ost-pay', won(r.total));
     setT('ost-pay-sub', r.total > 0
       ? '양도소득세 ' + won(r.tax) + ' + 지방소득세 ' + won(r.local) + ' · 매도한 다음 해 5월에 직접 신고·납부'
@@ -21085,8 +21186,13 @@ var TAX = (function () {
       ['매도 이익 합계', won(r.gain)],
       ['매도 손실 합계', r.loss ? '−' + won(r.loss) : '0원'],
       ['양도소득금액 <small>(같은 해 이익·손실 통산)</small>', won(r.income)],
-      on ? ['국내시장 복귀계좌(RIA) 공제', r.riaDed ? '−' + won(r.riaDed) : '0원'] : null,
       ['기본공제 <small>(연 250만원)</small>', r.basic ? '−' + won(r.basic) : '0원'],
+      on ? ['A · 외부 취득·납입 가중합', weighted(d.a)] : null,
+      on ? ['B · 외부 양도·환매 가중합', weighted(d.b)] : null,
+      on ? ['C · RIA 매도대금 가중합', weighted(d.c)] : null,
+      on ? ['RIA 이익 가중합 <small>(조정 전)</small>', weighted(d.nominal)] : null,
+      on ? ['조정비율 <small>(표시 반올림)</small>', pct(d.ratio, 4)] : null,
+      on ? ['RIA 공제 <small>(조정·한도 반영)</small>', r.riaDed ? '−' + won(r.riaDed) : '0원'] : null,
       ['과세표준', won(r.base)],
       ['양도소득세 <small>(20%)</small>', won(r.tax)],
       ['지방소득세 <small>(양도소득세의 10%)</small>', won(r.local)],
@@ -23005,11 +23111,13 @@ var TAX = (function () {
     if (f > 0) out.push({ mid: mid0 + (k + 1) * 0.25, p: f, n: k + 1 });
     return { mid: m, chg: m - mid0, o: out };
   }
+  /* update_fedind.py의 기존 일정 라벨을 사용한다. SEP 없는 회의도 금리를 결정한다. */
+  function isDecision(m) { return m.note !== '통화정책 전략 회의'; }
   function pathNow() {
     var T = tgtNow(), E = S.d && S.d.effr; if (!T || !E || !S.d.fut) return null;
     var mid0 = (T[1] + T[2]) / 2, effr = E.v, spread = effr - mid0;
     var nowNy = Date.now(), tdy = nyToday();
-    var meets = (S.d.meet || []).map(function (m) { return m.d; }).filter(function (d) { return d > tdy || (d === tdy && nowNy < et2ms(d, 14, 0)); });
+    var meets = (S.d.meet || []).filter(isDecision).map(function (m) { return m.d; }).filter(function (d) { return d > tdy || (d === tdy && nowNy < et2ms(d, 14, 0)); });
     var rows = futRows(), P = pathCalc(rows, meets, effr, '0000');
     return { rows: rows, meets: meets, mid0: mid0, effr: effr, spread: spread, lo: T[1], hi: T[2], P: P.map(function (x) { var pr = probs(x.post, spread, mid0); pr.d = x.d; pr.post = x.post; pr.pre = x.pre; pr.how = x.how; pr.sep = ((S.d.meet || []).filter(function (m) { return m.d === x.d; })[0] || {}).sep; return pr; }) };
   }
@@ -23061,7 +23169,7 @@ var TAX = (function () {
         '<span class="fi-kpi-x">마지막 변경 ' + ymd(T[0]) + ' <span class="' + (ch > 0 ? 'fi-up' : 'fi-dn') + '">' + (ch > 0 ? '+' : '−') + num(Math.abs(ch), 2) + '%p ' + (ch > 0 ? '인상' : '인하') + '</span></span></div>';
     }
     var pn = pathNow(), nm = pn && pn.P[0];
-    var fm = (S.d.meet || []).filter(function (m) { return et2ms(m.d, 14, 0) > Date.now() - 3600e3; })[0];
+    var fm = (S.d.meet || []).filter(function (m) { return isDecision(m) && et2ms(m.d, 14, 0) > Date.now() - 3600e3; })[0];
     if (fm) {
       var ms = et2ms(fm.d, 14, 0), on = Date.now() >= ms;
       h += '<div class="card fi-kpi"><span class="fi-kpi-n">다음 FOMC 결정 <small>한국 시간</small></span><b class="fi-kpi-v fi-kpi-sm">' + kTime(ms) + '</b>' +
@@ -23374,11 +23482,20 @@ var TAX = (function () {
   /* ── 발표 일정 ── */
   function calCard() {
     var L = [], now = Date.now();
-    (S.d.meet || []).forEach(function (m) { var ms = et2ms(m.d, 14, 0); if (ms > now - 6 * 3600e3) L.push({ k: 'fomc', ms: ms, ref: (m.sep ? '점도표(SEP) 함께 발표' : '') + (m.note ? (m.sep ? ' · ' : '') + m.note : ''), m: m }); });
+    var today = nyToday();
+    (S.d.meet || []).forEach(function (m) {
+      if (!isDecision(m)) {
+        if (m.d >= today) L.push({ k: 'strategy', day: m.d, m: m });
+        return;
+      }
+      var ms = et2ms(m.d, 14, 0);
+      if (ms > now - 6 * 3600e3) L.push({ k: 'fomc', day: m.d, ms: ms, ref: (m.sep ? '점도표(SEP) 함께 발표' : '') + (m.note ? (m.sep ? ' · ' : '') + m.note : ''), m: m });
+    });
     var cl = 0;
-    (S.d.cal || []).forEach(function (c) { var t = CAL[c.k]; if (!t) return; var ms = et2ms(c.d, t[1], t[2]); if (ms < now - 6 * 3600e3) return; if (c.k === 'claims' && ++cl > 2) return; L.push({ k: c.k, ms: ms, c: c }); });
-    L.sort(function (a, b) { return a.ms - b.ms; });
+    (S.d.cal || []).forEach(function (c) { var t = CAL[c.k]; if (!t) return; var ms = et2ms(c.d, t[1], t[2]); if (ms < now - 6 * 3600e3) return; if (c.k === 'claims' && ++cl > 2) return; L.push({ k: c.k, day: c.d, ms: ms, c: c }); });
+    L.sort(function (a, b) { return a.day.localeCompare(b.day) || (a.ms || 0) - (b.ms || 0); });
     $('fi-cal').innerHTML = L.slice(0, 14).map(function (x) {
+      if (x.k === 'strategy') return '<tr><td>' + md(x.day) + '<small>미국 동부 · 회의 마지막 날</small></td><td><b>FOMC ' + esc(x.m.note) + '</b><small>금리 결정 없음</small></td><td data-l="예상">—</td><td data-l="지난 값">—</td></tr>';
       var ref = x.k === 'fomc' ? esc(x.ref) : refTxt(x.c), est = estTxt(x), prv = prevTxt(x.k);
       return '<tr' + (x.ms < now ? ' class="fi-done"' : dday(x.ms) === '오늘' ? ' class="fi-today"' : '') + '><td>' + kTime(x.ms) + '<span class="fi-dday">' + (x.ms < now ? '발표됨' : dday(x.ms)) + '</span></td><td><b>' + esc(CAL[x.k][0]) + '</b>' + (ref ? '<small>' + ref + '</small>' : '') + '</td><td data-l="예상">' + (est || '<span class="fi-muted">—</span>') + '</td><td data-l="지난 값">' + (prv || '<span class="fi-muted">—</span>') + '</td></tr>';
     }).join('') || '<tr><td colspan="4" class="fi-empty">알려진 일정이 없습니다</td></tr>';
