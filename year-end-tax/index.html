@@ -285,7 +285,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>(function(){try{var m=localStorage.getItem("site-theme")||"dark";var l=m==="light"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.setAttribute("data-theme",l?"light":"dark");}catch(e){}})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<link rel="stylesheet" href="assets/app.b666aedccf.css">
+<link rel="stylesheet" href="assets/app.280f0628da.css">
 </head>
 <body>
 <div class="wrap">
@@ -525,7 +525,7 @@
 </div></details>
 <details class="inc-sec" data-sec="house"><summary><span class="inc-sec-t">월세 · 주택자금 <small>청약·전세대출·주담대</small></span><span class="inc-sec-v" id="ye-sum-house">입력 없음</span><span class="acc-arrow" aria-hidden="true">▼</span></summary><div class="inc-sec-in">
 <label class="fc-check" style="margin-bottom:10px;"><input type="checkbox" id="ye-homeless" data-fc="ye" checked> <span>무주택 세대주 (또는 세대주의 배우자) <small class="fc-hint" style="display:block;margin:2px 0 0;">청약 소득공제·주택임차차입금 공제·월세 세액공제 요건</small></span></label>
-<label class="fc-field"><span>월세 (1년 합계)</span><small class="fc-hint">총급여 8천만원 이하 · 국민주택규모(85㎡) 이하 또는 기준시가 4억원 이하 · 전입신고 필수</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-rent" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-rent" data-unit="won">원</button></span></span></label>
+<label class="fc-field"><span>월세 (1년 합계)</span><small class="fc-hint">총급여 8천만원 이하 · 전입신고 필수<br>주택 요건은 국민주택규모 이하 또는 기준시가 4억원 이하입니다. 기본공제 대상 자녀(입양자·위탁아동 포함)와 손자녀가 합계 3명 이상이면 주거전용면적 100㎡ 이하 또는 기준시가 4억원 이하입니다.</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-rent" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-rent" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-rent" data-unit="won">원</button></span></span></label>
 <label class="fc-field"><span>주택청약종합저축 납입액</span><small class="fc-hint">총급여 7천만원 이하 무주택 세대주 · 연 300만원 한도 40% 소득공제</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-subs" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-subs" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-subs" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-subs" data-unit="won">원</button></span></span></label>
 <label class="fc-field"><span>전세자금대출 원리금 상환액</span><small class="fc-hint">주택임차차입금 · 상환액의 40%, 청약과 합쳐 400만원 한도</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-lease" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-lease" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-lease" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-lease" data-unit="won">원</button></span></span></label>
 <label class="fc-field"><span>주택담보대출 이자 (장기주택저당차입금)</span><small class="fc-hint">취득 당시 기준시가 6억원 이하 · 무주택 또는 1주택 세대주</small><span class="fc-amt"><span class="fc-input"><input type="text" inputmode="decimal" id="ye-mort" value="0" data-fc="ye" data-unit="won"></span><span class="unit-tabs"><button type="button" class="unit-btn" data-fc-unit="ye-mort" data-unit="eok">억원</button><button type="button" class="unit-btn" data-fc-unit="ye-mort" data-unit="man">만원</button><button type="button" class="unit-btn active" data-fc-unit="ye-mort" data-unit="won">원</button></span></span></label>
@@ -774,7 +774,7 @@
 
 </div>
 
-<script src="assets/app.cf6eb8caa5.js"></script>
+<script src="assets/app.e3c0229cdb.js"></script>
   <!-- ── 카카오톡 바로가기 (오른쪽 아래 공유 버튼 위, 같은 원형 버튼) — 오픈채팅 커뮤니티 · 후원 및 문의 1:1 채팅 ── -->
   <div class="kk-fabs">
     <button type="button" class="kk-fab" id="kk-fab" aria-label="카카오 오픈채팅" aria-expanded="false" aria-controls="kk-pop"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4.5c-6.08 0-11 3.86-11 8.62 0 3.03 2 5.7 5.03 7.23l-1.08 3.95c-.1.36.31.65.62.44l4.7-3.12c.56.07 1.14.11 1.73.11 6.08 0 11-3.86 11-8.61S20.08 4.5 14 4.5z" fill="#191919"/><circle cx="9.6" cy="13.1" r="1.45" fill="#FEE500"/><circle cx="14" cy="13.1" r="1.45" fill="#FEE500"/><circle cx="18.4" cy="13.1" r="1.45" fill="#FEE500"/></svg></button>

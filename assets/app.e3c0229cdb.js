@@ -4627,8 +4627,44 @@ var TAX = (function () {
 
   /* ── 1. 해외주식 양도소득세 (소득세법 제94조·제103조·제104조, 조세특례제한법 국내시장 복귀계좌) ──
      trades: [{buy, sell, fee}] 원화 금액 (각 결제일 기준환율로 환산한 값)
-     ria: {sale: RIA 계좌 매도금액, gain: 그 매도분 양도차익, rate: 공제율 0/0.5/0.8/1} */
+     ria.periods: 1~5월, 6~7월, 8~12월 순서로 {sale, gain, buy, redeem} 원화 합계 */
   var OS_DEDUCT = 2.5e6, RIA_CAP = 5e7;
+  function riaAdjustment(ria, totalGain, available) {
+    // 조특법 시행령 제93조의12 제2~5항. null은 미입력, 숫자 0은 확인한 금액.
+    var periods = ria.periods, weights = [10, 8, 5], sale = 0, gains = 0;
+    var a = 0, b = 0, c = 0, nominal = 0, entered = ria.outside === 'entered';
+    function invalid(message) { return { error: message }; }
+    function amount(v) { return v == null || (Number.isSafeInteger(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER / 60); }
+    if (!Array.isArray(periods) || periods.length !== 3) return invalid('기간별 금액을 다시 확인하세요.');
+    for (var i = 0; i < 3; i++) {
+      var p = periods[i] || {}, w = weights[i];
+      if (![p.sale, p.gain, entered ? p.buy : null, entered ? p.redeem : null].every(amount))
+        return invalid('금액은 0 이상의 원 단위 정수로 입력하고 자릿수를 확인하세요.');
+      if ((p.sale && p.gain == null) || (p.gain != null && !p.sale))
+        return invalid('거래가 있는 기간의 RIA 매도대금과 이익을 모두 입력하세요. 손실만 있으면 이익은 0입니다.');
+      if (p.gain > p.sale) return invalid('기간별 RIA 이익은 매도대금을 초과할 수 없습니다.');
+      sale += p.sale || 0;
+      gains += p.gain || 0;
+      c += (p.sale || 0) * w;
+      nominal += (p.gain || 0) * w;
+      if (entered) {
+        a += (p.buy || 0) * w;
+        b += (p.redeem || 0) * w;
+      }
+    }
+    if (!c) return invalid('조정비율 계산에 필요한 RIA 매도대금을 입력하세요.');
+    if (gains > Math.round(totalGain)) return invalid('RIA 이익이 위 연간 매도 이익 합계보다 큽니다. 전체 손익을 확인하세요.');
+    var deposit = ria.deposit == null ? sale : ria.deposit;
+    if (!amount(deposit) || !deposit || deposit > RIA_CAP)
+      return invalid('전 금융기관의 RIA 납입 한도 사용액을 확인하세요. 0원 초과 5천만원 이하의 확인된 금액이 필요합니다.');
+    if (!entered && ria.outside !== 'none') return invalid('RIA 밖의 대상 거래를 확인해야 조정비율과 예상 세액을 계산할 수 있습니다.');
+    if (entered && !a && !b) return invalid('RIA 밖의 대상 금액을 입력하거나 대상 거래 없음을 선택하세요.');
+    // 0.1원 단위로 합산하고 비율을 반올림하지 않는다. 곱셈은 안전한 정수 범위를 넘을 수 있다.
+    var numerator = Math.min(c, Math.max(0, c - (a - b)));
+    var adjusted = Number(BigInt(nominal) * BigInt(numerator) / (BigInt(10) * BigInt(c)));
+    return { a: a / 10, b: b / 10, c: c / 10, nominal: nominal / 10, ratio: numerator / c,
+             deduction: Math.min(adjusted, fl(available)) };
+  }
   function overseasStock(o) {
     var gain = 0, loss = 0;
     (o.trades || []).forEach(function (t) {
@@ -4636,16 +4672,14 @@ var TAX = (function () {
       if (g >= 0) gain += g; else loss += -g;
     });
     var income = Math.max(0, gain - loss);                       /* 양도소득금액 (같은 해 손익 통산) */
-    var ria = o.ria || {}, riaBase = 0, riaDed = 0;
-    if (nz(ria.gain) && nz(ria.rate)) {
-      riaBase = nz(ria.gain) * (nz(ria.sale) > RIA_CAP ? RIA_CAP / nz(ria.sale) : 1);   /* 매도금액 5천만원 한도 → 초과분은 비례 */
-      riaDed = Math.min(income, riaBase * ria.rate);
-    }
     var used = Math.min(nz(o.usedDeduction), OS_DEDUCT);          /* 같은 해 국내 대주주·비상장 주식 양도로 이미 쓴 기본공제 */
-    var basic = Math.min(OS_DEDUCT - used, income - riaDed);
-    var base = Math.max(0, income - riaDed - basic);
+    var basic = Math.min(OS_DEDUCT - used, income);
+    var detail = o.ria ? riaAdjustment(o.ria, gain, income - basic) : null;
+    if (detail && detail.error) return { total: null, ria: detail };
+    var riaDed = detail ? detail.deduction : 0;
+    var base = Math.max(0, income - basic - riaDed);
     var tax = fl(base * 0.20), local = fl(tax * 0.10);
-    return { gain: gain, loss: loss, income: income, riaDed: fl(riaDed), basic: basic, base: base, tax: tax, local: local, total: tax + local,
+    return { gain: gain, loss: loss, income: income, ria: detail, riaDed: riaDed, basic: basic, base: base, tax: tax, local: local, total: tax + local,
              effective: income > 0 ? (tax + local) / income : 0 };
   }
 
@@ -4989,10 +5023,29 @@ var TAX = (function () {
       trades.push({ buy: 0, sell: amt('ost-gain'), fee: 0 });
       trades.push({ buy: amt('ost-loss'), sell: 0, fee: 0 });
     }
-    var on = chk('ost-ria');
+    var on = chk('ost-ria'), outside = $('ost-ria-outside').value;
     show('ost-ria-box', on);
-    var r = TAX.overseasStock({ trades: trades, usedDeduction: amt('ost-used'),
-      ria: on ? { sale: amt('ost-ria-sale'), gain: amt('ost-ria-gain'), rate: +$('ost-ria-when').value } : null });
+    show('ost-ria-flows', outside === 'entered');
+    function amount(key) {
+      var v = $('ost-ria-' + key).value.trim();
+      if (!v) return null;
+      return /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(v) ? Number(v.replace(/,/g, '')) : NaN;
+    }
+    var ria = on ? { outside: outside, deposit: amount('deposit'), periods: [0, 1, 2].map(function (i) {
+      return { sale: amount('sale-' + i), gain: amount('gain-' + i), buy: amount('buy-' + i), redeem: amount('redeem-' + i) };
+    }) } : null;
+    var r = TAX.overseasStock({ trades: trades, usedDeduction: amt('ost-used'), ria: ria });
+    var d = r.ria;
+    setT('ost-label', on ? 'RIA 반영 예상 세액 (지방소득세 포함)' : '납부할 해외주식 양도소득세 (지방소득세 포함)');
+    if (d && d.error) {
+      setT('ost-ria-status', d.error);
+      ['ost-pay', 'ost-k-income', 'ost-k-ded', 'ost-k-eff'].forEach(function (id) { setT(id, '—'); });
+      setT('ost-pay-sub', d.error);
+      setH('ost-table', '');
+      return;
+    }
+    function weighted(v) { return v.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '원'; }
+    setT('ost-ria-status', on ? '조정비율 ' + pct(d.ratio, 4) + ' · 적용 공제 ' + won(r.riaDed) + ' · 예상 세액 ' + won(r.total) : '');
     setT('ost-pay', won(r.total));
     setT('ost-pay-sub', r.total > 0
       ? '양도소득세 ' + won(r.tax) + ' + 지방소득세 ' + won(r.local) + ' · 매도한 다음 해 5월에 직접 신고·납부'
@@ -5004,8 +5057,13 @@ var TAX = (function () {
       ['매도 이익 합계', won(r.gain)],
       ['매도 손실 합계', r.loss ? '−' + won(r.loss) : '0원'],
       ['양도소득금액 <small>(같은 해 이익·손실 통산)</small>', won(r.income)],
-      on ? ['국내시장 복귀계좌(RIA) 공제', r.riaDed ? '−' + won(r.riaDed) : '0원'] : null,
       ['기본공제 <small>(연 250만원)</small>', r.basic ? '−' + won(r.basic) : '0원'],
+      on ? ['A · 외부 취득·납입 가중합', weighted(d.a)] : null,
+      on ? ['B · 외부 양도·환매 가중합', weighted(d.b)] : null,
+      on ? ['C · RIA 매도대금 가중합', weighted(d.c)] : null,
+      on ? ['RIA 이익 가중합 <small>(조정 전)</small>', weighted(d.nominal)] : null,
+      on ? ['조정비율 <small>(표시 반올림)</small>', pct(d.ratio, 4)] : null,
+      on ? ['RIA 공제 <small>(조정·한도 반영)</small>', r.riaDed ? '−' + won(r.riaDed) : '0원'] : null,
       ['과세표준', won(r.base)],
       ['양도소득세 <small>(20%)</small>', won(r.tax)],
       ['지방소득세 <small>(양도소득세의 10%)</small>', won(r.local)],
@@ -6924,11 +6982,13 @@ var TAX = (function () {
     if (f > 0) out.push({ mid: mid0 + (k + 1) * 0.25, p: f, n: k + 1 });
     return { mid: m, chg: m - mid0, o: out };
   }
+  /* update_fedind.py의 기존 일정 라벨을 사용한다. SEP 없는 회의도 금리를 결정한다. */
+  function isDecision(m) { return m.note !== '통화정책 전략 회의'; }
   function pathNow() {
     var T = tgtNow(), E = S.d && S.d.effr; if (!T || !E || !S.d.fut) return null;
     var mid0 = (T[1] + T[2]) / 2, effr = E.v, spread = effr - mid0;
     var nowNy = Date.now(), tdy = nyToday();
-    var meets = (S.d.meet || []).map(function (m) { return m.d; }).filter(function (d) { return d > tdy || (d === tdy && nowNy < et2ms(d, 14, 0)); });
+    var meets = (S.d.meet || []).filter(isDecision).map(function (m) { return m.d; }).filter(function (d) { return d > tdy || (d === tdy && nowNy < et2ms(d, 14, 0)); });
     var rows = futRows(), P = pathCalc(rows, meets, effr, '0000');
     return { rows: rows, meets: meets, mid0: mid0, effr: effr, spread: spread, lo: T[1], hi: T[2], P: P.map(function (x) { var pr = probs(x.post, spread, mid0); pr.d = x.d; pr.post = x.post; pr.pre = x.pre; pr.how = x.how; pr.sep = ((S.d.meet || []).filter(function (m) { return m.d === x.d; })[0] || {}).sep; return pr; }) };
   }
@@ -6980,7 +7040,7 @@ var TAX = (function () {
         '<span class="fi-kpi-x">마지막 변경 ' + ymd(T[0]) + ' <span class="' + (ch > 0 ? 'fi-up' : 'fi-dn') + '">' + (ch > 0 ? '+' : '−') + num(Math.abs(ch), 2) + '%p ' + (ch > 0 ? '인상' : '인하') + '</span></span></div>';
     }
     var pn = pathNow(), nm = pn && pn.P[0];
-    var fm = (S.d.meet || []).filter(function (m) { return et2ms(m.d, 14, 0) > Date.now() - 3600e3; })[0];
+    var fm = (S.d.meet || []).filter(function (m) { return isDecision(m) && et2ms(m.d, 14, 0) > Date.now() - 3600e3; })[0];
     if (fm) {
       var ms = et2ms(fm.d, 14, 0), on = Date.now() >= ms;
       h += '<div class="card fi-kpi"><span class="fi-kpi-n">다음 FOMC 결정 <small>한국 시간</small></span><b class="fi-kpi-v fi-kpi-sm">' + kTime(ms) + '</b>' +
@@ -7293,11 +7353,20 @@ var TAX = (function () {
   /* ── 발표 일정 ── */
   function calCard() {
     var L = [], now = Date.now();
-    (S.d.meet || []).forEach(function (m) { var ms = et2ms(m.d, 14, 0); if (ms > now - 6 * 3600e3) L.push({ k: 'fomc', ms: ms, ref: (m.sep ? '점도표(SEP) 함께 발표' : '') + (m.note ? (m.sep ? ' · ' : '') + m.note : ''), m: m }); });
+    var today = nyToday();
+    (S.d.meet || []).forEach(function (m) {
+      if (!isDecision(m)) {
+        if (m.d >= today) L.push({ k: 'strategy', day: m.d, m: m });
+        return;
+      }
+      var ms = et2ms(m.d, 14, 0);
+      if (ms > now - 6 * 3600e3) L.push({ k: 'fomc', day: m.d, ms: ms, ref: (m.sep ? '점도표(SEP) 함께 발표' : '') + (m.note ? (m.sep ? ' · ' : '') + m.note : ''), m: m });
+    });
     var cl = 0;
-    (S.d.cal || []).forEach(function (c) { var t = CAL[c.k]; if (!t) return; var ms = et2ms(c.d, t[1], t[2]); if (ms < now - 6 * 3600e3) return; if (c.k === 'claims' && ++cl > 2) return; L.push({ k: c.k, ms: ms, c: c }); });
-    L.sort(function (a, b) { return a.ms - b.ms; });
+    (S.d.cal || []).forEach(function (c) { var t = CAL[c.k]; if (!t) return; var ms = et2ms(c.d, t[1], t[2]); if (ms < now - 6 * 3600e3) return; if (c.k === 'claims' && ++cl > 2) return; L.push({ k: c.k, day: c.d, ms: ms, c: c }); });
+    L.sort(function (a, b) { return a.day.localeCompare(b.day) || (a.ms || 0) - (b.ms || 0); });
     $('fi-cal').innerHTML = L.slice(0, 14).map(function (x) {
+      if (x.k === 'strategy') return '<tr><td>' + md(x.day) + '<small>미국 동부 · 회의 마지막 날</small></td><td><b>FOMC ' + esc(x.m.note) + '</b><small>금리 결정 없음</small></td><td data-l="예상">—</td><td data-l="지난 값">—</td></tr>';
       var ref = x.k === 'fomc' ? esc(x.ref) : refTxt(x.c), est = estTxt(x), prv = prevTxt(x.k);
       return '<tr' + (x.ms < now ? ' class="fi-done"' : dday(x.ms) === '오늘' ? ' class="fi-today"' : '') + '><td>' + kTime(x.ms) + '<span class="fi-dday">' + (x.ms < now ? '발표됨' : dday(x.ms)) + '</span></td><td><b>' + esc(CAL[x.k][0]) + '</b>' + (ref ? '<small>' + ref + '</small>' : '') + '</td><td data-l="예상">' + (est || '<span class="fi-muted">—</span>') + '</td><td data-l="지난 값">' + (prv || '<span class="fi-muted">—</span>') + '</td></tr>';
     }).join('') || '<tr><td colspan="4" class="fi-empty">알려진 일정이 없습니다</td></tr>';
