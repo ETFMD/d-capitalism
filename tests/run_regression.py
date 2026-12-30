@@ -45,9 +45,25 @@ from playwright.sync_api import Browser as _PWBrowser
 # [MEMORIAL] 사이트 공통 추모 팝업(assets/memorial/buffett.js · 2026-12-02 ~ 12-08 한국 시간)이 다른 검사의 누름·화면 밖 요소 검사를 가리지 않게
 #   모든 검사 브라우저에서 끔(window.__dcNoMemorial) — 팝업 자체는 memorial_check 가 원래 함수(_NEW_CTX0)로 연 브라우저에서 켜고 확인
 _NEW_CTX0 = _PWBrowser.new_context
+# [RAWDATA] 로컬 검사(저장소 파일을 띄운 서버)에서는 화면이 GitHub main 의 최신 자료(raw.githubusercontent)를 받지 않고 이 저장소 파일을 받게 함
+#   화면의 자료 받기(loadFile)는 같은 도메인 data/ 가 오래됐거나 못 받으면 raw.githubusercontent 의 main 최신 커밋을 씀
+#   → 검사가 도는 20~30분 사이 자료 봇이 main 에 새 자료를 올리면 화면은 새 자료, 검사는 checkout 한 파일로 비교해 어긋남
+#     (2026-12-30 03:01 UTC: 반도체 가격현황 화면 02:42 자료 vs 저장소 12-29 18:16 자료 → '화면이 받은 자료 ≠ data/semiprice.json')
+#   검사하는 커밋 그대로를 보게 해서 결과가 그 시각 main 의 자료에 따라 달라지지 않게 함 (배포 사이트 검사 --base 에서는 그대로 둠)
+LOCAL_DATA = None                     # 로컬 검사일 때 main() 이 저장소 data/ 경로를 넣음
+RAW_DATA_RE = re.compile(r'^https://raw\.githubusercontent\.com/ETFMD/d-capitalism/main/data/([^?#]+)')
+def _raw_from_local(route):
+    m = RAW_DATA_RE.match(route.request.url)
+    f = os.path.realpath(os.path.join(LOCAL_DATA, urllib.parse.unquote(m.group(1)))) if m else None
+    hd = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache'}
+    if not f or not f.startswith(os.path.realpath(LOCAL_DATA) + os.sep) or not os.path.isfile(f):
+        return route.fulfill(status=404, headers=hd, body='')
+    return route.fulfill(status=200, headers=hd, content_type='application/json', path=f)
 def _new_ctx_no_memorial(self, *a, **k):
     c = _NEW_CTX0(self, *a, **k)
     c.add_init_script('window.__dcNoMemorial = 1;')
+    if LOCAL_DATA:
+        c.route(RAW_DATA_RE, _raw_from_local)
     return c
 _PWBrowser.new_context = _new_ctx_no_memorial
 
@@ -6470,6 +6486,9 @@ def main():
     if not base.endswith('/'):
         base += '/'
     local = base.startswith('http://127.0.0.1') or base.startswith('http://localhost')
+    if local:                          # [RAWDATA] 화면이 main 최신 자료 대신 이 저장소 data/ 를 받게
+        global LOCAL_DATA
+        LOCAL_DATA = os.path.join(ROOT, 'data')
     if a.etf_audit and local:
         print('--etf-audit 는 배포된 사이트 주소(--base)가 필요합니다 (로컬은 합성 자료라 실제 가격과 대조할 수 없음)'); sys.exit(2)
 
