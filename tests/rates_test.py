@@ -96,7 +96,10 @@ for k, c in C.items():
     ok(c['from'] == s[0][0] and c['cur'] == s[-1][1] and c['last'] >= s[-1][0], '%s 시작·현재·기준일' % k, (c['from'], c['cur'], c['last']))
     if not c['end']:
         age = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(c['last'])).days
-        ok(age <= (45 if k in U.CORE else 120), '%s 자료가 너무 오래됨 (%d일)' % (k, age))   # 원본 하나가 잠깐 멈춘 것(21일 넘으면 errs 에 기록)으로 다른 나라 갱신까지 막지 않게 — 그보다 오래면 실패로 알림
+        if k in U.CORE:   # 주요국: 원본 하나가 잠깐 멈춘 것(21일 넘으면 errs 에 기록)으로 다른 나라 갱신까지 막지 않게 — 45일보다 오래면 실패로 알림
+            ok(age <= 45, '%s 자료가 너무 오래됨 (%d일)' % (k, age))
+        else:             # 그 밖: 120일 넘으면 갱신 스크립트가 errs 에 남겼어야 함(한 나라 원본 지연으로 51개 나라 저장을 막지 않음 — 2026-12 모로코)
+            ok(age <= 120 or any(x.startswith('%s 자료가 %d일 전 것' % (k, age)) for x in d.get('errs', [])), '%s 자료가 너무 오래됨 (%d일) · errs 기록 없음' % (k, age))
     evs = c['ev']
     ok(all(evs[i][0] <= evs[i + 1][0] for i in range(len(evs) - 1)) and all(e[3] in 'mxcbp' for e in evs), '%s 결정 기록 정렬·종류' % k)
     for e in evs:

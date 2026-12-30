@@ -171,6 +171,7 @@ def data():
     d = json.load(open(U.OUT, encoding='utf-8'))
     ck(d.get('order') == [s['k'] for s in U.IDX] and set(d['idx']) == set(d['order']), '지수 5개 · 차례')
     ck(not d.get('errs'), '만들 때 오류 없음 %s' % d.get('errs'))
+    ck(isinstance(d.get('warns', []), list), '경고 목록 형식 %s' % d.get('warns'))
     evs = {e['id']: e for e in U.load_events()}
     pes = set(d['pesrc'])
     today = datetime.date.today()

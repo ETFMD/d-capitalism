@@ -48,7 +48,7 @@ KST, NYT = ZoneInfo('Asia/Seoul'), ZoneInfo('America/New_York')
 UA = 'Mozilla/5.0'
 SETTLE = 20 * 60
 TH, TC = 0.20, 0.10           # 폭락 · 조정 기준
-LOG, ERRS = [], []
+LOG, ERRS, WARNS = [], [], []
 D = datetime.date.fromisoformat
 
 IDX = [   # 화면 차례
@@ -77,6 +77,12 @@ def log(*a):
 def err(s):
     ERRS.append(s)
     log('오류:', s)
+
+
+def warn(s):
+    """갱신을 막지 않는 문제(보관본으로 대신해 자료가 그대로인 경우) — crash.json 의 warns 에 남김"""
+    WARNS.append(s)
+    log('경고:', s)
 
 
 def get(url, headers=None, timeout=60, tries=3, data=None):
@@ -414,7 +420,15 @@ class PE:
             with open(p, 'w', encoding='utf-8') as f:
                 json.dump({'src': '한국은행 ECOS 901Y014 · KOSPI 주가이익비율(월)', 'm': dict(sorted(self.kper.items()))}, f, ensure_ascii=False, separators=(',', ':'))
         except Exception as e:   # noqa: BLE001
-            err('ECOS 코스피 PER 못 받음: %s' % e)
+            # 월별 자료라 보관본(kospi_per.json)이 최근이면 그대로 써서 결과가 바뀌지 않음 → 한 번의 접속 실패(2026-12-22 시간 초과)로 갱신 전체를 막지 않음
+            # 보관본 마지막 달이 3달 넘게 지났으면(원본이 오래 멈춤) 지금처럼 오류
+            now = datetime.datetime.now(KST)
+            last = max(self.kper) if self.kper else None
+            gap = (now.year * 12 + now.month) - (int(last[:4]) * 12 + int(last[4:6])) if last else None
+            if gap is not None and gap <= 3:
+                warn('ECOS 코스피 PER 못 받음 — 보관본(마지막 %s) 사용: %s' % (last, e))
+            else:
+                err('ECOS 코스피 PER 못 받음 (보관본 마지막 %s): %s' % (last, e))
         self.man = json.load(open(PEMAN, encoding='utf-8')) if os.path.exists(PEMAN) else {}
         self.used_man = set()
 
@@ -657,8 +671,8 @@ def main():
     used = {x['ev'] for v in idx.values() for x in v['cr'] if 'ev' in x}
     d = {'v': 1, 'updated': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
          'rule': {'th': int(TH * 100), 'tc': int(TC * 100)}, 'order': [s['k'] for s in IDX], 'idx': idx, 'xev': cross_events(idx, px),
-         'ev': {k: v for k, v in evmap.items() if k in used}, 'pesrc': PESRC, 'mw': MW_CITE, 'errs': ERRS}
-    sig = lambda o: json.dumps({k: v for k, v in (o or {}).items() if k not in ('updated', 'errs')}, sort_keys=True, ensure_ascii=False)
+         'ev': {k: v for k, v in evmap.items() if k in used}, 'pesrc': PESRC, 'mw': MW_CITE, 'errs': ERRS, 'warns': WARNS}
+    sig = lambda o: json.dumps({k: v for k, v in (o or {}).items() if k not in ('updated', 'errs', 'warns')}, sort_keys=True, ensure_ascii=False)
     if old and sig(old) == sig(d):
         log('바뀐 것 없음 — 파일 그대로')
         return 0
